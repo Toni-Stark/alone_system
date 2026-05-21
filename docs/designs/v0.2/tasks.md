@@ -22,7 +22,7 @@
   3. `grep -n "function buildStaticBaseUrl\\|function buildStaticUrl" services/GlobalUrlService.php` -> 两个静态方法均能命中
 
 ## task-02 · 改造 AdminLTE AssetBundle 为本地静态目录引用
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - assets/AdminLteAsset.php
