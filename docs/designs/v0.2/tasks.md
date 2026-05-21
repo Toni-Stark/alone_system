@@ -66,7 +66,7 @@
   3. `grep -n "'assetManager'" -A4 config/web.php | grep -n "basePath\\|baseUrl"` -> 仍能命中 assetManager 的 basePath/baseUrl
 
 ## task-04 · 验证页面与布局只通过统一资源入口加载
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - views/layouts/main.php
