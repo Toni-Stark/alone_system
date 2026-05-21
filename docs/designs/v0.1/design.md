@@ -2,177 +2,178 @@
 
 ## 1. 整体方案概述
 
-v0.1 采用 `yii2-app-basic` 作为 `cms_v2` 的新基线，在现有仓库内重建为单入口 Yii2 Basic 项目：保留 `config / controllers / modules / views / web / commands / runtime` 等基础目录，移除或断开旧 advanced 模板和旧业务模块入口，只注册 `home / icp / beian / api` 四个边界模块。后台页面通过 Yii2 AssetBundle 注册本地 AdminLTE 3.2 静态资源，统一使用一个基础后台布局承载首页、应用选择页、`icp` 占位页和 `beian` 占位页；`home` 仅保留模块边界不展示独立入口，`api` 仅保留模块边界且不进入后台导航。这样可以先得到可安装、可启动、边界清晰的最小骨架，后续再按模块逐步恢复旧系统逻辑。
+v0.1 是 `cms_v2` 重构项目的“全新重建代码”版本，不是在旧 `cms_v2` 目录代码上做原地改造。实施时应以旧系统代码、入口、表结构和业务逻辑作为参考资料，但新代码基线必须按 `yii2-app-basic` 在当前仓库工作目录下重新初始化和组织。旧 advanced 模板结构、旧模块、旧控制器、旧服务、旧接口、旧静态资源和旧业务依赖不直接接入 v0.1。
 
-## 2. 涉及模块与改动范围
+v0.1 的交付目标是在当前目录得到一个干净、可安装、可启动、可继续扩展的 Yii2 Basic 项目骨架：接入 AdminLTE 3.2 基础布局，注册 `home / icp / beian / api` 四个后续边界模块，展示基础首页、`icp` 占位页和 `beian` 占位页。`home` 只作为后续公共菜单与权限体系边界，不展示独立入口；`api` 只作为后续外部接口边界，不进入后台导航；`admin` 平台应用不创建。
 
-### 项目根与依赖
+## 2. 重建原则
 
-- 修改 `cms_v2/composer.json`
-  - 将项目元信息从 advanced 模板调整为 basic 项目基线。
-  - 依赖收敛到 Yii2 Basic 运行所需包和 AdminLTE 静态资源所需方式；移除 v0.1 不使用的旧业务三方依赖，避免第一版安装成本和隐式业务耦合。
-  - 保留 PHP 版本约束、Yii2 核心依赖、基础开发依赖和 Composer 插件配置。
-- 修改 `cms_v2/.gitignore`
-  - 保留 `vendor/`、运行时缓存、环境本地配置、Composer lock 按项目策略处理等基础忽略规则。
-- 新建或修改 `cms_v2/README.md`
-  - 写明 v0.1 启动方式、依赖安装方式、Web 入口、Console 基础命令和当前只提供占位模块。
+- 新项目基线来自 `yii2-app-basic`，项目根目录就是当前仓库工作目录，不是 `cms_v2/` 子目录，也不是从旧 advanced 项目裁剪而来。
+- 旧 `cms_v2` 代码只作参考，不作为 v0.1 运行时依赖。
+- v0.1 不做旧业务迁移，不接入旧业务控制器、服务、模型、命令和接口。
+- v0.1 不保留能访问旧业务逻辑的路由、导航、菜单或自动执行入口。
+- 实施位置使用当前仓库工作目录，需要在当前目录建立新的 basic 项目骨架，而不是把新项目放到 `cms_v2/` 子目录，也不是在旧 `cms_v2/` 目录结构上逐个断开旧模块。
+- 后续恢复旧逻辑时，再按模块从旧系统参考实现迁移，不在 v0.1 半接入。
 
-### 入口与配置
+## 3. 项目结构设计
 
-- 修改 `cms_v2/web/index.php`
-  - 使用 Yii2 Basic 标准 Web 入口加载 `config/web.php`。
-  - 不加载旧 advanced 环境初始化逻辑。
-- 修改 `cms_v2/yii`
-  - 使用 Yii2 Basic 标准 Console 入口加载 `config/console.php`。
-- 修改 `cms_v2/config/web.php`
-  - 设置 `id`、`basePath`、`bootstrap`、`components`、`params` 和 `modules`。
-  - 只注册 `home`、`icp`、`beian`、`api` 四个业务边界模块。
-  - 不注册 `admin`、`cms`、`company`、`oauth`、`wechat` 等旧模块。
-  - 配置 `request.cookieValidationKey` 的本地覆盖机制，避免把生产密钥写死为后续正式配置。
-  - 配置 `assetManager`、`urlManager`、`errorHandler`、`log`、`cache` 等基础组件。
-- 修改 `cms_v2/config/console.php`
-  - 使用 Basic 控制台配置，保留基础命令运行能力。
-  - 不注册旧业务 Console 命令。
-- 修改 `cms_v2/config/params.php`
-  - 增加 v0.1 基础参数，例如系统名称、版本号、默认应用列表。
-  - 增加单商户默认上下文参数，例如 `defaultMerchantId`，只作为后续占位，不驱动真实业务。
-- 新建 `cms_v2/config/params-local.php.example`
-  - 给出本地覆盖配置示例。
-- 新建或修改 `cms_v2/config/web-local.php.example`
-  - 如项目需要本地密钥或调试配置，通过示例文件说明，不把环境敏感信息绑定到版本逻辑。
-- 修改 `cms_v2/config/web-router.php`
-  - 路由只保留首页、错误页、`icp`、`beian` 和必要的模块默认路由。
-  - 删除旧 `home/<app>/rbac`、`company`、`oauth`、旧 `icp` 业务细分路由等真实业务规则。
+项目根目录为当前仓库工作目录 `/data/adolph/project/icp_platform`。后续 `assets/`、`config/`、`controllers/`、`modules/`、`views/`、`web/`、`yii`、`composer.json` 等 Yii2 Basic 文件和目录都直接位于当前目录下。
 
-### 控制器与视图
+新建后的当前目录采用 Yii2 Basic 风格目录：
 
-- 修改 `cms_v2/controllers/DefaultController.php`
-  - 作为后台占位入口或应用选择页控制器。
-  - 展示 `icp`、`beian` 两个可见应用入口。
-  - 不展示 `home`、`api`、`admin` 或任何旧业务应用入口。
-- 修改 `cms_v2/controllers/ErrorController.php`
-  - 保留基础错误页渲染，使用新布局。
-- 删除或断开 `cms_v2/controllers/UploadController.php`
-  - v0.1 不提供上传业务能力，不挂载入口。
-- 删除或断开 `cms_v2/controllers/VersionController.php`
-  - 如仅用于旧系统业务展示则不进入 v0.1；若保留，必须降级为纯版本占位信息且不依赖旧模型。
-- 新建 `cms_v2/views/layouts/main.php`
-  - 作为 AdminLTE 3.2 基础布局，包含顶部栏、侧边导航、内容区、页脚和资源注册。
-  - 侧边导航仅包含首页、ICP 占位、备案占位。
-- 新建 `cms_v2/views/default/index.php`
-  - 渲染项目启动成功和应用入口占位。
-  - 页面文案只说明当前为初始化版本，不暴露不可操作功能。
-- 新建或修改 `cms_v2/views/error/error.php`
-  - 提供基础错误展示。
+```text
+./
+  assets/
+  commands/
+  config/
+  controllers/
+  modules/
+    home/
+    icp/
+    beian/
+    api/
+  runtime/
+  tests/
+  views/
+  web/
+  composer.json
+  yii
+```
 
-### 静态资源与 AssetBundle
+目录职责：
 
-- 新建或修改 `cms_v2/assets/AppAsset.php`
-  - 注册项目基础 CSS/JS。
-- 新建 `cms_v2/assets/AdminLteAsset.php`
-  - 注册 AdminLTE 3.2、Bootstrap、jQuery、Font Awesome 或 AdminLTE 必需插件的本地静态文件。
-- 删除或断开旧 `cms_v2/assets/AdminAsset.php`、`HomeAsset.php`、`ICPAsset.php`、`BeianAsset.php`、`WwwAsset.php`、`H5Asset.php`
-  - 旧 AssetBundle 若引用旧业务样式或旧页面结构，不在 v0.1 布局中注册。
-  - 如保留文件用于后续参考，必须确保当前配置和视图不依赖它们。
-- 新建 `cms_v2/web/static/adminlte/`
-  - 放置 AdminLTE 3.2 运行所需的最小本地资源，包括 CSS、JS、字体和图标资源。
-- 新建或修改 `cms_v2/web/css/site.css`
-  - 写少量项目级布局修正，不承载业务样式。
-- 新建或修改 `cms_v2/web/js/site.js`
-  - 只保留基础交互初始化，不加入业务逻辑。
+- `assets/`：新项目 AssetBundle，只注册 v0.1 需要的基础资源和 AdminLTE 3.2。
+- `commands/`：只保留 basic 项目基础 Console 能力，不接入旧业务命令。
+- `config/`：使用 Yii2 Basic 的 `web.php`、`console.php`、`params.php` 等配置。
+- `controllers/`：只提供首页、错误页等基础控制器。
+- `modules/home`：后续公共菜单与权限体系边界，v0.1 不提供真实页面。
+- `modules/icp`：ICP 应用占位模块，v0.1 只提供占位首页。
+- `modules/beian`：备案应用占位模块，v0.1 只提供占位首页。
+- `modules/api`：外部接口占位模块，v0.1 不提供真实同步接口。
+- `views/`：基础布局、首页和错误页。
+- `web/`：Web 入口和新静态资源目录。
 
-### 模块边界
+## 4. 配置与入口设计
 
-- 新建或修改 `cms_v2/modules/icp/Module.php`
-  - 定义 ICP 模块边界和默认控制器命名空间。
-- 新建或修改 `cms_v2/modules/icp/controllers/DefaultController.php`
-  - 返回 ICP 占位首页。
-- 新建或修改 `cms_v2/modules/icp/views/default/index.php`
-  - 展示 ICP 业务后续恢复占位，不提供查询、筛选、详情或状态操作。
-- 删除或断开 `cms_v2/modules/icp/services/` 下旧业务服务入口
-  - v0.1 不接入备案查询、IP 查询、机构查询、漏覆盖列表等真实逻辑。
-- 新建或修改 `cms_v2/modules/beian/Module.php`
-  - 定义备案模块边界和默认控制器命名空间。
-- 新建或修改 `cms_v2/modules/beian/controllers/DefaultController.php`
-  - 返回备案占位首页。
-- 新建或修改 `cms_v2/modules/beian/views/default/index.php`
-  - 展示备案业务后续恢复占位，不提供主体、网站、地区、导入或备案用户功能。
-- 删除或断开 `cms_v2/modules/beian/services/` 下旧业务服务入口
-  - v0.1 不接入真实备案业务。
-- 新建或修改 `cms_v2/modules/home/Module.php`
-  - 仅保留公共菜单与权限体系的模块边界。
-- 删除或断开 `cms_v2/modules/home/controllers/` 和 `cms_v2/modules/home/views/` 中旧真实管理页面入口
-  - 不展示部门、员工、角色、权限、菜单管理等页面。
-- 新建或修改 `cms_v2/modules/api/Module.php`
-  - 仅保留外部接口应用边界。
-- 删除或断开 `cms_v2/modules/api/controllers/` 中旧真实接口入口
-  - v0.1 不提供签名鉴权、入库、同步或日志处理接口。
-- 删除或断开 `cms_v2/modules/admin/`
-  - v0.1 不建设 admin 平台应用，配置和导航均不得引用。
-- 删除或断开 `cms_v2/modules/cms/`、`cms_v2/modules/company/`、`cms_v2/modules/oauth/`、`cms_v2/modules/wechat/`
-  - 这些不属于 v0.1 应用边界，不注册、不展示、不挂路由。
+### Web 入口
 
-### 公共代码与旧逻辑隔离
+- `web/index.php` 使用 Yii2 Basic 标准入口加载 `config/web.php`。
+- 不加载旧 advanced 的环境初始化、别名链路或多应用入口。
 
-- 修改 `cms_v2/common/`
-  - v0.1 仅保留后续可复用的空目录、基础 helper 或无业务副作用的公共代码。
-  - 旧模型、旧服务、旧 RBAC、旧商户、旧微信、旧队列等代码不由当前配置自动加载和调用。
-- 修改 `cms_v2/commands/`
-  - 保留基础 Console 控制器，例如 `HelloController` 或 `DefaultController`。
-  - 删除或断开旧业务命令，包括同步、修复、统计、队列、备案、ICP 批处理等。
-- 删除或断开 `cms_v2/environments/`
-  - Yii2 Basic 不使用 advanced 的环境初始化目录；如保留历史参考，不能作为 v0.1 启动路径。
-- 删除或断开 `cms_v2/docs/mysql/`、`cms_v2/docs/nginx/` 中旧业务部署说明对 v0.1 的强依赖
-  - v0.1 文档只说明最小启动要求。
+### Console 入口
 
-### 验收与测试
+- `yii` 使用 Yii2 Basic 标准 Console 入口加载 `config/console.php`。
+- Console 只验证基础命令可执行，不注册旧同步、队列、备案、ICP 批处理等命令。
 
-- 新建或修改 `cms_v2/tests/smoke/`
-  - 增加最小冒烟检查脚本或说明，覆盖首页、`icp` 占位页、`beian` 占位页、Console 基础命令。
-- 新建 `cms_v2/docs/v0.1-boundaries.md`
-  - 记录 v0.1 不接入旧业务逻辑的边界，给后续版本恢复功能时引用。
+### Web 配置
 
-## 3. 数据设计
+`config/web.php` 只注册 v0.1 必需内容：
 
-不涉及，跳过
+- `id`、`basePath`、`bootstrap`、`components`、`params`。
+- `modules` 只包含 `home`、`icp`、`beian`、`api` 四个边界模块。
+- 不注册 `admin`、`cms`、`company`、`oauth`、`wechat` 或其他旧模块。
+- `urlManager` 只配置首页、错误页、`icp/default/index`、`beian/default/index` 等占位路由。
+- `assetManager`、`request`、`errorHandler`、`log`、`cache` 使用 basic 项目最小配置。
 
-## 4. 接口设计
+### 参数配置
 
-不涉及，跳过
+`config/params.php` 只保留 v0.1 基础参数：
 
-## 5. 关键技术决策
+- 系统名称。
+- 当前版本号 `v0.1`。
+- 可见应用占位列表：`icp`、`beian`。
+- 默认商户上下文占位值，例如 `defaultMerchantId`。
 
-- 使用 Yii2 Basic，而不是 Yii2 Advanced。
-  - v0.1 目标是建立单入口、低复杂度、可运行的重构基线；Advanced 的 frontend/backend/common/environments 分层会把旧系统复杂度继续带入第一版。
-  - 当前后台可见应用只有 `icp` 和 `beian`，不需要独立 backend 应用或多应用部署结构。
-- 使用 Yii2 module 表达 `home / icp / beian / api` 边界，而不是拆成多个 Yii application。
-  - 模块足以承载后续业务恢复，同时保持 v0.1 启动和验收简单。
-  - `home` 与 `api` 可以作为已注册但不可见的边界存在，避免后续引入时重构目录结构。
-- 不建设 `admin` 平台应用。
-  - v0.1 的单商户模式不需要租户管理、应用开通、初始化管理员和统一日志查看。
-  - 任何 `admin` 路由、菜单、模块注册都应视为越界。
-- AdminLTE 3.2 使用本地静态资源注册。
-  - 验收需要确认 CSS、JS、字体、图标加载正常，本地资源能减少外部 CDN 不稳定带来的误判。
-  - AssetBundle 负责统一注册，页面视图不直接散落大量资源引用。
-- 单商户上下文只做配置占位。
-  - 可以在参数中保留默认商户 ID 和后续 `merchant_id` 语义，但不创建商户表、不做商户切换、不做应用开通。
-  - 后续 `staff.app_id` 使用逗号分隔字符串的方向只写入边界文档，不在 v0.1 建员工表或权限页面。
-- 旧业务代码不能半接入。
-  - v0.1 可以保留旧代码作为参考，但不得通过配置、路由、导航、控制器调用链进入真实流程。
-  - 如实现时选择物理删除旧模块，需保证后续版本可从 Git 历史或旧仓库参考恢复；如选择保留目录，必须做到不可路由、不可导航、不可自动执行。
-- 路由采取白名单收敛。
-  - 只保留首页、错误页、`icp/default/index`、`beian/default/index` 和框架必要默认路由。
-  - 不保留旧通配业务路由，避免旧控制器被意外访问。
+这些参数仅用于占位与后续边界说明，不驱动真实业务逻辑。
 
-## 6. 风险与注意事项
+## 5. 页面与模块设计
 
-- 现有 `cms_v2` 目录包含大量旧 advanced 和旧业务代码，实施时要优先处理配置、路由和导航引用；否则即使页面不展示，旧路由仍可能可访问。
-- 删除旧代码会降低仓库体积和误接入风险，但可能影响后续按旧逻辑恢复时的就近参考；如团队更重视参考便利，可以保留目录但必须从自动加载、模块注册和路由入口上断开。
-- Composer 依赖收敛可能影响旧脚本或旧测试；v0.1 应以新项目可安装、可启动为准，不为旧业务命令保留依赖。
-- AdminLTE 3.2 静态资源需要包含匹配版本的 CSS、JS、字体和图标文件；缺少字体或插件文件会导致验收时资源加载不完整。
-- `request.cookieValidationKey` 不能继续使用旧系统硬编码生产密钥；本地默认值只用于开发，正式环境应通过本地配置覆盖。
-- 不涉及数据库迁移，任何新增 migration、建表、旧表连接或 ActiveRecord 业务查询都应视为范围外。
-- 不涉及真实 API，任何签名校验、同步入库、请求日志和错误日志都应放到后续版本。
-- 页面文案要明确是占位状态，但不能提供不可点击的真实业务菜单，以免验收误认为功能已进入范围。
-- `home` 模块后续会承载公共菜单和权限体系，但 v0.1 不应在后台入口展示 `home` 应用卡片。
-- `api` 模块后续是外部接口边界，不应出现在后台应用选择页、侧边栏或顶部导航中。
+### 基础首页
+
+- 首页展示 CMS v2 v0.1 初始化完成状态。
+- 页面展示两个可见应用入口：`icp`、`beian`。
+- 不展示 `home`、`api`、`admin` 入口。
+- 不展示旧业务菜单或不可操作的旧功能列表。
+
+### AdminLTE 3.2 基础布局
+
+- 新建基础布局，包含顶部栏、侧边栏、内容区、页脚。
+- 侧边栏只包含首页、ICP 占位、备案占位。
+- AssetBundle 统一注册 AdminLTE 3.2、Bootstrap、jQuery、Font Awesome 等基础资源。
+- 页面只验证资源加载和基础布局，不实现业务表格、表单、筛选和弹窗。
+
+### home 模块
+
+- v0.1 只创建模块边界和必要的 `Module.php`。
+- 不创建部门、员工、角色、权限、菜单管理等真实页面。
+- 不实现 RBAC 鉴权、菜单过滤、按钮权限判断。
+- 不作为独立应用入口展示。
+
+### icp 模块
+
+- v0.1 只创建 `icp` 模块和默认占位页。
+- 占位页说明 ICP 工具集合、信安漏覆盖等旧逻辑会在后续版本恢复。
+- 不实现备案查询、IP 查询、机构查询、漏覆盖列表、筛选、详情、城市统计、状态操作。
+
+### beian 模块
+
+- v0.1 只创建 `beian` 模块和默认占位页。
+- 占位页说明真实备案业务会在后续版本恢复。
+- 不实现备案主体、备案网站、地区管理、导入任务、备案用户等业务。
+
+### api 模块
+
+- v0.1 只创建 `api` 模块边界。
+- 不在后台展示入口。
+- 不实现漏覆盖同步接口真实签名鉴权、入库、请求日志、错误日志。
+- 如保留占位控制器，只能返回明确的占位响应，不能写库或调用旧接口逻辑。
+
+## 6. 数据与旧逻辑边界
+
+v0.1 不做数据库迁移、不建业务表、不连接旧业务数据源、不执行旧 ActiveRecord 查询。
+
+后续设计约定仅记录在文档或配置占位中：
+
+- CMS v2 后续采用单商户模式。
+- 后续可保留 `saas_merchant` / `merchant_id` 作为默认商户上下文。
+- 后续 `staff.app_id` 为逗号分隔字符串，例如 `icp,beian`。
+- 后续 RBAC 仍参考旧关系：`staff -> staff_role -> role -> role_action -> action`。
+- 后续权限判断仍以 `action.url` 为核心。
+- 后续 `infosec_dns.third_id` 不设置唯一约束。
+- 后续信安漏覆盖第一批业务恢复时暂不考虑状态操作。
+
+这些约定不是 v0.1 实现项。
+
+## 7. 关键技术决策
+
+- 选择 Yii2 Basic：降低第一版复杂度，避免把旧 advanced 多应用结构继续带入新项目。
+- 选择全新重建：旧项目代码体量大、耦合多，原地改造容易误接入旧业务；v0.1 需要干净基线。
+- 选择 Yii2 Module 表达应用边界：`home / icp / beian / api` 可在单一 Basic 应用内按模块逐步扩展。
+- 不创建 `admin`：单商户 v0.1 不需要平台侧租户和应用开通能力。
+- 不接入数据库：v0.1 只验收项目可运行和页面占位，数据库和旧表逻辑留到后续功能恢复版本。
+- AdminLTE 使用本地资源：避免 CDN 影响验收，统一由 AssetBundle 管理。
+- 路由白名单：只开放 v0.1 占位路由，避免旧控制器被意外访问。
+
+## 8. 实施注意事项
+
+- 不要在旧 advanced 目录上做“断开旧功能”的补丁式改造；应以 Yii2 Basic 新骨架替换/重建项目代码。
+- 不要把旧 `modules/admin`、旧 `modules/icp`、旧 `modules/api` 等代码直接迁入新运行路径。
+- 不要为了占位而复制旧控制器或旧服务；占位控制器应是新写的最小控制器。
+- 不要新增真实业务 migration、ActiveRecord、接口签名服务、RBAC 服务或菜单服务。
+- 不要保留旧业务通配路由。
+- 旧 `cms_v2/` 目录代码只作为参考来源；v0.1 新项目根目录不得通过 autoload、路由、模块注册或运行入口依赖旧目录代码。
+- README 需要写清楚 v0.1 是初始化版本，不包含旧业务逻辑。
+
+## 9. 验收方案
+
+- 运行依赖安装，确认 Yii2 Basic 项目依赖可安装。
+- 启动 Web 服务，访问首页成功。
+- 访问 `icp` 占位页成功。
+- 访问 `beian` 占位页成功。
+- 确认 AdminLTE 3.2 CSS/JS/字体/图标资源加载正常。
+- 执行基础 Console 命令成功。
+- 确认后台入口只展示 `icp`、`beian`。
+- 确认没有 `admin` 入口。
+- 确认 `home` 不作为独立应用入口展示。
+- 确认 `api` 不出现在后台导航。
+- 确认没有旧业务真实流程可访问。

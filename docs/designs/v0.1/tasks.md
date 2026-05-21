@@ -1,7 +1,7 @@
 # Tasks - v0.1
 
 ## task-01 · 初始化 Yii2 Basic 依赖与入口
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - composer.json (新建)
