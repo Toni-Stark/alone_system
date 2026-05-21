@@ -138,7 +138,7 @@
   3. `grep -R "cms_v2\\|ICPTaskService\\|VerifyController" modules/icp` -> 无匹配
 
 ## task-07 · 创建备案占位模块
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-04
 - 文件范围:
   - modules/beian/Module.php (新建)
