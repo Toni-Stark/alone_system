@@ -44,7 +44,7 @@
   3. `! grep -n "@npm/admin-lte\\|@npm/bootstrap\\|@npm/jquery\\|@npm/@fortawesome" assets/AdminLteAsset.php` -> 无命中
 
 ## task-03 · 清理 Composer 前端 asset 运行时依赖与 web 配置引用
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - composer.json
