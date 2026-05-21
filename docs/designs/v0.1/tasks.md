@@ -69,7 +69,7 @@
   3. `grep -E "admin|home|api" views/site/index.php` -> 无匹配
 
 ## task-04 · 接入 AdminLTE 3.2 基础布局
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - assets/AppAsset.php (新建)
