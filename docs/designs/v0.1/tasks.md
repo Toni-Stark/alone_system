@@ -46,7 +46,7 @@
   3. `grep -E "'(admin|cms|company|oauth|wechat)'" config/web.php` -> 无匹配
 
 ## task-03 · 实现基础首页与错误页
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - controllers/SiteController.php (新建)
