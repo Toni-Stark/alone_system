@@ -3,3 +3,8 @@
 .claude
 .vscode
 cms_v2
+/vendor
+/runtime/*
+/web/assets/*
+!/runtime/.gitkeep
+!/web/assets/.gitkeep
