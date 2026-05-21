@@ -1,7 +1,7 @@
 # Tasks - v0.2
 
 ## task-01 · 增加静态资源配置与 URL 服务
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php
