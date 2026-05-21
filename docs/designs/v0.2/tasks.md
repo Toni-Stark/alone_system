@@ -90,7 +90,7 @@
   3. `! grep -R "/component/\\|@npm" views/layouts/main.php views/site/index.php modules/icp/views/default/index.php modules/beian/views/default/index.php` -> 无命中
 
 ## task-05 · 增加资源 URL 生成与 AssetBundle 配置回归验证
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04
 - 文件范围:
   - services/GlobalUrlService.php
