@@ -116,7 +116,7 @@
   3. `grep -R "save\\|insert\\|update\\|delete\\|ActiveRecord" modules/api` -> 无匹配
 
 ## task-06 · 创建 ICP 占位模块
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-04
 - 文件范围:
   - modules/icp/Module.php (新建)
