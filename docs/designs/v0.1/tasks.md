@@ -24,7 +24,7 @@
   3. `grep -n "config/web.php" web/index.php` -> 至少输出 1 行
 
 ## task-02 · 建立最小应用配置与模块注册
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/web.php (新建)
