@@ -160,7 +160,7 @@
   3. `grep -R "cms_v2\\|ActiveRecord\\|save(" modules/beian` -> 无匹配
 
 ## task-08 · 补齐基础命令与项目说明
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07
 - 文件范围:
   - commands/HelloController.php (新建)
