@@ -93,7 +93,7 @@
   3. `grep -E "home|api|admin" views/layouts/sidebar.php` -> 无匹配
 
 ## task-05 · 创建 home 与 api 模块边界
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/home/Module.php (新建)
