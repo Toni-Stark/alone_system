@@ -267,7 +267,7 @@
   3. `grep -n "checked\\|tree\\|action_ids\\|role_id" modules/home/views/rbac/auth/index.php web/js/rbac/auth.js` -> 能命中授权页关键数据字段
 
 ## task-13 · 注入 RBAC 侧边栏入口
-- 状态: pending
+- 状态: done
 - 依赖: task-08, task-09, task-10, task-11, task-12
 - 文件范围:
   - views/layouts/sidebar.php
