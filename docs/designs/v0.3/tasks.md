@@ -222,7 +222,7 @@
   3. `grep -n "nickname\\|mobile\\|dept_id\\|role_id" modules/home/views/rbac/staff/index.php modules/home/views/rbac/staff/form.php` -> 能命中列表/表单关键字段
 
 ## task-11 · 实现菜单权限 Action 管理
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-07
 - 文件范围:
   - modules/home/controllers/rbac/ActionController.php (新建)
