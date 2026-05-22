@@ -287,7 +287,7 @@
   3. `grep -n "'icp' => 'icp/default/index'\\|'beian' => 'beian/default/index'" config/web.php` -> 现有 icp/beian 路由仍能命中
 
 ## task-14 · 增加 RBAC 静态检查脚本
-- 状态: pending
+- 状态: failed
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07, task-08, task-09, task-10, task-11, task-12, task-13
 - 文件范围:
   - composer.json
