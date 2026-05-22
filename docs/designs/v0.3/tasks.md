@@ -86,7 +86,7 @@
   3. `grep -n "return '{{%action}}'\\|return '{{%department}}'\\|return '{{%role}}'" common/models/rbac/Action.php common/models/rbac/Department.php common/models/rbac/Role.php` -> 三个 tableName 均能命中
 
 ## task-05 · 建立员工与绑定 ActiveRecord 模型
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - common/models/rbac/RoleAction.php (新建)
