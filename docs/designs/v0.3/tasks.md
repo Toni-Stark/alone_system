@@ -128,7 +128,7 @@
   3. `grep -n "beginTransaction\\|commit\\|rollBack" common/services/rbac/RbacService.php` -> 能命中事务处理
 
 ## task-07 · 补齐 home 默认控制器与 RBAC 基类
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/web.php
