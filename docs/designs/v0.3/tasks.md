@@ -23,7 +23,7 @@
   3. `grep -n "require __DIR__ . '/db.php'" config/web.php config/console.php` -> web 和 console 均能命中 db 配置引入
 
 ## task-02 · 创建 RBAC 表迁移与初始数据
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - migrations/m260522_000300_create_rbac_tables.php (新建)
