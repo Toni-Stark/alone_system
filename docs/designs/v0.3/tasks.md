@@ -176,7 +176,7 @@
   3. `grep -n "不能把自身\\|有效子部门\\|父级部门" modules/home/controllers/rbac/DepartmentController.php modules/home/views/rbac/department/form.php` -> 能命中层级或状态错误提示
 
 ## task-09 · 实现角色管理页面与部门联动接口
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-07, task-08
 - 文件范围:
   - modules/home/controllers/rbac/RoleController.php (新建)
