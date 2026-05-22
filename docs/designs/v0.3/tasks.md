@@ -245,7 +245,7 @@
   3. `grep -n "level1_name\\|level2_name\\|title\\|url\\|weight" modules/home/views/rbac/action/index.php modules/home/views/rbac/action/form.php` -> 能命中 action 关键字段
 
 ## task-12 · 实现角色授权页面
-- 状态: pending
+- 状态: done
 - 依赖: task-06, task-09, task-11
 - 文件范围:
   - modules/home/controllers/rbac/AuthController.php (新建)
