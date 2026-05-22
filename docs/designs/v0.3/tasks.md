@@ -199,7 +199,7 @@
   3. `grep -n "home/rbac/role/by-department\\|department_id" web/js/rbac/role.js modules/home/views/rbac/role/form.php` -> 能命中部门联动相关代码
 
 ## task-10 · 实现员工管理与角色绑定
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06, task-09
 - 文件范围:
   - modules/home/controllers/rbac/StaffController.php (新建)

@@ -1,0 +1,344 @@
+<?php
+
+namespace app\modules\home\controllers\rbac;
+
+use app\common\helpers\rbac\TreeHelper;
+use app\common\models\rbac\Department;
+use app\common\models\rbac\Role;
+use app\common\models\rbac\Staff;
+use app\common\models\rbac\StaffRole;
+use app\common\services\rbac\RbacDefaults;
+use app\common\services\rbac\RbacService;
+use Throwable;
+use Yii;
+use yii\web\NotFoundHttpException;
+
+class StaffController extends BaseController
+{
+    protected function verbs(): array
+    {
+        return array_merge(parent::verbs(), [
+            'index' => ['GET'],
+            'create' => ['GET', 'POST'],
+            'update' => ['GET', 'POST'],
+            'status' => ['POST'],
+        ]);
+    }
+
+    public function actionIndex()
+    {
+        $request = Yii::$app->request;
+        $filters = [
+            'keyword' => trim((string)$request->get('keyword', '')),
+            'dept_id' => (int)$request->get('dept_id', 0),
+            'status' => $request->get('status', ''),
+        ];
+
+        $query = $this->staffQuery()
+            ->alias('s')
+            ->with(['department', 'superior'])
+            ->orderBy(['s.uid' => SORT_ASC]);
+
+        if ($filters['keyword'] !== '') {
+            $query->andWhere([
+                'or',
+                ['like', 's.nickname', $filters['keyword']],
+                ['like', 's.mobile', $filters['keyword']],
+            ]);
+        }
+
+        if ($filters['dept_id'] > 0) {
+            $query->andWhere(['s.dept_id' => $filters['dept_id']]);
+        }
+
+        if ($filters['status'] !== '' && in_array((int)$filters['status'], [RbacDefaults::STATUS_ACTIVE, RbacDefaults::STATUS_INACTIVE], true)) {
+            $query->andWhere(['s.status' => (int)$filters['status']]);
+        }
+
+        $staffList = $query->all();
+        $roleNames = $this->roleNamesByStaff($this->staffIds($staffList));
+
+        return $this->render('index', [
+            'staffList' => $staffList,
+            'filters' => $filters,
+            'departmentOptions' => $this->departmentOptions(true),
+            'statusOptions' => ['' => '全部状态'] + RbacDefaults::statusMap(),
+            'roleNames' => $roleNames,
+        ]);
+    }
+
+    public function actionCreate()
+    {
+        $model = new Staff([
+            'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+            'app_id' => RbacDefaults::DEFAULT_APP_ID,
+            'type' => Staff::TYPE_NORMAL,
+            'status' => RbacDefaults::STATUS_ACTIVE,
+            'dept_id' => (int)Yii::$app->request->get('dept_id', 0),
+        ]);
+        $roleIds = [];
+
+        if ($this->loadStaffForm($model, $roleIds) && $this->saveStaff($model, $roleIds)) {
+            $this->flashSuccess('员工已新增。');
+
+            return $this->redirect(['index']);
+        }
+
+        return $this->renderForm($model, $roleIds);
+    }
+
+    public function actionUpdate($id)
+    {
+        $model = $this->findModel((int)$id);
+        $roleIds = (new RbacService())->getRoleIdsByStaffId((int)$model->uid);
+
+        if ($this->loadStaffForm($model, $roleIds) && $this->saveStaff($model, $roleIds)) {
+            $this->flashSuccess('员工已更新。');
+
+            return $this->redirect(['index']);
+        }
+
+        return $this->renderForm($model, $roleIds);
+    }
+
+    public function actionStatus($id)
+    {
+        $model = $this->findModel((int)$id);
+        $targetStatus = (int)Yii::$app->request->post('status', RbacDefaults::STATUS_ACTIVE);
+
+        if (!in_array($targetStatus, [RbacDefaults::STATUS_ACTIVE, RbacDefaults::STATUS_INACTIVE], true)) {
+            $this->flashFailure('员工状态参数无效。');
+
+            return $this->redirect(['index']);
+        }
+
+        $model->status = $targetStatus;
+        if ($model->save(false, ['status'])) {
+            $this->flashSuccess($targetStatus === RbacDefaults::STATUS_ACTIVE ? '员工已启用。' : '员工已禁用。');
+        } else {
+            $this->flashFailure('员工状态保存失败。');
+        }
+
+        return $this->redirect(['index']);
+    }
+
+    private function renderForm(Staff $model, array $roleIds)
+    {
+        return $this->render('form', [
+            'model' => $model,
+            'roleIds' => $roleIds,
+            'departmentOptions' => $this->departmentOptions(false),
+            'roleOptions' => $this->roleOptions(),
+            'superiorOptions' => $this->superiorOptions($model),
+            'sexOptions' => [
+                Staff::SEX_UNKNOWN => '未知',
+                Staff::SEX_MALE => '男',
+                Staff::SEX_FEMALE => '女',
+            ],
+        ]);
+    }
+
+    private function findModel(int $id): Staff
+    {
+        $model = $this->staffQuery()
+            ->andWhere(['uid' => $id])
+            ->one();
+
+        if ($model === null) {
+            throw new NotFoundHttpException('员工不存在。');
+        }
+
+        return $model;
+    }
+
+    private function staffQuery()
+    {
+        return Staff::find()
+            ->andWhere([
+                'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+                'app_id' => RbacDefaults::DEFAULT_APP_ID,
+            ]);
+    }
+
+    private function loadStaffForm(Staff $model, array &$roleIds): bool
+    {
+        $data = Yii::$app->request->post($model->formName());
+        if (!is_array($data)) {
+            return false;
+        }
+
+        $model->nickname = $data['nickname'] ?? $model->nickname;
+        $model->mobile = $data['mobile'] ?? $model->mobile;
+        $model->email = $data['email'] ?? $model->email;
+        $model->sex = (int)($data['sex'] ?? $model->sex);
+        $model->login_name = $data['login_name'] ?? $model->login_name;
+        $model->dept_id = (int)($data['dept_id'] ?? $model->dept_id);
+        $model->superior_id = (int)($data['superior_id'] ?? $model->superior_id);
+        $model->password = (string)($data['password'] ?? '');
+        $roleIds = $this->normalizeIds((array)Yii::$app->request->post('role_id', []));
+
+        return true;
+    }
+
+    private function saveStaff(Staff $model, array $roleIds): bool
+    {
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if (!$model->save()) {
+                $transaction->rollBack();
+
+                return false;
+            }
+
+            $result = (new RbacService())->bindStaffRole((int)$model->uid, $roleIds);
+            if (empty($result['success'])) {
+                $model->addError('role_id', (string)($result['message'] ?? '员工角色绑定失败。'));
+                $transaction->rollBack();
+
+                return false;
+            }
+
+            $transaction->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $transaction->rollBack();
+            $model->addError('nickname', $e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function departmentOptions(bool $withAll): array
+    {
+        $rows = Department::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+            ->orderBy(['pid' => SORT_ASC, 'id' => SORT_ASC])
+            ->asArray()
+            ->all();
+
+        $options = $withAll ? [0 => '全部部门'] : ['' => '请选择部门'];
+        $this->appendDepartmentOptions(TreeHelper::buildDepartmentTree($rows), $options);
+
+        return $options;
+    }
+
+    private function appendDepartmentOptions(array $nodes, array &$options, int $level = 0): void
+    {
+        foreach ($nodes as $node) {
+            $options[(int)$node['id']] = str_repeat('— ', $level) . (string)$node['name'];
+            $this->appendDepartmentOptions($node['children'] ?? [], $options, $level + 1);
+        }
+    }
+
+    private function roleOptions(): array
+    {
+        $roles = Role::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+            ->orderBy(['dept_id' => SORT_ASC, 'pid' => SORT_ASC, 'id' => SORT_ASC])
+            ->asArray()
+            ->all();
+        $departmentMap = $this->departmentMap();
+
+        $options = [];
+        foreach ($roles as $role) {
+            $departmentName = $departmentMap[(int)$role['dept_id']] ?? '未分配部门';
+            $options[(int)$role['id']] = [
+                'id' => (int)$role['id'],
+                'dept_id' => (int)$role['dept_id'],
+                'label' => $departmentName . ' / ' . (string)$role['name'],
+            ];
+        }
+
+        return $options;
+    }
+
+    private function superiorOptions(Staff $model): array
+    {
+        $options = [0 => '无直属上级'];
+        $staffList = Staff::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+            ->orderBy(['dept_id' => SORT_ASC, 'uid' => SORT_ASC])
+            ->all();
+
+        foreach ($staffList as $staff) {
+            $staffId = (int)$staff->uid;
+            if (!$model->isNewRecord && ($staffId === (int)$model->uid || $model->isDescendantId($staffId))) {
+                continue;
+            }
+
+            $options[$staffId] = sprintf('%s / %s', (string)$staff->nickname, (string)$staff->mobile);
+        }
+
+        return $options;
+    }
+
+    private function roleNamesByStaff(array $staffIds): array
+    {
+        if ($staffIds === []) {
+            return [];
+        }
+
+        $rows = StaffRole::find()
+            ->alias('sr')
+            ->select(['sr.staff_id', 'r.name'])
+            ->innerJoin(['r' => Role::tableName()], 'r.id = sr.role_id')
+            ->andWhere([
+                'sr.staff_id' => $staffIds,
+                'sr.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'sr.status' => RbacDefaults::STATUS_ACTIVE,
+                'r.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+                'r.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'r.status' => RbacDefaults::STATUS_ACTIVE,
+            ])
+            ->orderBy(['sr.staff_id' => SORT_ASC, 'r.id' => SORT_ASC])
+            ->asArray()
+            ->all();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int)$row['staff_id']][] = (string)$row['name'];
+        }
+
+        return $map;
+    }
+
+    private function staffIds(array $staffList): array
+    {
+        $ids = [];
+        foreach ($staffList as $staff) {
+            $ids[] = (int)$staff->uid;
+        }
+
+        return $ids;
+    }
+
+    private function departmentMap(): array
+    {
+        $rows = Department::find()
+            ->select(['id', 'name'])
+            ->andWhere([
+                'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+                'app_id' => RbacDefaults::DEFAULT_APP_ID,
+            ])
+            ->asArray()
+            ->all();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int)$row['id']] = (string)$row['name'];
+        }
+
+        return $map;
+    }
+
+    private function normalizeIds(array $ids): array
+    {
+        $normalized = [];
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $normalized[$id] = $id;
+            }
+        }
+
+        return array_values($normalized);
+    }
+}
