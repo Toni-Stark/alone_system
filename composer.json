@@ -9,12 +9,7 @@
     "php": ">=8.0",
     "yiisoft/yii2": "~2.0.49",
     "yiisoft/yii2-bootstrap5": "~2.0.2",
-    "yiisoft/yii2-symfonymailer": "~2.0.3",
-    "npm-asset/admin-lte": "3.2.0",
-    "npm-asset/@fortawesome/fontawesome-free": "^5.15",
-    "npm-asset/bootstrap": "^4.6",
-    "npm-asset/jquery": "^3.6",
-    "npm-asset/popper.js": "^1.16"
+    "yiisoft/yii2-symfonymailer": "~2.0.3"
   },
   "require-dev": {
     "yiisoft/yii2-debug": "~2.1.25",
@@ -31,6 +26,18 @@
       "yiisoft/yii2-composer": true
     },
     "process-timeout": 1800
+  },
+  "scripts": {
+    "check-static-assets": [
+      "@php -l services/GlobalUrlService.php",
+      "@php -l assets/AdminLteAsset.php",
+      "@php -l config/web.php",
+      "@php -r 'require \"services/GlobalUrlService.php\"; $expected = \"/component/adminlte/3.2.0/css/adminlte.min.css?v=20260521\"; $actual = app\\services\\GlobalUrlService::buildStaticUrl(\"/adminlte/3.2.0/css/adminlte.min.css\", [\"v\" => \"20260521\"]); if ($actual !== $expected) { fwrite(STDERR, \"default static URL mismatch: \" . $actual . PHP_EOL); exit(1); } echo $actual . PHP_EOL;'",
+      "@php -r 'class Yii { public static $app; } Yii::$app = (object) [\"params\" => [\"static\" => [\"domain\" => \"https://static.example.com\", \"basePath\" => \"/component\"]]]; require \"services/GlobalUrlService.php\"; $expected = \"https://static.example.com/component/adminlte/3.2.0/css/adminlte.min.css?v=20260521\"; $actual = app\\services\\GlobalUrlService::buildStaticUrl(\"/adminlte/3.2.0/css/adminlte.min.css\", [\"v\" => \"20260521\"]); if ($actual !== $expected) { fwrite(STDERR, \"domain static URL mismatch: \" . $actual . PHP_EOL); exit(1); } echo $actual . PHP_EOL;'",
+      "! grep -n \"sourcePath\" assets/AdminLteAsset.php",
+      "grep -n \"buildStaticUrl\" services/GlobalUrlService.php",
+      "grep -n \"adminlte.min.css\\|bootstrap.bundle.min.js\\|jquery.min.js\\|fontawesome-free/css/all.min.css\" assets/AdminLteAsset.php"
+    ]
   },
   "extra": {
     "yii\\composer\\Installer::postCreateProject": {

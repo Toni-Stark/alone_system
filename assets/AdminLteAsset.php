@@ -2,41 +2,61 @@
 
 namespace app\assets;
 
+use app\services\GlobalUrlService;
 use yii\web\AssetBundle;
 
 class LocalJqueryAsset extends AssetBundle
 {
-    public $sourcePath = '@npm/jquery/dist';
     public $js = [
-        'jquery.min.js',
+        'jquery/jquery.min.js',
     ];
+
+    public function init()
+    {
+        parent::init();
+
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+    }
 }
 
 class LocalBootstrapAsset extends AssetBundle
 {
-    public $sourcePath = '@npm/bootstrap/dist';
     public $css = [
-        'css/bootstrap.min.css',
+        'bootstrap/css/bootstrap.min.css',
     ];
     public $js = [
-        'js/bootstrap.bundle.min.js',
+        'bootstrap/js/bootstrap.bundle.min.js',
     ];
     public $depends = [
         LocalJqueryAsset::class,
     ];
+
+    public function init()
+    {
+        parent::init();
+
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+    }
 }
 
 class LocalFontAwesomeAsset extends AssetBundle
 {
-    public $sourcePath = '@npm/@fortawesome/fontawesome-free';
     public $css = [
-        'css/all.min.css',
+        'fontawesome-free/css/all.min.css',
     ];
+
+    public function init()
+    {
+        parent::init();
+
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+    }
 }
 
 class AdminLteAsset extends AssetBundle
 {
-    public $sourcePath = '@npm/admin-lte/dist';
+    public const VERSION = '3.2.0';
+
     public $css = [
         'css/adminlte.min.css',
     ];
@@ -47,4 +67,11 @@ class AdminLteAsset extends AssetBundle
         LocalBootstrapAsset::class,
         LocalFontAwesomeAsset::class,
     ];
+
+    public function init()
+    {
+        parent::init();
+
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . self::VERSION);
+    }
 }

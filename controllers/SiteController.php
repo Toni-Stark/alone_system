@@ -13,6 +13,8 @@ class SiteController extends Controller
 
     public function actionIndex(): string
     {
+        $this->layout = 'main';
+
         return $this->render('index');
     }
 
