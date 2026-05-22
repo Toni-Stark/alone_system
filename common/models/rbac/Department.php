@@ -1,0 +1,153 @@
+<?php
+
+namespace app\common\models\rbac;
+
+use yii\db\ActiveQuery;
+use yii\db\ActiveRecord;
+
+/**
+ * ActiveRecord model for the RBAC department table.
+ *
+ * @property int $id
+ * @property int $merchant_id
+ * @property int $app_id
+ * @property string $name
+ * @property int $pid
+ * @property int $status
+ * @property string $created_time
+ * @property string $updated_time
+ */
+class Department extends ActiveRecord
+{
+    public const STATUS_INACTIVE = 0;
+    public const STATUS_ACTIVE = 1;
+
+    public const DEFAULT_MERCHANT_ID = 0;
+    public const DEFAULT_APP_ID = 1;
+
+    public static function tableName()
+    {
+        return '{{%department}}';
+    }
+
+    public function rules()
+    {
+        return [
+            [['name'], 'trim'],
+            [['name'], 'required'],
+            [['merchant_id'], 'default', 'value' => static::DEFAULT_MERCHANT_ID],
+            [['app_id'], 'default', 'value' => static::DEFAULT_APP_ID],
+            [['pid'], 'default', 'value' => 0],
+            [['status'], 'default', 'value' => static::STATUS_ACTIVE],
+            [['merchant_id', 'app_id', 'pid', 'status'], 'integer'],
+            [['status'], 'in', 'range' => [static::STATUS_INACTIVE, static::STATUS_ACTIVE]],
+            [['name'], 'string', 'max' => 50],
+            [['pid'], 'validateParent'],
+            [['merchant_id', 'app_id', 'pid', 'name', 'status'], 'unique', 'targetAttribute' => ['merchant_id', 'app_id', 'pid', 'name', 'status']],
+            [['created_time', 'updated_time'], 'safe'],
+        ];
+    }
+
+    public function attributeLabels()
+    {
+        return [
+            'id' => '部门ID',
+            'merchant_id' => '商户ID',
+            'app_id' => '应用ID',
+            'name' => '部门名称',
+            'pid' => '父级部门',
+            'status' => '状态',
+            'created_time' => '创建时间',
+            'updated_time' => '更新时间',
+        ];
+    }
+
+    public function validateParent($attribute, $params): void
+    {
+        $parentId = (int)$this->$attribute;
+        if ($parentId <= 0 || $this->isNewRecord) {
+            return;
+        }
+
+        $id = (int)$this->id;
+        if ($parentId === $id) {
+            $this->addError($attribute, '父级部门不能是当前部门。');
+
+            return;
+        }
+
+        if ($this->isDescendantId($parentId)) {
+            $this->addError($attribute, '父级部门不能是当前部门的子部门。');
+        }
+    }
+
+    public static function findActive($merchantId = null, $appId = null): ActiveQuery
+    {
+        $query = static::find()->andWhere(['status' => static::STATUS_ACTIVE]);
+
+        if ($merchantId !== null) {
+            $query->andWhere(['merchant_id' => $merchantId]);
+        }
+        if ($appId !== null) {
+            $query->andWhere(['app_id' => $appId]);
+        }
+
+        return $query;
+    }
+
+    public function getParent(): ActiveQuery
+    {
+        return $this->hasOne(static::class, ['id' => 'pid']);
+    }
+
+    public function getChildren(): ActiveQuery
+    {
+        return $this->hasMany(static::class, ['pid' => 'id']);
+    }
+
+    public function getActiveChildren(): ActiveQuery
+    {
+        return $this->getChildren()->andWhere(['status' => static::STATUS_ACTIVE]);
+    }
+
+    public function getRoles(): ActiveQuery
+    {
+        return $this->hasMany(Role::class, ['dept_id' => 'id']);
+    }
+
+    public function isDescendantId(int $candidateId): bool
+    {
+        if ($candidateId <= 0 || $this->isNewRecord) {
+            return false;
+        }
+
+        $rows = static::find()
+            ->select(['id', 'pid'])
+            ->asArray()
+            ->all();
+
+        return static::containsDescendant((int)$this->id, $candidateId, $rows);
+    }
+
+    private static function containsDescendant(int $rootId, int $candidateId, array $rows): bool
+    {
+        $childrenByPid = [];
+        foreach ($rows as $row) {
+            $childrenByPid[(int)$row['pid']][] = (int)$row['id'];
+        }
+
+        $stack = $childrenByPid[$rootId] ?? [];
+        while ($stack) {
+            $id = array_pop($stack);
+            if ($id === $candidateId) {
+                return true;
+            }
+
+            foreach ($childrenByPid[$id] ?? [] as $childId) {
+                $stack[] = $childId;
+            }
+        }
+
+        return false;
+    }
+}

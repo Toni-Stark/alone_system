@@ -64,7 +64,7 @@
   3. `grep -n "function buildDepartmentTree\\|function buildRoleTree\\|function buildActionTree" common/helpers/rbac/TreeHelper.php` -> 三个树构建方法均能命中
 
 ## task-04 · 建立 RBAC 基础 ActiveRecord 模型
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - common/models/rbac/Action.php (新建)
