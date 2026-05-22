@@ -108,7 +108,7 @@
   3. `grep -n "role_id.*action_id\\|staff_id.*role_id.*app_id" common/models/rbac/RoleAction.php common/models/rbac/StaffRole.php` -> 能命中绑定唯一规则字段
 
 ## task-06 · 实现 RBAC 授权服务
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-05
 - 文件范围:
   - common/services/rbac/RbacService.php (新建)
