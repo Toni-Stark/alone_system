@@ -43,7 +43,7 @@
   3. `grep -n "batchInsert\\|insert" migrations/m260522_000300_create_rbac_tables.php` -> 能命中初始数据写入
 
 ## task-03 · 增加 RBAC 常量与树形数组 helper
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - common/services/rbac/RbacDefaults.php (新建)
