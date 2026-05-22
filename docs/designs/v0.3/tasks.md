@@ -152,7 +152,7 @@
   3. `grep -n "Response::FORMAT_JSON\\|VerbFilter" modules/home/controllers/rbac/BaseController.php` -> 能命中 JSON 响应或 HTTP 方法限制基础能力
 
 ## task-08 · 实现部门管理页面
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-07
 - 文件范围:
   - modules/home/controllers/rbac/DepartmentController.php (新建)
