@@ -1,7 +1,7 @@
 # Tasks - v0.3
 
 ## task-01 · 接入数据库组件配置
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/db.php (新建)
@@ -131,6 +131,7 @@
 - 状态: pending
 - 依赖: task-01
 - 文件范围:
+  - config/web.php
   - modules/home/controllers/DefaultController.php (新建)
   - modules/home/controllers/rbac/BaseController.php (新建)
   - modules/home/views/default/index.php (新建)

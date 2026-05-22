@@ -1,6 +1,7 @@
 <?php
 
 $params = require __DIR__ . '/params.php';
+$db = require __DIR__ . '/db.php';
 
 return [
     'id' => 'icp-platform-console',
@@ -13,6 +14,7 @@ return [
         'cache' => [
             'class' => 'yii\caching\FileCache',
         ],
+        'db' => $db,
         'log' => [
             'targets' => [
                 [
