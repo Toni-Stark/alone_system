@@ -1,7 +1,7 @@
 # Tasks - v0.5
 
 ## task-01 · 精确忽略根目录本地生成物
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - .gitignore
@@ -24,7 +24,7 @@
   3. `test -z "$(git ls-files yii web/index.php)"` -> 根目录生成入口不再被 Git 跟踪
 
 ## task-02 · 保留环境初始化模板跟踪边界
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - .gitignore
