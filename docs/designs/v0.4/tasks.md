@@ -110,7 +110,7 @@
   3. `grep -RInE "(cms_db|icp_app_db|hsh568|corp_id|app_secret|robot_key|111111|list_001)" environments/dev/config/db-local.php environments/dev/config/params-local.php` → 无输出
 
 ## task-06 · 新增根目录初始化脚本
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04, task-05
 - 文件范围:
   - init (新建)
