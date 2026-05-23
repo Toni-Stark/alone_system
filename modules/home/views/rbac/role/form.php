@@ -1,0 +1,55 @@
+<?php
+
+use app\common\models\rbac\Role;
+use yii\helpers\Html;
+use yii\helpers\Url;
+use yii\web\View;
+use yii\widgets\ActiveForm;
+
+/** @var yii\web\View $this */
+/** @var Role $model */
+/** @var array $departmentOptions */
+/** @var array $parentOptions */
+
+$this->title = $model->isNewRecord ? '新增角色' : '编辑角色';
+$this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-role');
+?>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
+            </div>
+            <?php $form = ActiveForm::begin(); ?>
+                <div class="card-body">
+                    <div class="alert alert-light border">
+                        同部门同父级下角色名称不能重复；父级角色只能选择同部门有效角色，不能选择自身或自身子角色。
+                    </div>
+
+                    <?= $form->field($model, 'name')->textInput(['maxlength' => true, 'autofocus' => true]) ?>
+                    <?= $form->field($model, 'dept_id')->dropDownList($departmentOptions, [
+                        'id' => 'role-department-id',
+                        'data-role-department' => '1',
+                        'data-by-department-url' => Url::to(['/home/rbac/role/by-department']),
+                        'data-current-parent' => (string)(int)$model->pid,
+                    ]) ?>
+                    <?= $form->field($model, 'pid')->dropDownList($parentOptions, [
+                        'id' => 'role-parent-id',
+                        'data-current-role' => $model->isNewRecord ? '0' : (string)(int)$model->id,
+                    ]) ?>
+                    <div class="form-group">
+                        <label class="control-label">当前状态</label>
+                        <div><?= $this->render('../_status', ['status' => (int)$model->status]) ?></div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
+                    <?= Html::a('返回', ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                </div>
+            <?php ActiveForm::end(); ?>
+        </div>
+    </div>
+</div>
+<?php
+$this->registerJs('window.rbacRoleForm && window.rbacRoleForm.init();', View::POS_READY, 'rbac-role-init');
+?>

@@ -1,8 +1,19 @@
 <?php
 
 $params = require __DIR__ . '/params.php';
+$paramsLocalFile = __DIR__ . '/params-local.php';
+if (is_file($paramsLocalFile)) {
+    $params = array_replace_recursive($params, require $paramsLocalFile);
+}
 
-return [
+$dbConfig = require __DIR__ . '/db.php';
+$dbLocalFile = __DIR__ . '/db-local.php';
+if (is_file($dbLocalFile)) {
+    $dbConfig = array_replace_recursive($dbConfig, require $dbLocalFile);
+}
+$dbComponents = $dbConfig['components'] ?? [];
+
+$config = [
     'id' => 'icp-platform-web',
     'name' => $params['systemName'],
     'basePath' => dirname(__DIR__),
@@ -10,14 +21,14 @@ return [
     'defaultRoute' => 'home/default/index',
     'timeZone' => 'Asia/Shanghai',
     'aliases' => [
-        '@bower' => '@vendor/bower-asset',
+        '@bower' => '@vendor/yidas/yii2-bower-asset/bower',
     ],
-    'components' => [
+    'components' => array_replace_recursive([
         'request' => [
             'cookieValidationKey' => getenv('ICP_PLATFORM_COOKIE_KEY') ?: 'v0.1-development-cookie-key',
         ],
         'cache' => [
-            'class' => 'yii\caching\FileCache',
+            'class' => 'yii\\caching\\FileCache',
         ],
         'errorHandler' => [
             'errorAction' => 'home/default/error',
@@ -26,7 +37,7 @@ return [
             'traceLevel' => YII_DEBUG ? 3 : 0,
             'targets' => [
                 [
-                    'class' => 'yii\log\FileTarget',
+                    'class' => 'yii\\log\\FileTarget',
                     'levels' => ['error', 'warning'],
                 ],
             ],
@@ -45,20 +56,54 @@ return [
             'basePath' => '@webroot/assets',
             'baseUrl' => '@web/assets',
         ],
-    ],
+    ], $dbComponents),
     'modules' => [
         'home' => [
-            'class' => 'app\modules\home\Module',
+            'class' => 'app\\modules\\home\\Module',
         ],
         'icp' => [
-            'class' => 'app\modules\icp\Module',
+            'class' => 'app\\modules\\icp\\Module',
         ],
         'beian' => [
-            'class' => 'app\modules\beian\Module',
+            'class' => 'app\\modules\\beian\\Module',
         ],
         'api' => [
-            'class' => 'app\modules\api\Module',
+            'class' => 'app\\modules\\api\\Module',
         ],
     ],
     'params' => $params,
 ];
+
+if (YII_ENV_DEV && class_exists('yii\\gii\\Module')) {
+    $allowedIPs = getenv('ICP_PLATFORM_GII_ALLOWED_IPS');
+    $allowedIPs = $allowedIPs ? preg_split('/\\s*,\\s*/', $allowedIPs, -1, PREG_SPLIT_NO_EMPTY) : [
+        '127.0.0.1',
+        '::1',
+        '10.*.*.*',
+        '172.16.*.*',
+        '172.17.*.*',
+        '172.18.*.*',
+        '172.19.*.*',
+        '172.20.*.*',
+        '172.21.*.*',
+        '172.22.*.*',
+        '172.23.*.*',
+        '172.24.*.*',
+        '172.25.*.*',
+        '172.26.*.*',
+        '172.27.*.*',
+        '172.28.*.*',
+        '172.29.*.*',
+        '172.30.*.*',
+        '172.31.*.*',
+        '192.168.*.*',
+    ];
+
+    $config['bootstrap'][] = 'gii';
+    $config['modules']['gii'] = [
+        'class' => 'yii\\gii\\Module',
+        'allowedIPs' => $allowedIPs,
+    ];
+}
+
+return $config;

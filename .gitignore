@@ -8,3 +8,5 @@ cms_v2
 /web/assets/*
 !/runtime/.gitkeep
 !/web/assets/.gitkeep
+config/db-local.php
+config/params-local.php

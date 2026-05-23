@@ -1,0 +1,38 @@
+<?php
+
+use yii\helpers\Html;
+use yii\helpers\Url;
+
+/** @var yii\web\View $this */
+/** @var array $departments */
+/** @var array $departmentTree */
+
+$this->title = '部门管理';
+$success = Yii::$app->session->getFlash('success');
+$error = Yii::$app->session->getFlash('error');
+?>
+<?php if ($success): ?>
+    <div class="alert alert-success"><?= Html::encode($success) ?></div>
+<?php endif; ?>
+<?php if ($error): ?>
+    <div class="alert alert-danger"><?= Html::encode($error) ?></div>
+<?php endif; ?>
+
+<div class="row">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h3 class="card-title mb-0">部门层级</h3>
+                <a class="btn btn-primary btn-sm ml-auto" href="<?= Url::to(['/home/rbac/department/create']) ?>">
+                    新增部门
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="text-muted small mb-3">
+                    共 <?= Html::encode((string)count($departments)) ?> 个部门。停用部门前必须先处理有效子部门；恢复子部门前父级部门必须有效。
+                </div>
+                <?= $this->render('../_tree', ['nodes' => $departmentTree, 'level' => 0]) ?>
+            </div>
+        </div>
+    </div>
+</div>

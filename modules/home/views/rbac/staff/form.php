@@ -1,0 +1,83 @@
+<?php
+
+use app\common\models\rbac\Staff;
+use yii\helpers\Html;
+use yii\web\View;
+use yii\widgets\ActiveForm;
+
+/** @var yii\web\View $this */
+/** @var Staff $model */
+/** @var array $roleIds */
+/** @var array $departmentOptions */
+/** @var array $roleOptions */
+/** @var array $superiorOptions */
+/** @var array $sexOptions */
+
+$this->title = $model->isNewRecord ? '新增员工' : '编辑员工';
+$selectedRoles = array_fill_keys(array_map('intval', $roleIds), true);
+$this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-staff');
+?>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
+            </div>
+            <?php $form = ActiveForm::begin(); ?>
+                <div class="card-body">
+                    <div class="alert alert-light border">
+                        新增员工必须设置密码；编辑员工时密码留空则保持不变。直属上级不能选择当前员工或其下级员工。
+                    </div>
+
+                    <?= $form->errorSummary($model) ?>
+                    <?= $form->field($model, 'nickname')->textInput(['maxlength' => true, 'autofocus' => true]) ?>
+                    <?= $form->field($model, 'mobile')->textInput(['maxlength' => true]) ?>
+                    <?= $form->field($model, 'login_name')->textInput(['maxlength' => true]) ?>
+                    <?= $form->field($model, 'password')->passwordInput([
+                        'maxlength' => true,
+                        'value' => '',
+                        'autocomplete' => 'new-password',
+                        'placeholder' => $model->isNewRecord ? '请输入至少 6 位密码' : '留空则不修改密码',
+                    ]) ?>
+                    <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
+                    <?= $form->field($model, 'sex')->dropDownList($sexOptions) ?>
+                    <?= $form->field($model, 'dept_id')->dropDownList($departmentOptions, [
+                        'id' => 'staff-dept-id',
+                    ]) ?>
+                    <?= $form->field($model, 'superior_id')->dropDownList($superiorOptions) ?>
+
+                    <div class="form-group field-staff-role_id">
+                        <label class="control-label">绑定角色</label>
+                        <div id="staff-role-list" class="border rounded p-2">
+                            <?php if (!$roleOptions): ?>
+                                <div class="text-muted">暂无可绑定角色。</div>
+                            <?php endif; ?>
+                            <?php foreach ($roleOptions as $role): ?>
+                                <?php $roleId = (int)$role['id']; ?>
+                                <label class="d-block mb-1" data-role-dept-id="<?= Html::encode((string)(int)$role['dept_id']) ?>">
+                                    <?= Html::checkbox('role_id[]', isset($selectedRoles[$roleId]), [
+                                        'value' => $roleId,
+                                    ]) ?>
+                                    <span><?= Html::encode((string)$role['label']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="help-block"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">当前状态</label>
+                        <div><?= $this->render('../_status', ['status' => (int)$model->status]) ?></div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
+                    <?= Html::a('返回', ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                </div>
+            <?php ActiveForm::end(); ?>
+        </div>
+    </div>
+</div>
+<?php
+$this->registerJs('window.rbacStaffForm && window.rbacStaffForm.init();', View::POS_READY, 'rbac-staff-init');
+?>

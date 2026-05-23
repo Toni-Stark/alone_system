@@ -1,0 +1,77 @@
+<?php
+
+use yii\helpers\Html;
+use yii\helpers\Url;
+
+/** @var yii\web\View $this */
+/** @var array $departmentOptions */
+/** @var array|string $roleByDepartmentUrl */
+/** @var array|string $actionsUrl */
+/** @var array|string $saveUrl */
+
+$this->title = '角色授权';
+?>
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">选择角色</h3>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="auth-department-id">部门</label>
+                    <?= Html::dropDownList('dept_id', '', $departmentOptions, [
+                        'id' => 'auth-department-id',
+                        'class' => 'form-control',
+                        'data-role-url' => Url::to($roleByDepartmentUrl),
+                    ]) ?>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="auth-role-id">角色</label>
+                    <?= Html::dropDownList('role_id', '', ['' => '请先选择部门'], [
+                        'id' => 'auth-role-id',
+                        'class' => 'form-control',
+                        'data-actions-url' => Url::to($actionsUrl),
+                    ]) ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">员工影响范围</h3>
+            </div>
+            <div class="card-body p-0">
+                <div id="auth-staff-list" class="list-group list-group-flush">
+                    <div class="list-group-item text-muted">请选择角色。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h3 class="card-title mb-0">权限授权</h3>
+                <button type="button" id="auth-save-button" class="btn btn-primary btn-sm ml-auto" disabled>
+                    保存授权
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="auth-message" class="alert d-none" role="alert"></div>
+                <div id="auth-action-tree"
+                     data-save-url="<?= Html::encode(Url::to($saveUrl)) ?>"
+                     data-role-field="role_id"
+                     data-actions-field="action_ids">
+                    <div class="text-muted">请选择部门和角色后加载权限树。</div>
+                </div>
+                <div id="auth-checked-count" class="text-muted small mt-3" data-checked="0">
+                    已选 0 个权限。
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php
+$this->registerJsFile('@web/js/rbac/auth.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-auth');
+?>
