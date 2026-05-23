@@ -22,7 +22,7 @@
   3. `grep -RInE "(cms_db|icp_app_db|hsh568|corp_id|app_secret|robot_key|111111|password' => 'root)" config/db.php config/params.php` → 无输出
 
 ## task-02 · 统一 Web 和 Console 的 local 覆盖
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/web.php
