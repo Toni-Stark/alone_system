@@ -13,14 +13,14 @@ $settingsUrl = $placeholderUrl;
 $logoutUrl = $placeholderUrl;
 $identity = null;
 
-if (Yii::$app->has('user')) {
-    $user = Yii::$app->get('user', false);
-    if ($user !== null && $user !== false) {
-        try {
+if (Yii::$app->has('user', true)) {
+    try {
+        $user = Yii::$app->get('user', false);
+        if ($user !== null && $user !== false) {
             $identity = $user->identity ?? null;
-        } catch (Throwable $e) {
-            $identity = null;
         }
+    } catch (Throwable $e) {
+        $identity = null;
     }
 }
 
