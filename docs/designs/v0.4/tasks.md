@@ -87,7 +87,7 @@
   3. `grep -RInE "(cms_v2|version_cms|release_version)" environments/dev/web/index.php environments/dev/yii` → 无输出
 
 ## task-05 · 新增开发环境 local 配置模板
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - environments/dev/config/db-local.php (新建)
