@@ -154,7 +154,7 @@
   3. `bash -lc "! git check-ignore environments/dev/config/db-local.php environments/dev/config/params-local.php"` → 退出码为 0
 
 ## task-08 · 补充初始化使用文档
-- 状态: pending
+- 状态: done
 - 依赖: task-06, task-07
 - 文件范围:
   - README.md
