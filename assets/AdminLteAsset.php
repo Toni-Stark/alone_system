@@ -15,7 +15,7 @@ class LocalJqueryAsset extends AssetBundle
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
     }
 }
 
@@ -35,7 +35,7 @@ class LocalBootstrapAsset extends AssetBundle
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
     }
 }
 
@@ -49,7 +49,7 @@ class LocalFontAwesomeAsset extends AssetBundle
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . AdminLteAsset::VERSION);
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
     }
 }
 
@@ -72,6 +72,6 @@ class AdminLteAsset extends AssetBundle
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/adminlte/' . self::VERSION);
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
     }
 }

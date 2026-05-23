@@ -46,7 +46,7 @@
   3. `php -r "class Yii { public static $app; } Yii::$app=(object)['params'=>['static'=>['domain'=>'https://cms.static.jia10000.cn/']]]; require 'common/services/GlobalUrlService.php'; echo common\\services\\GlobalUrlService::buildStaticUrl('/AdminLTE/v3.2.0/js/adminlte.min.js', ['v'=>'1']);"` → 输出 `https://cms.static.jia10000.cn/AdminLTE/v3.2.0/js/adminlte.min.js?v=1`
 
 ## task-03 · 调整 AdminLTE 及依赖资源真实路径声明
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - assets/AdminLteAsset.php
