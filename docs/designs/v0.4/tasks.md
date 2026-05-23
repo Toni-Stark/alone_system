@@ -43,7 +43,7 @@
   3. `grep -n "array_replace_recursive" config/web.php config/console.php` → 两个文件均有匹配
 
 ## task-03 · 新增初始化环境清单
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - environments/index.php (新建)
