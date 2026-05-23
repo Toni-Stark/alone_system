@@ -93,7 +93,7 @@
   3. `test ! -e services/GlobalUrlService.php` -> 旧服务文件不存在
 
 ## task-05 · 更新 AdminLTE 资源服务引用
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - assets/AdminLteAsset.php
