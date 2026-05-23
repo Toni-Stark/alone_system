@@ -71,7 +71,7 @@
   3. grep -rn "docs/buddy\\|<svg\\|<script" modules/icp/views/layouts/admin.php modules/icp/views/layouts/_breadcrumbs.php modules/icp/views/layouts/_footer.php → 无输出
 
 ## task-04 · 渲染 ICP 专用 AdminLTE 侧边栏
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - views/layouts/sidebar.php
