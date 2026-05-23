@@ -2,6 +2,9 @@
 .codex
 .claude
 .vscode
+.idea
+/yii
+/web/index.php
 cms_v2
 /vendor
 /runtime/*

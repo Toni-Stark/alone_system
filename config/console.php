@@ -20,6 +20,9 @@ return [
     'bootstrap' => ['log'],
     'controllerNamespace' => 'app\\commands',
     'timeZone' => 'Asia/Shanghai',
+    'aliases' => [
+        '@common' => '@app/common',
+    ],
     'components' => array_replace_recursive([
         'cache' => [
             'class' => 'yii\\caching\\FileCache',

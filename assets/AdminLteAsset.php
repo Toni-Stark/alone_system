@@ -2,7 +2,7 @@
 
 namespace app\assets;
 
-use app\services\GlobalUrlService;
+use common\services\GlobalUrlService;
 use yii\web\AssetBundle;
 
 class LocalJqueryAsset extends AssetBundle
