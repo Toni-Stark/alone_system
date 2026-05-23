@@ -1,7 +1,7 @@
 # Tasks - v0.4
 
 ## task-01 · 清理公共默认配置
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/db.php
@@ -60,7 +60,7 @@
   - 不做: 不新增依赖旧业务模块的 Production/Test 模板内容
 - 验收标准:
   1. `php -l environments/index.php` → 输出 `No syntax errors detected`
-  2. `php -r "$envs=require 'environments/index.php'; echo isset($envs['Development']) ? $envs['Development']['path'] : 'missing';"` → 输出 `dev`
+  2. `php -r '$envs=require "environments/index.php"; echo isset($envs["Development"]) ? $envs["Development"]["path"] : "missing";'` → 输出 `dev`
   3. `grep -RInE "(web/static/assets|cms_v2|version_cms)" environments/index.php` → 无输出
 
 ## task-04 · 新增开发环境入口模板
@@ -106,7 +106,7 @@
   - 不做: 不把生成后的根目录 `config/*-local.php` 加入版本控制
 - 验收标准:
   1. `php -l environments/dev/config/db-local.php && php -l environments/dev/config/params-local.php` → 两个文件均输出 `No syntax errors detected`
-  2. `php -r "$db=require 'environments/dev/config/db-local.php'; echo $db['components']['db']['class'] ?? 'missing';"` → 输出 `yii\db\Connection`
+  2. `php -r '$db=require "environments/dev/config/db-local.php"; echo $db["components"]["db"]["class"] ?? "missing";'` → 输出 `yii\db\Connection`
   3. `grep -RInE "(cms_db|icp_app_db|hsh568|corp_id|app_secret|robot_key|111111|list_001)" environments/dev/config/db-local.php environments/dev/config/params-local.php` → 无输出
 
 ## task-06 · 新增根目录初始化脚本
