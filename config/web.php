@@ -21,6 +21,7 @@ $config = [
     'defaultRoute' => 'home/default/index',
     'timeZone' => 'Asia/Shanghai',
     'aliases' => [
+        '@common' => '@app/common',
         '@bower' => '@vendor/yidas/yii2-bower-asset/bower',
     ],
     'components' => array_replace_recursive([

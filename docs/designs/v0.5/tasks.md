@@ -49,7 +49,7 @@
   3. `grep -nE '^/yii$|^/web/index\.php$' .gitignore` -> 仅命中根目录锚定入口规则
 
 ## task-03 · 补齐 common 命名空间 Yii alias
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/web.php
