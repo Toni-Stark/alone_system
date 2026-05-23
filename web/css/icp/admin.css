@@ -1,0 +1,80 @@
+body.icp-admin {
+    background-color: #f3f6f8;
+}
+
+body.icp-admin .wrapper {
+    min-height: 100vh;
+}
+
+body.icp-admin .main-sidebar {
+    background-color: #122033;
+}
+
+body.icp-admin .brand-link {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+body.icp-admin .content-wrapper {
+    background-color: #f3f6f8;
+}
+
+body.icp-admin .content-header {
+    padding: 16px 24px 8px;
+}
+
+body.icp-admin .content {
+    padding: 0 24px 24px;
+}
+
+body.icp-admin .main-header {
+    border-bottom-color: #e4e9ef;
+}
+
+body.icp-admin .main-footer {
+    border-top-color: #e4e9ef;
+    color: #667085;
+}
+
+body.icp-admin .nav-sidebar .nav-link {
+    border-radius: 4px;
+    margin-bottom: 2px;
+}
+
+body.icp-admin .nav-sidebar .nav-treeview {
+    padding-left: 8px;
+}
+
+body.icp-admin .nav-sidebar .nav-treeview .nav-link {
+    font-size: 14px;
+    padding-left: 32px;
+}
+
+body.icp-admin .breadcrumb {
+    background-color: transparent;
+    margin-bottom: 0;
+    padding: 0;
+}
+
+.icp-admin-page-title {
+    color: #1f2937;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0;
+}
+
+.icp-admin-navbar-context {
+    color: #475467;
+    font-size: 14px;
+}
+
+.icp-admin-user-menu .dropdown-menu {
+    min-width: 160px;
+}
+
+.icp-admin-placeholder {
+    cursor: default;
+    opacity: 0.72;
+}

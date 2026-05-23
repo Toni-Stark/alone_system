@@ -1,7 +1,7 @@
 # Tasks - v0.7
 
 ## task-01 · 建立 ICP 专用资源入口
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - assets/AdminLteAsset.php

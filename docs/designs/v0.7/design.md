@@ -2,7 +2,9 @@
 
 ## 1. 整体方案概述
 
-v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetBundle”的方案：在 `modules/icp` 下建立只服务 ICP 模块的 AdminLTE 后台壳层，由模块控制器统一选择该布局，布局内注册现有 Font Awesome、Bootstrap v4、AdminLTE 3.2.0 资源并叠加少量 ICP 专用样式；左侧菜单由独立配置文件描述，再由局部视图按 AdminLTE sidebar/treeview 结构递归渲染；顶部栏、面包屑和用户入口由布局读取 Yii 视图变量和当前用户身份生成。这样既能让 ICP 首页成为首个落地点，也能让后续 ICP 页面复用同一壳层，同时避免改动全站 `views/layouts/main.php`、beian 模块和 RBAC 管理页。
+v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetBundle”的方案：在 `modules/icp` 下建立只服务 ICP 模块的 AdminLTE 后台壳层，由模块控制器统一选择该布局，布局内注册现有 Font Awesome、Bootstrap v4、AdminLTE 3.2.0 资源并叠加少量 ICP 专用样式；左侧菜单由独立配置文件描述，再由局部视图按 AdminLTE sidebar/treeview 结构递归渲染；顶部栏、面包屑、脚部和用户入口都拆分为独立局部视图，由主布局按区域引用。这样既能让 ICP 首页成为首个落地点，也能让后续 ICP 页面复用同一壳层，同时避免改动全站 `views/layouts/main.php`、beian 模块和 RBAC 管理页。
+
+主布局 `modules/icp/views/layouts/admin.php` 只负责 AdminLTE 外层结构编排和局部视图装配，不直接堆叠左侧菜单、顶部菜单、脚部等大量元素。内容区必须保持干净，只输出 `<?= $content ?>` 和必要的 AdminLTE content 容器，业务视图不得混入菜单、顶部栏、脚部、布局脚本或重复外壳。
 
 ## 2. 涉及模块与改动范围
 
@@ -31,7 +33,9 @@ v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetB
 - 新建 `modules/icp/views/layouts/admin.php`
   - 作为 ICP 模块专用后台布局，注册 `IcpAsset`，body 使用 AdminLTE 所需的 `hold-transition sidebar-mini layout-fixed` 并增加 ICP 专用 class。
   - 组合顶部栏、侧边栏、content-wrapper、content-header、content、footer 等 AdminLTE 基础结构。
+  - 只做布局区域编排，通过 `$this->render()` 引用 `_sidebar.php`、`_navbar.php`、`_breadcrumbs.php`、`_footer.php` 等局部文件，不在主布局中堆叠具体菜单、顶部栏或脚部 HTML。
   - 主内容区域只承载 `<?= $content ?>`，不写死首页业务内容，保证后续 ICP 页面复用。
+  - 内容区不输出左侧菜单、顶部栏、脚部、布局级脚本或重复的 `content-header`/`content` 外壳，确保业务视图内容干净。
   - 不修改或替换全站 `views/layouts/main.php`。
 
 - 新建 `modules/icp/views/layouts/_sidebar.php`
@@ -52,6 +56,11 @@ v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetB
   - 未设置 breadcrumbs 时使用“首页 / 当前标题”一类稳定兜底，不复制 `docs/buddy/dashboard.html` 中的固定路径。
   - 动态标题、文本和链接使用 `Html::encode()`、`Url::to()` 或 Yii breadcrumb 数据结构安全生成。
 
+- 新建 `modules/icp/views/layouts/_footer.php`
+  - 渲染 ICP 专用布局脚部区域，例如版权、版本或安全占位信息。
+  - 脚部只承担布局信息展示，不放业务内容、不注册资源、不写页面级脚本。
+  - 如当前阶段不需要展示复杂脚部内容，也保留独立局部文件作为后续扩展点，避免未来把脚部 HTML 混入主布局或业务视图。
+
 - 修改 `modules/icp/controllers/DefaultController.php`
   - 将控制器布局指定为 ICP 专用布局，例如 `$layout = 'admin'` 或在 `beforeAction()` 中统一设置。
   - 保持 `actionIndex()` 继续渲染 `modules/icp/views/default/index.php`，不把后台壳层写进首页视图。
@@ -64,6 +73,7 @@ v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetB
   - 移除与全站布局重复的 `content-header`、`content` 外壳，只保留首页业务内容卡片或占位内容。
   - 设置 `$this->title` 和 `$this->params['breadcrumbs']`，用于验证专用布局的面包屑输出。
   - 不在视图内重复注册 AdminLTE、Bootstrap、Font Awesome 或菜单 HTML。
+  - 不输出左侧菜单、顶部栏、脚部、面包屑容器或布局脚本，保持业务内容区干净。
 
 - 不修改 `views/layouts/main.php`
   - 全站首页、home/RBAC、beian、api 等非 ICP 页面继续使用原有布局。
@@ -94,6 +104,11 @@ v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetB
   - 菜单入口多、层级多，结构化配置更便于后续接入真实路由和调整 active 规则。
   - 局部视图只负责把配置渲染为 AdminLTE treeview，减少重复 HTML 和状态判断分散。
 
+- 将布局元素模块化拆分，而不是把所有壳层 HTML 写进主布局或业务视图
+  - 左侧菜单、顶部栏、面包屑、脚部分别由 `_sidebar.php`、`_navbar.php`、`_breadcrumbs.php`、`_footer.php` 承载。
+  - 主布局只描述区域顺序和 AdminLTE 外层容器，便于后续替换单个区域而不影响业务内容。
+  - 业务视图只负责输出页面主体内容，避免菜单、顶部栏、脚部和 content 容器嵌套污染内容区。
+
 - 使用 AdminLTE 3.2.0 原生 treeview 结构，而不是复制 `docs/buddy/dashboard.html` 的自定义折叠脚本
   - 项目已经通过 AssetBundle 接入 AdminLTE 3.2.0、Bootstrap v4 和 Font Awesome。
   - AdminLTE 原生 `data-widget="treeview"`、`has-treeview`、`menu-open`、`nav-treeview` 能满足展开收起和高亮需求，避免引入新脚本和维护两套交互。
@@ -122,6 +137,7 @@ v0.7 采用“ICP 模块专用布局 + 结构化菜单配置 + ICP 专用 AssetB
 
 - `yii2-bootstrap5` 已在 Composer 依赖中出现，但本版本前端运行约束是 Bootstrap v4；布局不要使用 Bootstrap 5 专属组件或 class，dropdown 行为应依赖当前 `LocalBootstrapAsset` 注册的 v4 bundle。
 - 当前全站布局和 ICP 首页视图都包含 content-header/content 容器；切换到 ICP 专用布局后，首页视图需要去掉重复外壳，否则会出现嵌套 header、间距异常或重复标题。
+- 布局拆分后需要坚持“主布局装配、局部视图承载壳层、业务视图只输出内容”的边界；后续新增 ICP 页面不得把侧边栏、顶部栏、脚部或面包屑 HTML 复制进内容视图。
 - AdminLTE treeview 依赖正确的 HTML 层级和 `data-widget="treeview"` 初始化；渲染局部视图时不能遗漏 `nav-sidebar`、`has-treeview`、`menu-open`、`nav-treeview` 等关键 class。
 - 菜单 active 判断需要同时覆盖 pretty URL path 和 Yii route；二级菜单命中时父级必须同步展开，否则用户进入子页面后侧边栏状态会丢失。
 - Font Awesome 当前资源为 v6.4.2，部分旧 `fa`/`far`/`fas` 图标 class 兼容性需在浏览器中确认；菜单配置优先使用现有页面已使用过的 `fas` 图标。
