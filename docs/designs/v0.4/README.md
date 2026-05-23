@@ -2,22 +2,22 @@
 
 - **分支**：`v0.4`
 - **阶段**：`collecting`
-- **最近更新**：2026-05-23 06:22
+- **最近更新**：2026-05-23 06:38
 
 ## 输入
 
 | 类别 | 状态 | 文件 |
 |---|---|---|
-| 新功能需求 | ✗ | - |
-| Bug 修复 | ✗ | - |
-| Review 遗留 | ✗ | - |
-| 优化点 | ✗ | - |
+| 新功能需求 | ✓ | [requirements.md](input/requirements.md) |
+| Bug 修复 | ✓ | [bugs.md](input/bugs.md) |
+| Review 遗留 | ✓ | [reviews.md](input/reviews.md) |
+| 优化点 | ✓ | [optimizations.md](input/optimizations.md) |
 
 ## 结构化文档
 
 | 文档 | 状态 | 文件 |
 |---|---|---|
-| PRD | ✗ | - |
+| PRD | ✓ | [prd.md](prd.md) |
 
 ## 任务
 
