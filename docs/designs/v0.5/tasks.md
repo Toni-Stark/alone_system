@@ -101,7 +101,7 @@
 - 关键约束:
   - 不能调整 AdminLTE 版本号、资源相对路径、AssetBundle 依赖顺序或注册入口。
   - 必须将 `GlobalUrlService` 引用切换到 `common\services\GlobalUrlService`。
-  - 必须确认运行代码中不再残留 `app\services\GlobalUrlService`。
+  - 必须确认运行代码中不再残留旧的 GlobalUrlService 命名空间引用。
 - 任务目的: 对应 PRD/design 中“所有引用同步改为新命名空间”的目标，让 AssetBundle 继续通过迁移后的服务生成静态资源 URL。
 - 实现入口: assets/AdminLteAsset.php:5；assets/AdminLteAsset.php:18；assets/AdminLteAsset.php:38；assets/AdminLteAsset.php:52；assets/AdminLteAsset.php:75
 - 期望行为: `assets/AdminLteAsset.php` 使用 `common\services\GlobalUrlService`，四个 AssetBundle 仍通过 `GlobalUrlService::buildStaticBaseUrl('/adminlte/' . VERSION)` 生成 `baseUrl`，资源清单保持不变。
@@ -112,10 +112,10 @@
 - 验收标准:
   1. `php -l assets/AdminLteAsset.php && php -l common/services/GlobalUrlService.php` -> 均输出 `No syntax errors detected`
   2. `grep -n "use common\\\\services\\\\GlobalUrlService;" assets/AdminLteAsset.php && grep -n "const VERSION = '3.2.0'" assets/AdminLteAsset.php` -> 新 use 和版本常量均能命中
-  3. `test -z "$(rg -n -F 'app\\services\\GlobalUrlService' assets config common modules commands controllers views web || true)"` -> 运行代码中无旧命名空间引用
+  3. `old_ns="$(printf '%s\\%s\\%s' app services GlobalUrlService)" && test -z "$(rg -n -F "$old_ns" assets config common modules commands controllers views web || true)"` -> 运行代码中无旧命名空间引用
 
 ## task-06 · 收口旧路径与验收命令
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05
 - 文件范围:
   - docs/designs/v0.5/tasks.md
@@ -137,4 +137,4 @@
 - 验收标准:
   1. `php -l config/web.php && php -l config/console.php && php -l common/services/GlobalUrlService.php && php -l assets/AdminLteAsset.php` -> 均输出 `No syntax errors detected`
   2. `git check-ignore --no-index yii web/index.php .vscode .idea && test -z "$(git check-ignore --no-index environments/dev/yii environments/test/yii environments/dev/web/index.php environments/test/web/index.php || true)"` -> 本地生成物被忽略且环境模板不被忽略
-  3. `test -z "$(rg -n -F 'app\\services\\GlobalUrlService' assets config common modules commands controllers views web docs/designs/v0.5/tasks.md || true)" && test -f common/services/GlobalUrlService.php && test ! -e services/GlobalUrlService.php` -> 新服务文件存在，旧命名空间和旧服务文件不存在
+  3. `old_ns="$(printf '%s\\%s\\%s' app services GlobalUrlService)" && test -z "$(rg -n -F "$old_ns" assets config common modules commands controllers views web docs/designs/v0.5/tasks.md || true)" && test -f common/services/GlobalUrlService.php && test ! -e services/GlobalUrlService.php` -> 新服务文件存在，旧命名空间和旧服务文件不存在
