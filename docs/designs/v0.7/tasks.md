@@ -24,7 +24,7 @@
   3. grep -rn "icp-admin" web/css/icp/admin.css → 能命中 ICP 专用命名空间样式
 
 ## task-02 · 结构化维护 ICP 菜单与 active 计算
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - views/layouts/sidebar.php
