@@ -7,19 +7,14 @@ class GlobalUrlService
     public static function buildStaticBaseUrl($path = '')
     {
         $config = self::getStaticConfig();
-        $domain = rtrim(trim((string)$config['domain']), '/');
-        $basePath = self::normalizePathPart((string)$config['basePath']);
+        $domain = rtrim(trim((string)($config['domain'] ?? '')), '/');
         $path = self::normalizePathPart((string)$path);
 
-        $urlPath = implode('/', array_filter([$basePath, $path], static function ($part) {
-            return $part !== '';
-        }));
-
         if ($domain !== '') {
-            return $urlPath === '' ? $domain : $domain . '/' . $urlPath;
+            return $path === '' ? $domain : $domain . '/' . $path;
         }
 
-        return $urlPath === '' ? '' : '/' . $urlPath;
+        return $path === '' ? '' : '/' . $path;
     }
 
     public static function buildStaticUrl($path, $params = [])
@@ -36,17 +31,12 @@ class GlobalUrlService
 
     private static function getStaticConfig()
     {
-        $defaults = [
-            'domain' => '',
-            'basePath' => '/component',
-        ];
-
         $config = [];
-        if (class_exists('\Yii', false) && \Yii::$app !== null) {
+        if (class_exists('\Yii', false) && property_exists('\Yii', 'app') && \Yii::$app !== null) {
             $config = \Yii::$app->params['static'] ?? [];
         }
 
-        return is_array($config) ? array_merge($defaults, $config) : $defaults;
+        return is_array($config) ? $config : [];
     }
 
     private static function normalizePathPart($path)

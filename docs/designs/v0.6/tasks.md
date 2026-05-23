@@ -1,7 +1,7 @@
 # Tasks - v0.6
 
 ## task-01 · 简化静态资源配置
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php
@@ -25,7 +25,7 @@
   3. `php -r "$p=require 'config/params.php'; echo $p['static']['domain'] === '' && !array_key_exists('basePath', $p['static']) ? 'ok' : 'fail';"` → 输出 `ok`
 
 ## task-02 · 收缩 GlobalUrlService 静态 URL 拼接职责
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/GlobalUrlService.php
@@ -71,9 +71,6 @@
 - 依赖: task-01, task-02, task-03
 - 文件范围:
   - config/params.php
-  - config/params-local.php
-  - environments/dev/config/params-local.php
-  - environments/test/config/params-local.php
   - common/services/GlobalUrlService.php
   - assets/AdminLteAsset.php
 - 关键约束:
