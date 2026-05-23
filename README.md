@@ -30,6 +30,27 @@ Install PHP dependencies from the project root:
 composer install
 ```
 
+## Initialize Local Environment
+
+Run the Yii initialization tool after installing dependencies:
+
+```bash
+php init
+```
+
+For non-interactive setup, use the Development or Test environment and keep existing local files:
+
+```bash
+php init --env=Development --overwrite=n
+php init --env=Test --overwrite=n
+```
+
+The initialization tool copies the current project templates for `web/index.php`, `yii`, `config/db-local.php`, and `config/params-local.php`. When a generated local file already exists, `--overwrite=n` keeps the existing file, so local configuration is not replaced by default.
+
+Use `config/db-local.php` for environment-specific database connection values and `config/params-local.php` for environment-specific application parameters. These files are local runtime configuration only; the initialization tool does not configure a real database or perform business data migration.
+
+Do not commit `config/db-local.php`, `config/params-local.php`, or any file containing real accounts, passwords, domains, keys, or other sensitive environment values.
+
 For local development, configure `ICP_PLATFORM_COOKIE_KEY` if you need a custom cookie validation key. Without it, the project uses the v0.1 development key from `config/web.php`.
 
 ## Start the Web Server

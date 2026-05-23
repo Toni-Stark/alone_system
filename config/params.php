@@ -2,7 +2,7 @@
 
 return [
     'systemName' => 'ICP Platform',
-    'version' => 'v0.1',
+    'version' => 'v0.4',
     'static' => [
         'domain' => '',
         'basePath' => '/component',
