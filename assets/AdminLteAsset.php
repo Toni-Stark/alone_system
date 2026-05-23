@@ -8,7 +8,7 @@ use yii\web\AssetBundle;
 class LocalJqueryAsset extends AssetBundle
 {
     public $js = [
-        'plugins/jquery/jquery.min.js',
+        'plugins/jquery/jquery-3.6.1.min.js',
     ];
 
     public function init()
@@ -42,7 +42,7 @@ class LocalBootstrapAsset extends AssetBundle
 class LocalFontAwesomeAsset extends AssetBundle
 {
     public $css = [
-        'fontawesome/v6.4.2/css/all.min.css',
+        'font-awesome/v6.4.2/css/all.min.css',
     ];
 
     public function init()
