@@ -13,7 +13,7 @@ if (is_file($dbLocalFile)) {
 }
 $dbComponents = $dbConfig['components'] ?? [];
 
-return [
+$config = [
     'id' => 'icp-platform-web',
     'name' => $params['systemName'],
     'basePath' => dirname(__DIR__),
@@ -21,7 +21,7 @@ return [
     'defaultRoute' => 'home/default/index',
     'timeZone' => 'Asia/Shanghai',
     'aliases' => [
-        '@bower' => '@vendor/bower-asset',
+        '@bower' => '@vendor/yidas/yii2-bower-asset/bower',
     ],
     'components' => array_replace_recursive([
         'request' => [
@@ -73,3 +73,37 @@ return [
     ],
     'params' => $params,
 ];
+
+if (YII_ENV_DEV && class_exists('yii\\gii\\Module')) {
+    $allowedIPs = getenv('ICP_PLATFORM_GII_ALLOWED_IPS');
+    $allowedIPs = $allowedIPs ? preg_split('/\\s*,\\s*/', $allowedIPs, -1, PREG_SPLIT_NO_EMPTY) : [
+        '127.0.0.1',
+        '::1',
+        '10.*.*.*',
+        '172.16.*.*',
+        '172.17.*.*',
+        '172.18.*.*',
+        '172.19.*.*',
+        '172.20.*.*',
+        '172.21.*.*',
+        '172.22.*.*',
+        '172.23.*.*',
+        '172.24.*.*',
+        '172.25.*.*',
+        '172.26.*.*',
+        '172.27.*.*',
+        '172.28.*.*',
+        '172.29.*.*',
+        '172.30.*.*',
+        '172.31.*.*',
+        '192.168.*.*',
+    ];
+
+    $config['bootstrap'][] = 'gii';
+    $config['modules']['gii'] = [
+        'class' => 'yii\\gii\\Module',
+        'allowedIPs' => $allowedIPs,
+    ];
+}
+
+return $config;
