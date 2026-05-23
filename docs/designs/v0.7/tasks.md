@@ -120,7 +120,7 @@
   3. grep -rn "javascript:\\|onclick=\\|<script" modules/icp/views/layouts/_navbar.php → 无输出
 
 ## task-06 · 将 ICP 模块接入专用布局并清理首页内容区
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04, task-05
 - 文件范围:
   - modules/icp/Module.php
