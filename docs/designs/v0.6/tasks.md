@@ -67,7 +67,7 @@
   3. `! rg -n "/component/adminlte|/adminlte/|sourcePath|buildStaticBaseUrl\\(.*VERSION" assets/AdminLteAsset.php` → 无命中且命令退出码为 0
 
 ## task-04 · 完成当前运行代码验收口径收敛
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03
 - 文件范围:
   - config/params.php
