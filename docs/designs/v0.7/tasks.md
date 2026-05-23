@@ -47,7 +47,7 @@
   3. grep -rn "javascript:" modules/icp/config/menu.php → 无输出
 
 ## task-03 · 搭建 ICP AdminLTE 主布局与面包屑/脚部局部视图
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - views/layouts/main.php
