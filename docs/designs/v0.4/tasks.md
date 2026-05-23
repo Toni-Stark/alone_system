@@ -64,7 +64,7 @@
   3. `grep -RInE "(web/static/assets|cms_v2|version_cms)" environments/index.php` → 无输出
 
 ## task-04 · 新增开发环境入口模板
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - environments/dev/web/index.php (新建)
