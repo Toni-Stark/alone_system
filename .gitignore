@@ -13,3 +13,4 @@ cms_v2
 !/web/assets/.gitkeep
 config/db-local.php
 config/params-local.php
+docs/buddy
