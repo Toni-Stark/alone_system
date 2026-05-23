@@ -132,7 +132,7 @@
   3. `php init --env=Development --overwrite=n` → 输出包含 `initialization completed`
 
 ## task-07 · 确认 local 文件忽略策略
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06
 - 文件范围:
   - .gitignore
