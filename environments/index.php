@@ -17,4 +17,14 @@ return [
             'yii',
         ],
     ],
+    'Test' => [
+        'path' => 'test',
+        'setWritable' => [
+            'runtime',
+            'web/assets',
+        ],
+        'setExecutable' => [
+            'yii',
+        ],
+    ],
 ];

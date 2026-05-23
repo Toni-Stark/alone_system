@@ -53,14 +53,14 @@
   - 必须只声明当前项目真实需要生成或设置权限的路径
 - 任务目的: 对应 PRD/design 的环境初始化工具目标，为当前 Yii2 Basic 项目定义可初始化环境。
 - 实现入口: cms_v2/environments/index.php:31
-- 期望行为: 根目录 `environments/index.php` 返回至少包含 `Development` 的环境数组，指向 `dev` 模板，并声明 `runtime`、`web/assets` 可写和 `yii` 可执行。
+- 期望行为: 根目录 `environments/index.php` 返回包含 `Development` 与 `Test` 的环境数组，分别指向 `dev`、`test` 模板，并声明 `runtime`、`web/assets` 可写和 `yii` 可执行。
 - 范围边界:
-  - 必须: 让 `Development` 环境覆盖 `web/index.php`、`yii`、`config/db-local.php`、`config/params-local.php`
+  - 必须: 让 `Development` 与 `Test` 环境覆盖 `web/index.php`、`yii`、`config/db-local.php`、`config/params-local.php`
   - 不能: 修改 `cms_v2/environments/index.php`，该文件只能作为参考
-  - 不做: 不新增依赖旧业务模块的 Production/Test 模板内容
+  - 不做: 不新增依赖旧业务模块的 Production 模板内容；Test 模板必须按当前项目安全占位配置实现
 - 验收标准:
   1. `php -l environments/index.php` → 输出 `No syntax errors detected`
-  2. `php -r '$envs=require "environments/index.php"; echo isset($envs["Development"]) ? $envs["Development"]["path"] : "missing";'` → 输出 `dev`
+  2. `php -r '$envs=require "environments/index.php"; echo ($envs["Development"]["path"] ?? "missing") . ":" . ($envs["Test"]["path"] ?? "missing");'` → 输出 `dev:test`
   3. `grep -RInE "(web/static/assets|cms_v2|version_cms)" environments/index.php` → 无输出
 
 ## task-04 · 新增开发环境入口模板
@@ -121,7 +121,7 @@
   - 必须默认保护已有本地文件，只有交互确认或明确 `--overwrite` 参数允许覆盖
 - 任务目的: 对应 PRD/design 的环境初始化工具目标，从旧工具迁移文件复制、覆盖确认、非交互参数和权限设置能力。
 - 实现入口: cms_v2/init:getParams(), getFileList(), copyFile(), setWritable(), setExecutable()
-- 期望行为: 根目录 `init` 支持交互选择环境，也支持 `php init --env=Development --overwrite=n` 非交互执行，按 `environments/index.php` 复制模板并设置 `yii` 可执行、`runtime` 和 `web/assets` 可写。
+- 期望行为: 根目录 `init` 支持交互选择环境，也支持 `php init --env=Development --overwrite=n`、`php init --env=Test --overwrite=n` 非交互执行，按 `environments/index.php` 复制模板并设置 `yii` 可执行、`runtime` 和 `web/assets` 可写。
 - 范围边界:
   - 必须: 支持生成 `web/index.php`、`yii`、`config/db-local.php`、`config/params-local.php`
   - 不能: 迁移 `cms_v2` 的旧业务运行目录、旧静态资源目录、release 文件读取、旧模块依赖或真实配置值
@@ -129,7 +129,7 @@
 - 验收标准:
   1. `php -l init` → 输出 `No syntax errors detected`
   2. `test -x init` → 退出码为 0
-  3. `php init --env=Development --overwrite=n` → 输出包含 `initialization completed`
+  3. `php init --env=Development --overwrite=n` 与 `php init --env=Test --overwrite=n` → 均输出包含 `initialization completed`
 
 ## task-07 · 确认 local 文件忽略策略
 - 状态: done
@@ -165,10 +165,10 @@
 - 实现入口: README.md:25
 - 期望行为: README 包含初始化步骤、非交互执行示例、本地配置文件说明、入口文件生成说明和敏感配置不要提交的注意事项。
 - 范围边界:
-  - 必须: 文档示例包含 `php init --env=Development --overwrite=n`
+  - 必须: 文档示例包含 `php init --env=Development --overwrite=n` 和 `php init --env=Test --overwrite=n`
   - 不能: 宣称初始化工具会配置真实数据库或完成业务数据迁移
   - 不做: 不改写与 v0.4 无关的业务功能说明或新增页面操作指南
 - 验收标准:
-  1. `grep -n "php init --env=Development --overwrite=n" README.md` → 有匹配
+  1. `grep -n "php init --env=Development --overwrite=n" README.md && grep -n "php init --env=Test --overwrite=n" README.md` → 均有匹配
   2. `grep -n "config/db-local.php" README.md && grep -n "config/params-local.php" README.md` → 两个 local 文件均有匹配
   3. `grep -nE "(不要提交|do not commit|Do not commit)" README.md` → 有敏感配置不要提交说明

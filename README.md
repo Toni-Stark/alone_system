@@ -38,10 +38,11 @@ Run the Yii initialization tool after installing dependencies:
 php init
 ```
 
-For non-interactive setup, use the Development environment and keep existing local files:
+For non-interactive setup, use the Development or Test environment and keep existing local files:
 
 ```bash
 php init --env=Development --overwrite=n
+php init --env=Test --overwrite=n
 ```
 
 The initialization tool copies the current project templates for `web/index.php`, `yii`, `config/db-local.php`, and `config/params-local.php`. When a generated local file already exists, `--overwrite=n` keeps the existing file, so local configuration is not replaced by default.

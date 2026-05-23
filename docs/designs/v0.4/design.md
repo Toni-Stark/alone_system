@@ -30,11 +30,11 @@
 - 新建 `init`
   - 从 `cms_v2/init` 复制初始化工具的主体能力，包括环境选择、非交互参数、复制文件、覆盖确认、设置可执行权限等。
   - 删除或不迁移与当前项目无关的旧系统逻辑，例如旧业务运行目录、旧静态资源目录、旧模块依赖和 release 版本文件读取。
-  - 支持交互模式和非交互模式，例如 `php init --env=Development --overwrite=n`。
+  - 支持交互模式和非交互模式，例如 `php init --env=Development --overwrite=n`、`php init --env=Test --overwrite=n`。
   - 默认不覆盖已有本地文件；只有用户确认覆盖或传入明确覆盖参数时才改写已存在文件。
 
 - 新建 `environments/index.php`
-  - 定义当前项目支持的初始化环境清单，至少包含 `Development`，可按需要保留 `Production` 或 `Test` 模板。
+  - 定义当前项目支持的初始化环境清单，包含 `Development` 与 `Test` 模板；如后续声明 `Production`，必须同步提供安全模板目录。
   - 每个环境只声明当前项目真实存在或计划生成的路径：`web/index.php`、`yii`、`config/db-local.php`、`config/params-local.php`、`runtime`、`web/assets`。
   - `setExecutable` 仅包含 `yii`；`setWritable` 仅包含当前项目需要写入的目录。
 
@@ -110,10 +110,10 @@
 
 - 初始化模板目录中的 `config/db-local.php`、`config/params-local.php` 是可提交模板，必须再次检查不能包含 `cms_v2` 的真实账号、密码、域名、企业微信、微信、机器人、SFTP 或第三方 API 配置。
 
-- `.gitignore` 需要同时满足两个目标：根目录生成出的 local 配置不能提交，`environments/dev/config/*-local.php` 模板必须能提交。不要使用会误伤模板目录的宽泛规则。
+- `.gitignore` 需要同时满足两个目标：根目录生成出的 local 配置不能提交，`environments/dev/config/*-local.php` 与 `environments/test/config/*-local.php` 模板必须能提交。不要使用会误伤模板目录的宽泛规则。
 
 - `init` 脚本需要保持可执行权限；`yii` 生成后也需要可执行权限。跨平台环境中权限设置失败时应输出可理解错误，但不能静默生成不可运行的 console 入口。
 
-- 如果后续新增 `Production` 或 `Test` 环境模板，必须按同一安全规则提供空值或占位符，不允许把生产、测试或旧系统真实配置作为模板默认值。
+- 已新增的 `Test` 环境模板必须按同一安全规则提供空值或占位符；如果后续新增 `Production` 环境模板，也必须同步提供安全模板目录，不允许把生产、测试或旧系统真实配置作为模板默认值。
 
 - Web 入口模板和 console 入口模板必须引用当前项目根目录下的 Composer autoload、Yii 引导文件和配置文件，不能出现 `cms_v2` 路径、旧 release 文件路径或旧应用名。
