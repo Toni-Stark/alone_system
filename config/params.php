@@ -5,7 +5,6 @@ return [
     'version' => 'v0.4',
     'static' => [
         'domain' => '',
-        'basePath' => '/component',
     ],
     'visibleApps' => [
         'icp',
