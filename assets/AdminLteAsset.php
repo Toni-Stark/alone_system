@@ -8,24 +8,24 @@ use yii\web\AssetBundle;
 class LocalJqueryAsset extends AssetBundle
 {
     public $js = [
-        'jquery/jquery.min.js',
+        'plugins/jquery/jquery.min.js',
     ];
 
     public function init()
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/');
     }
 }
 
 class LocalBootstrapAsset extends AssetBundle
 {
     public $css = [
-        'bootstrap/css/bootstrap.min.css',
+        'bootstrap/v4/css/bootstrap.min.css',
     ];
     public $js = [
-        'bootstrap/js/bootstrap.bundle.min.js',
+        'bootstrap/v4/js/bootstrap.bundle.min.js',
     ];
     public $depends = [
         LocalJqueryAsset::class,
@@ -35,21 +35,21 @@ class LocalBootstrapAsset extends AssetBundle
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/');
     }
 }
 
 class LocalFontAwesomeAsset extends AssetBundle
 {
     public $css = [
-        'fontawesome-free/css/all.min.css',
+        'fontawesome/v6.4.2/css/all.min.css',
     ];
 
     public function init()
     {
         parent::init();
 
-        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/AdminLTE/v3.2.0');
+        $this->baseUrl = GlobalUrlService::buildStaticBaseUrl('/');
     }
 }
 
