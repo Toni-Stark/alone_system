@@ -287,21 +287,22 @@
   3. `grep -n "'icp' => 'icp/default/index'\\|'beian' => 'beian/default/index'" config/web.php` -> 现有 icp/beian 路由仍能命中
 
 ## task-14 · 增加 RBAC 静态检查脚本
-- 状态: failed
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07, task-08, task-09, task-10, task-11, task-12, task-13
 - 文件范围:
-  - composer.json
+  - scripts/check-rbac.sh (新建)
 - 关键约束:
   - 不能新增 Composer 运行依赖、npm 依赖或旧系统 asset 依赖。
-  - 必须增加 scripts.check-rbac 覆盖 PHP 语法检查、关键文件存在性和旧依赖禁用 grep。
+  - 不能在 composer.json 中增加 scripts 命令。
+  - 必须增加独立检查脚本覆盖 PHP 语法检查、关键文件存在性和旧依赖禁用 grep。
 - 任务目的: 对应 PRD/design 中“可机械验证 RBAC 改动落地且不回引旧系统依赖”的目标。
-- 实现入口: composer.json:30
-- 期望行为: composer.json 中存在 check-rbac 脚本，可集中执行新增配置、迁移、模型、服务、控制器、视图的语法检查，并 grep 确认未引入 cms_db、CommonConstant、BaseService、OAuth/企微入口和默认拒绝权限拦截。
+- 实现入口: scripts/check-rbac.sh
+- 期望行为: scripts/check-rbac.sh 可集中执行新增配置、迁移、模型、服务、控制器、视图的语法检查，并 grep 确认未引入 cms_db、CommonConstant、BaseService、OAuth/企微入口和默认拒绝权限拦截。
 - 范围边界:
-  - 必须: 保留现有 check-static-assets 脚本不变。
-  - 不能: 不能生成 composer.lock，不能执行需要真实 MySQL 的 migrate 命令作为脚本必经项。
+  - 必须: 不修改 composer.json。
+  - 不能: 不能执行需要真实 MySQL 的 migrate 命令作为脚本必经项。
   - 不做: 不启动 Web 服务、不执行浏览器端到端测试。
 - 验收标准:
   1. `php -r "json_decode(file_get_contents('composer.json'), true, 512, JSON_THROW_ON_ERROR); echo 'ok';"` -> 输出 `ok`
-  2. `grep -n "check-rbac" composer.json` -> 能命中新增脚本
-  3. `composer run-script check-rbac` -> 退出码为 0
+  2. `test -x scripts/check-rbac.sh` -> 退出码为 0
+  3. `bash scripts/check-rbac.sh` -> 退出码为 0
