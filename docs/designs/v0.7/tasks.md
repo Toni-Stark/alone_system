@@ -96,7 +96,7 @@
   3. grep -rn "<svg\\|toggleSubnav\\|docs/buddy" modules/icp/views/layouts/_sidebar.php → 无输出
 
 ## task-05 · 实现顶部栏与用户操作入口
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - views/layouts/main.php
