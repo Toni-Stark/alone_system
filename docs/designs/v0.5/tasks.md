@@ -71,7 +71,7 @@
   3. `grep -n "'@bower' => '@vendor/yidas/yii2-bower-asset/bower'" config/web.php` -> Web 既有 bower alias 仍能命中
 
 ## task-04 · 迁移 GlobalUrlService 到 common/services
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - services/GlobalUrlService.php
