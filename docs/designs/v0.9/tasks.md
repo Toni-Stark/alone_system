@@ -156,7 +156,7 @@
   3. `bash scripts/check-rbac.sh` → 输出 `RBAC static checks passed.`
 
 ## task-08 · 增加 RBAC 路由、菜单、上下文与模板轻量回归测试
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04, task-05, task-06
 - 文件范围:
   - tests/rbac/RouteContextHelperSmoke.php (新建)
