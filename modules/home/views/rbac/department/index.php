@@ -1,11 +1,12 @@
 <?php
 
 use yii\helpers\Html;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var array $departments */
 /** @var array $departmentTree */
+/** @var callable $rbacRoute */
+/** @var callable $rbacUrl */
 
 $this->title = '部门管理';
 $success = Yii::$app->session->getFlash('success');
@@ -23,7 +24,7 @@ $error = Yii::$app->session->getFlash('error');
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">部门层级</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Url::to(['/home/rbac/department/create']) ?>">
+                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
                     新增部门
                 </a>
             </div>
@@ -31,7 +32,12 @@ $error = Yii::$app->session->getFlash('error');
                 <div class="text-muted small mb-3">
                     共 <?= Html::encode((string)count($departments)) ?> 个部门。停用部门前必须先处理有效子部门；恢复子部门前父级部门必须有效。
                 </div>
-                <?= $this->render('../_tree', ['nodes' => $departmentTree, 'level' => 0]) ?>
+                <?= $this->render('../_tree', [
+                    'nodes' => $departmentTree,
+                    'level' => 0,
+                    'rbacRoute' => $rbacRoute,
+                    'rbacUrl' => $rbacUrl,
+                ]) ?>
             </div>
         </div>
     </div>
