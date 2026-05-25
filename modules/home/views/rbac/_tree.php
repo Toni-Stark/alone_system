@@ -28,7 +28,7 @@ $level = $level ?? 0;
                     <div>
                         <span class="font-weight-bold"><?= Html::encode($node['name']) ?></span>
                         <span class="text-muted small ml-2">ID: <?= Html::encode((string)$id) ?></span>
-                        <span class="ml-2"><?= $this->render('../_status', ['status' => $status]) ?></span>
+                        <span class="ml-2"><?= $this->renderFile(__DIR__ . '/_status.php', ['status' => $status]) ?></span>
                     </div>
                     <div class="btn-group btn-group-sm" role="group">
                         <a class="btn btn-outline-primary" href="<?= Html::encode($rbacUrl('create', ['pid' => $id])) ?>">新增子部门</a>
