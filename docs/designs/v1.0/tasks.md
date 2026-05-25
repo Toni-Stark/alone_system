@@ -139,7 +139,7 @@
   3. `grep -n "DEFAULT_APP_ID" common/services/rbac/RbacService.php` -> 仅保留向后兼容默认参数或默认值引用
 
 ## task-07 · 实现登录页控制器、视图与前端交互
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/controllers/UserController.php (新建)
