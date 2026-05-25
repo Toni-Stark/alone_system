@@ -2,7 +2,8 @@ body.module-admin {
     --brand-950: #0F2260;
     --brand-900: #132D7A;
     --brand-800: #1A3A94;
-    background-color: #f3f6f8;
+    --gray-50: #F9FAFB;
+    background-color: var(--gray-50);
 }
 
 body.module-admin .wrapper {
@@ -20,7 +21,7 @@ body.module-admin .brand-link {
 }
 
 body.module-admin .content-wrapper {
-    background-color: #f3f6f8;
+    background-color: var(--gray-50);
 }
 
 body.module-admin .content-header {
@@ -118,4 +119,5 @@ body.module-admin-icp {
     --brand-950: #0F2260;
     --brand-900: #132D7A;
     --brand-800: #1A3A94;
+    --gray-50: #F9FAFB;
 }
