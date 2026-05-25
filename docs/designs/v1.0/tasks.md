@@ -163,7 +163,7 @@
   3. `grep -n "fetch\\|/home/user/login\\|/home/user/captcha\\|refreshCaptcha" web/js/auth/login.js` -> 均能命中
 
 ## task-08 · 实现应用选择、切换和无权限页面
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-05
 - 文件范围:
   - modules/home/controllers/DefaultController.php
