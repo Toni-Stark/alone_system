@@ -136,7 +136,7 @@
   3. `! grep -n "rbacModuleContexts" modules/icp/views/layouts/admin.php modules/icp/components/MenuHelper.php` → 无命中且命令退出码为 0
 
 ## task-07 · 更新 RBAC 静态检查脚本
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03, task-05
 - 文件范围:
   - scripts/check-rbac.sh

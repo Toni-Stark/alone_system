@@ -12,7 +12,10 @@ required_files=(
   assets/IcpAsset.php
   migrations/m260522_000300_create_rbac_tables.php
   common/helpers/rbac/RouteContextHelper.php
+  common/services/rbac/ModuleAdminContextResolver.php
+  common/services/rbac/ModuleMenuResolver.php
   common/services/rbac/RbacDefaults.php
+  common/services/rbac/RbacMenuGroup.php
   common/helpers/rbac/TreeHelper.php
   common/models/rbac/Action.php
   common/models/rbac/Department.php
@@ -45,6 +48,7 @@ required_files=(
   modules/icp/components/MenuHelper.php
   modules/icp/config/menu.php
   modules/icp/views/layouts/admin.php
+  modules/beian/config/menu.php
   views/layouts/module-admin.php
   views/layouts/module-admin/_navbar.php
   views/layouts/module-admin/_sidebar.php
@@ -113,23 +117,23 @@ if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/ho
   exit 1
 fi
 
+if grep -R -n "rbacModuleContexts" config/params.php views/layouts/module-admin.php views/layouts/module-admin common/helpers/rbac/RouteContextHelper.php; then
+  echo "RBAC module contexts must be resolved by path/menu conventions, not params or templates." >&2
+  exit 1
+fi
+
+if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" common/services/rbac/RbacMenuGroup.php; then
+  echo "RbacMenuGroup must stay module-agnostic and must not hardcode ICP RBAC paths." >&2
+  exit 1
+fi
+
 if grep -n -E "['\"]home/rbac/" modules/icp/config/menu.php; then
   echo "ICP menu active rules must use module-context RBAC paths." >&2
   exit 1
 fi
 
-if grep -n '/home/rbac' modules/icp/config/menu.php | grep -v "module_name.*icp"; then
-  echo "ICP menu RBAC routes must include module_name => icp." >&2
-  exit 1
-fi
-
-if grep -n -E '/home/icp/rbac' modules/icp/config/menu.php; then
+if grep -n -E '/home/icp/rbac|home/icp/rbac' modules/icp/config/menu.php; then
   echo "ICP menu must generate context URLs from route arrays instead of hardcoding /home/icp/rbac paths." >&2
-  exit 1
-fi
-
-if ! grep -n "module_name.*icp" modules/icp/config/menu.php >/dev/null; then
-  echo "ICP menu is missing RBAC routes with module_name => icp." >&2
   exit 1
 fi
 
