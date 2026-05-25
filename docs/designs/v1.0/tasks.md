@@ -67,7 +67,7 @@
   3. `grep -n "remove\\|delete" common/services/auth/CaptchaService.php` -> 能命中验证码一次性清理逻辑
 
 ## task-04 · 封装 StaffAuth 登录态服务和应用组件
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - common/services/auth/StaffAuthService.php (新建)
