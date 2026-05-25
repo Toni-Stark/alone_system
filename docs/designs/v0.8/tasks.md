@@ -169,7 +169,7 @@
   3. `! grep -n "redirect(\\['index'\\])" modules/home/controllers/rbac/StaffController.php` → 无旧跳转命中
 
 ## task-08 · 改造角色与授权页面的上下文 URL 和 AJAX 地址
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/controllers/rbac/RoleController.php

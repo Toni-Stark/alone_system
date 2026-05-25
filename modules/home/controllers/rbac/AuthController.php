@@ -25,9 +25,9 @@ class AuthController extends BaseController
     {
         return $this->render('index', [
             'departmentOptions' => $this->departmentOptions(),
-            'roleByDepartmentUrl' => ['/home/rbac/role/by-department'],
-            'actionsUrl' => ['/home/rbac/auth/actions'],
-            'saveUrl' => ['/home/rbac/auth/save'],
+            'roleByDepartmentUrl' => $this->rbacUrl('/home/rbac/role/by-department'),
+            'actionsUrl' => $this->rbacUrl('actions'),
+            'saveUrl' => $this->rbacUrl('save'),
         ]);
     }
 

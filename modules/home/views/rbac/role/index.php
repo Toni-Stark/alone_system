@@ -2,17 +2,18 @@
 
 use app\common\models\rbac\Role;
 use yii\helpers\Html;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var array $roles */
 /** @var array $roleTree */
+/** @var callable $rbacRoute */
+/** @var callable $rbacUrl */
 
 $this->title = '角色管理';
 $success = Yii::$app->session->getFlash('success');
 $error = Yii::$app->session->getFlash('error');
 
-$renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRoleTree): string {
+$renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRoleTree, $rbacRoute, $rbacUrl): string {
     if (empty($nodes)) {
         return $level === 0 ? '<div class="text-muted">暂无角色。</div>' : '';
     }
@@ -34,9 +35,9 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
         $html .= '<span class="ml-2 ' . Html::encode($badgeClass) . '">' . Html::encode($badgeLabel) . '</span>';
         $html .= '</div>';
         $html .= '<div class="btn-group btn-group-sm" role="group">';
-        $html .= '<a class="btn btn-outline-primary" href="' . Url::to(['/home/rbac/role/create', 'pid' => $id, 'department_id' => (int)$node['dept_id']]) . '">新增子角色</a>';
-        $html .= '<a class="btn btn-outline-secondary" href="' . Url::to(['/home/rbac/role/update', 'id' => $id]) . '">编辑</a>';
-        $html .= Html::beginForm(['/home/rbac/role/status', 'id' => $id], 'post', ['class' => 'd-inline']);
+        $html .= '<a class="btn btn-outline-primary" href="' . Html::encode($rbacUrl('create', ['pid' => $id, 'department_id' => (int)$node['dept_id']])) . '">新增子角色</a>';
+        $html .= '<a class="btn btn-outline-secondary" href="' . Html::encode($rbacUrl('update', ['id' => $id])) . '">编辑</a>';
+        $html .= Html::beginForm($rbacRoute('status', ['id' => $id]), 'post', ['class' => 'd-inline']);
         $html .= Html::hiddenInput('status', $isActive ? Role::STATUS_INACTIVE : Role::STATUS_ACTIVE);
         $html .= '<button type="submit" class="btn ' . ($isActive ? 'btn-outline-warning' : 'btn-outline-success') . '">';
         $html .= Html::encode($isActive ? '停用' : '恢复');
@@ -68,7 +69,7 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">角色层级</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Url::to(['/home/rbac/role/create']) ?>">
+                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
                     新增角色
                 </a>
             </div>

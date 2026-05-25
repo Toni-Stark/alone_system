@@ -39,6 +39,8 @@ class RoleController extends BaseController
         return $this->render('index', [
             'roles' => $roles,
             'roleTree' => TreeHelper::buildRoleTree($roles),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
+            'rbacUrl' => fn($route, array $params = [], $scheme = false): string => $this->rbacUrl($route, $params, $scheme),
         ]);
     }
 
@@ -56,13 +58,15 @@ class RoleController extends BaseController
         if ($this->loadForm($model) && $this->validateRoleForm($model) && $model->save()) {
             $this->flashSuccess('角色已新增。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->render('form', [
             'model' => $model,
             'departmentOptions' => $this->departmentOptions(),
             'parentOptions' => $this->parentOptions($model),
+            'byDepartmentUrl' => $this->rbacUrl('by-department'),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 
@@ -73,13 +77,15 @@ class RoleController extends BaseController
         if ($this->loadForm($model) && $this->validateRoleForm($model) && $model->save()) {
             $this->flashSuccess('角色已更新。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->render('form', [
             'model' => $model,
             'departmentOptions' => $this->departmentOptions(),
             'parentOptions' => $this->parentOptions($model),
+            'byDepartmentUrl' => $this->rbacUrl('by-department'),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 
@@ -91,19 +97,19 @@ class RoleController extends BaseController
         if (!in_array($targetStatus, [Role::STATUS_ACTIVE, Role::STATUS_INACTIVE], true)) {
             $this->flashFailure('角色状态参数无效。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Role::STATUS_INACTIVE && $model->getActiveChildren()->exists()) {
             $this->flashFailure('该角色下仍有有效子角色，不能停用。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Role::STATUS_ACTIVE && !$this->canRestore($model)) {
             $this->flashFailure('父级角色或所属部门无效，不能恢复该角色。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         $model->status = $targetStatus;
@@ -113,7 +119,7 @@ class RoleController extends BaseController
             $this->flashFailure('角色状态保存失败。');
         }
 
-        return $this->redirect(['index']);
+        return $this->redirectToRbac('index');
     }
 
     public function actionByDepartment($department_id = null)

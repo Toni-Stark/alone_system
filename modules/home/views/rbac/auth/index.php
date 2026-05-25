@@ -1,13 +1,12 @@
 <?php
 
 use yii\helpers\Html;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var array $departmentOptions */
-/** @var array|string $roleByDepartmentUrl */
-/** @var array|string $actionsUrl */
-/** @var array|string $saveUrl */
+/** @var string $roleByDepartmentUrl */
+/** @var string $actionsUrl */
+/** @var string $saveUrl */
 
 $this->title = '角色授权';
 ?>
@@ -23,7 +22,7 @@ $this->title = '角色授权';
                     <?= Html::dropDownList('dept_id', '', $departmentOptions, [
                         'id' => 'auth-department-id',
                         'class' => 'form-control',
-                        'data-role-url' => Url::to($roleByDepartmentUrl),
+                        'data-role-url' => $roleByDepartmentUrl,
                     ]) ?>
                 </div>
                 <div class="form-group mb-0">
@@ -31,7 +30,7 @@ $this->title = '角色授权';
                     <?= Html::dropDownList('role_id', '', ['' => '请先选择部门'], [
                         'id' => 'auth-role-id',
                         'class' => 'form-control',
-                        'data-actions-url' => Url::to($actionsUrl),
+                        'data-actions-url' => $actionsUrl,
                     ]) ?>
                 </div>
             </div>
@@ -60,7 +59,7 @@ $this->title = '角色授权';
             <div class="card-body">
                 <div id="auth-message" class="alert d-none" role="alert"></div>
                 <div id="auth-action-tree"
-                     data-save-url="<?= Html::encode(Url::to($saveUrl)) ?>"
+                     data-save-url="<?= Html::encode($saveUrl) ?>"
                      data-role-field="role_id"
                      data-actions-field="action_ids">
                     <div class="text-muted">请选择部门和角色后加载权限树。</div>

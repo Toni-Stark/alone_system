@@ -2,7 +2,6 @@
 
 use app\common\models\rbac\Role;
 use yii\helpers\Html;
-use yii\helpers\Url;
 use yii\web\View;
 use yii\widgets\ActiveForm;
 
@@ -10,8 +9,11 @@ use yii\widgets\ActiveForm;
 /** @var Role $model */
 /** @var array $departmentOptions */
 /** @var array $parentOptions */
+/** @var string $byDepartmentUrl */
+/** @var callable $rbacRoute */
 
 $this->title = $model->isNewRecord ? '新增角色' : '编辑角色';
+$formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->id]);
 $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-role');
 ?>
 <div class="row">
@@ -20,7 +22,7 @@ $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsse
             <div class="card-header">
                 <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
             </div>
-            <?php $form = ActiveForm::begin(); ?>
+            <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
                     <div class="alert alert-light border">
                         同部门同父级下角色名称不能重复；父级角色只能选择同部门有效角色，不能选择自身或自身子角色。
@@ -30,7 +32,7 @@ $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsse
                     <?= $form->field($model, 'dept_id')->dropDownList($departmentOptions, [
                         'id' => 'role-department-id',
                         'data-role-department' => '1',
-                        'data-by-department-url' => Url::to(['/home/rbac/role/by-department']),
+                        'data-by-department-url' => $byDepartmentUrl,
                         'data-current-parent' => (string)(int)$model->pid,
                     ]) ?>
                     <?= $form->field($model, 'pid')->dropDownList($parentOptions, [
@@ -44,7 +46,7 @@ $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsse
                 </div>
                 <div class="card-footer">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('返回', ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-secondary ml-2']) ?>
                 </div>
             <?php ActiveForm::end(); ?>
         </div>
