@@ -45,7 +45,7 @@
   3. `! grep -n -E "home/icp/rbac|/home/icp/rbac|module_name.*icp" modules/icp/config/menu.php` → 无命中且命令退出码为 0
 
 ## task-03 · 重构 RBAC 路径上下文解析并移除全局配置入口
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - common/helpers/rbac/RouteContextHelper.php

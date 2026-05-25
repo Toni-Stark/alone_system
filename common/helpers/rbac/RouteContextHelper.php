@@ -2,6 +2,7 @@
 
 namespace app\common\helpers\rbac;
 
+use app\common\services\rbac\ModuleAdminContextResolver;
 use Yii;
 use yii\base\InvalidArgumentException;
 use yii\web\NotFoundHttpException;
@@ -15,27 +16,18 @@ final class RouteContextHelper
     private const LEGACY_PATH_PATTERN = '~^home/rbac(?:/|$)~';
     private const RBAC_ROUTE_PREFIX = '/home/rbac/';
 
-    public static function contexts(): array
-    {
-        return Yii::$app->params['rbacModuleContexts'] ?? [];
-    }
-
     public static function context(?string $moduleName = null): ?array
     {
-        $moduleName = self::normalizeModuleName($moduleName);
-
-        if ($moduleName === '') {
-            return null;
-        }
-
-        $contexts = self::contexts();
-
-        return $contexts[$moduleName] ?? null;
+        return ModuleAdminContextResolver::resolve($moduleName);
     }
 
     public static function isValidModuleName(?string $moduleName): bool
     {
-        return self::context($moduleName) !== null;
+        $moduleName = self::normalizeModuleName($moduleName);
+
+        return $moduleName !== ''
+            && Yii::$app->hasModule($moduleName)
+            && ModuleAdminContextResolver::canResolve($moduleName);
     }
 
     public static function resolveModuleName(?string $moduleName = null, ?Request $request = null): ?string
@@ -126,7 +118,7 @@ final class RouteContextHelper
 
     private static function normalizeModuleName($moduleName): string
     {
-        return trim((string)$moduleName);
+        return trim((string)$moduleName, "/ \t\n\r\0\x0B");
     }
 
     private static function request(): ?Request
