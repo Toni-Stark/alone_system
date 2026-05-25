@@ -22,7 +22,7 @@
   3. `grep -RInE "(authTokenSalt|tokenSalt).*['\\\"][A-Za-z0-9+/=]{24,}['\\\"]" config/web.php config/params.php` -> 无输出
 
 ## task-02 · 建立员工身份、密码兼容和应用访问服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/auth/StaffIdentity.php (新建)
