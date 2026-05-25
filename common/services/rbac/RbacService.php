@@ -2,6 +2,7 @@
 
 namespace app\common\services\rbac;
 
+use app\common\helpers\rbac\RouteContextHelper;
 use app\common\models\rbac\Action;
 use app\common\models\rbac\Role;
 use app\common\models\rbac\RoleAction;
@@ -13,9 +14,15 @@ use Yii;
 
 class RbacService
 {
-    public function getActionIdsByRoleIds(array $roleIds): array
+    public function getActionIdsByRoleIds(
+        array $roleIds,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $roleIds = $this->normalizeIds($roleIds);
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
         if ($roleIds === []) {
             return [];
         }
@@ -28,11 +35,11 @@ class RbacService
             ->andWhere([
                 'ra.status' => RbacDefaults::STATUS_ACTIVE,
                 'ra.role_id' => $roleIds,
-                'r.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'r.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'r.merchant_id' => $merchantId,
+                'r.app_id' => $appId,
                 'r.status' => RbacDefaults::STATUS_ACTIVE,
-                'a.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'a.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'a.merchant_id' => $merchantId,
+                'a.app_id' => $appId,
                 'a.status' => RbacDefaults::STATUS_ACTIVE,
             ])
             ->distinct()
@@ -41,9 +48,15 @@ class RbacService
         return $this->normalizeIds($actionIds);
     }
 
-    public function getActionsByRoleIds(array $roleIds): array
+    public function getActionsByRoleIds(
+        array $roleIds,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $roleIds = $this->normalizeIds($roleIds);
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
         if ($roleIds === []) {
             return [];
         }
@@ -55,11 +68,11 @@ class RbacService
             ->andWhere([
                 'ra.status' => RbacDefaults::STATUS_ACTIVE,
                 'ra.role_id' => $roleIds,
-                'r.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'r.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'r.merchant_id' => $merchantId,
+                'r.app_id' => $appId,
                 'r.status' => RbacDefaults::STATUS_ACTIVE,
-                'a.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'a.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'a.merchant_id' => $merchantId,
+                'a.app_id' => $appId,
                 'a.status' => RbacDefaults::STATUS_ACTIVE,
             ])
             ->orderBy([
@@ -73,16 +86,54 @@ class RbacService
             ->all();
     }
 
-    public function saveRoleActions(int $roleId, array $actionIds): array
+    public function canAccess($identity, string $route, int $appId): bool
+    {
+        $staffId = $this->identityIntValue($identity, 'uid');
+        $merchantId = $this->identityIntValue($identity, 'merchant_id');
+        $currentAppId = $this->identityIntValue($identity, 'current_app_id');
+        $appId = (int)$appId;
+        $permissionRoute = $this->normalizePermissionRoute($route);
+
+        if ($staffId <= 0 || $merchantId < 0 || $appId <= 0 || $permissionRoute === '') {
+            return false;
+        }
+        if ($currentAppId > 0 && $currentAppId !== $appId) {
+            return false;
+        }
+
+        $roleIds = $this->getRoleIdsByStaffId($staffId, $appId, $merchantId);
+        if ($roleIds === []) {
+            return false;
+        }
+
+        foreach ($this->getActionsByRoleIds($roleIds, $appId, $merchantId) as $action) {
+            foreach ($this->permissionRoutesFromAction($action) as $allowedRoute) {
+                if ($allowedRoute === $permissionRoute) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public function saveRoleActions(
+        int $roleId,
+        array $actionIds,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $roleId = (int)$roleId;
         $actionIds = $this->normalizeIds($actionIds);
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
 
-        if (!$this->roleExists($roleId)) {
+        if (!$this->roleExists($roleId, $appId, $merchantId)) {
             return $this->failure('角色不存在或已禁用。');
         }
 
-        $missingActionIds = $this->diffMissingIds($actionIds, $this->activeActionIds($actionIds));
+        $missingActionIds = $this->diffMissingIds($actionIds, $this->activeActionIds($actionIds, $appId, $merchantId));
         if ($missingActionIds !== []) {
             return $this->failure('权限不存在或已禁用：' . implode(',', $missingActionIds));
         }
@@ -140,10 +191,16 @@ class RbacService
         }
     }
 
-    public function getRoleIdsByStaffId(int $staffId): array
+    public function getRoleIdsByStaffId(
+        int $staffId,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $staffId = (int)$staffId;
-        if ($staffId <= 0) {
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
+        if ($staffId <= 0 || $appId <= 0 || $merchantId < 0) {
             return [];
         }
 
@@ -154,13 +211,12 @@ class RbacService
             ->innerJoin(['r' => Role::tableName()], 'r.id = sr.role_id')
             ->andWhere([
                 'sr.staff_id' => $staffId,
-                'sr.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'sr.app_id' => $appId,
                 'sr.status' => RbacDefaults::STATUS_ACTIVE,
-                's.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                's.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                's.merchant_id' => $merchantId,
                 's.status' => RbacDefaults::STATUS_ACTIVE,
-                'r.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'r.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'r.merchant_id' => $merchantId,
+                'r.app_id' => $appId,
                 'r.status' => RbacDefaults::STATUS_ACTIVE,
             ])
             ->distinct()
@@ -169,23 +225,30 @@ class RbacService
         return $this->normalizeIds($roleIds);
     }
 
-    public function bindStaffRole(int $staffId, array $roleIds): array
+    public function bindStaffRole(
+        int $staffId,
+        array $roleIds,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $staffId = (int)$staffId;
         $roleIds = $this->normalizeIds($roleIds);
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
 
-        if (!$this->staffExists($staffId)) {
+        if (!$this->staffExists($staffId, $appId, $merchantId)) {
             return $this->failure('员工不存在或已禁用。');
         }
 
-        $missingRoleIds = $this->diffMissingIds($roleIds, $this->activeRoleIds($roleIds));
+        $missingRoleIds = $this->diffMissingIds($roleIds, $this->activeRoleIds($roleIds, $appId, $merchantId));
         if ($missingRoleIds !== []) {
             return $this->failure('角色不存在或已禁用：' . implode(',', $missingRoleIds));
         }
 
         $transaction = Yii::$app->db->beginTransaction();
         try {
-            $existing = $this->staffRoleMap($staffId);
+            $existing = $this->staffRoleMap($staffId, $appId);
             $targetMap = array_fill_keys($roleIds, true);
             $created = 0;
             $restored = 0;
@@ -205,7 +268,7 @@ class RbacService
                 $binding = new StaffRole();
                 $binding->staff_id = $staffId;
                 $binding->role_id = $roleId;
-                $binding->app_id = RbacDefaults::DEFAULT_APP_ID;
+                $binding->app_id = $appId;
                 $binding->status = RbacDefaults::STATUS_ACTIVE;
                 $this->saveModel($binding, '新增员工角色失败。');
                 $created++;
@@ -237,10 +300,16 @@ class RbacService
         }
     }
 
-    public function getStaffByRoleId(int $roleId): array
+    public function getStaffByRoleId(
+        int $roleId,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $roleId = (int)$roleId;
-        if ($roleId <= 0 || !$this->roleExists($roleId)) {
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
+        if ($roleId <= 0 || !$this->roleExists($roleId, $appId, $merchantId)) {
             return [];
         }
 
@@ -249,10 +318,9 @@ class RbacService
             ->innerJoin(['sr' => StaffRole::tableName()], 'sr.staff_id = s.uid')
             ->andWhere([
                 'sr.role_id' => $roleId,
-                'sr.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'sr.app_id' => $appId,
                 'sr.status' => RbacDefaults::STATUS_ACTIVE,
-                's.merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                's.app_id' => RbacDefaults::DEFAULT_APP_ID,
+                's.merchant_id' => $merchantId,
                 's.status' => RbacDefaults::STATUS_ACTIVE,
             ])
             ->orderBy(['s.uid' => SORT_ASC])
@@ -260,53 +328,59 @@ class RbacService
             ->all();
     }
 
-    public function getStaffByDepartmentId(int $departmentId): array
+    public function getStaffByDepartmentId(
+        int $departmentId,
+        int $appId = RbacDefaults::DEFAULT_APP_ID,
+        int $merchantId = RbacDefaults::DEFAULT_MERCHANT_ID
+    ): array
     {
         $departmentId = (int)$departmentId;
+        $appId = (int)$appId;
+        $merchantId = (int)$merchantId;
         if ($departmentId <= 0) {
             return [];
         }
 
-        return Staff::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        return Staff::findActive($merchantId, $appId)
             ->andWhere(['dept_id' => $departmentId])
             ->orderBy(['uid' => SORT_ASC])
             ->asArray()
             ->all();
     }
 
-    private function roleExists(int $roleId): bool
+    private function roleExists(int $roleId, int $appId, int $merchantId): bool
     {
-        return $roleId > 0 && Role::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        return $roleId > 0 && Role::findActive($merchantId, $appId)
             ->andWhere(['id' => $roleId])
             ->exists();
     }
 
-    private function staffExists(int $staffId): bool
+    private function staffExists(int $staffId, int $appId, int $merchantId): bool
     {
-        return $staffId > 0 && Staff::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        return $staffId > 0 && Staff::findActive($merchantId, $appId)
             ->andWhere(['uid' => $staffId])
             ->exists();
     }
 
-    private function activeActionIds(array $actionIds): array
+    private function activeActionIds(array $actionIds, int $appId, int $merchantId): array
     {
         if ($actionIds === []) {
             return [];
         }
 
-        return $this->normalizeIds(Action::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        return $this->normalizeIds(Action::findActive($merchantId, $appId)
             ->select('id')
             ->andWhere(['id' => $actionIds])
             ->column());
     }
 
-    private function activeRoleIds(array $roleIds): array
+    private function activeRoleIds(array $roleIds, int $appId, int $merchantId): array
     {
         if ($roleIds === []) {
             return [];
         }
 
-        return $this->normalizeIds(Role::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        return $this->normalizeIds(Role::findActive($merchantId, $appId)
             ->select('id')
             ->andWhere(['id' => $roleIds])
             ->column());
@@ -332,13 +406,13 @@ class RbacService
     /**
      * @return StaffRole[]
      */
-    private function staffRoleMap(int $staffId): array
+    private function staffRoleMap(int $staffId, int $appId): array
     {
         $map = [];
         $bindings = StaffRole::find()
             ->andWhere([
                 'staff_id' => $staffId,
-                'app_id' => RbacDefaults::DEFAULT_APP_ID,
+                'app_id' => $appId,
             ])
             ->all();
 
@@ -347,6 +421,36 @@ class RbacService
         }
 
         return $map;
+    }
+
+    private function permissionRoutesFromAction(array $action): array
+    {
+        $routes = [];
+        foreach (preg_split('/\r\n|\r|\n/', (string)($action['url'] ?? '')) as $route) {
+            $route = $this->normalizePermissionRoute($route);
+            if ($route !== '') {
+                $routes[$route] = $route;
+            }
+        }
+
+        return array_values($routes);
+    }
+
+    public function normalizePermissionRoute(string $route): string
+    {
+        return RouteContextHelper::normalizePermissionRoute($route);
+    }
+
+    private function identityIntValue($identity, string $name): int
+    {
+        if (is_object($identity) && isset($identity->$name)) {
+            return (int)$identity->$name;
+        }
+        if (is_array($identity) && array_key_exists($name, $identity)) {
+            return (int)$identity[$name];
+        }
+
+        return 0;
     }
 
     private function saveModel($model, string $message): void

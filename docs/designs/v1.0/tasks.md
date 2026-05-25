@@ -115,7 +115,7 @@
   3. `grep -n "UNAUTHENTICATED\\|PERMISSION_DENIED\\|/home/user/login" common/components/StaffBaseController.php` -> 均能命中
 
 ## task-06 · 改造 RBAC 多应用权限查询与路由规范化
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-05
 - 文件范围:
   - common/services/rbac/RbacService.php
