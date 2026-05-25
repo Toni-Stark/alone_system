@@ -46,7 +46,7 @@
   3. `grep -n "available_apps\\|displayName" common/services/auth/StaffIdentity.php` -> 均能命中
 
 ## task-03 · 实现服务端一次性图形验证码
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/auth/CaptchaService.php (新建)

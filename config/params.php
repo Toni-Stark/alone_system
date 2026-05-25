@@ -39,8 +39,13 @@ return [
         'captchaCookieName' => getenv('ICP_PLATFORM_CAPTCHA_COOKIE_NAME') ?: 'icp_captcha_id',
         'applicationCookieName' => getenv('ICP_PLATFORM_APP_COOKIE_NAME') ?: 'icp_current_app',
         'authTokenSalt' => getenv('ICP_PLATFORM_AUTH_TOKEN_SALT') ?: '',
+        'captchaHashKey' => getenv('ICP_PLATFORM_CAPTCHA_HASH_KEY') ?: '',
         'tokenExpire' => $envInt('ICP_PLATFORM_AUTH_TOKEN_EXPIRE', 7200),
         'rememberExpire' => $envInt('ICP_PLATFORM_AUTH_REMEMBER_EXPIRE', 1209600),
         'captchaExpire' => $envInt('ICP_PLATFORM_CAPTCHA_EXPIRE', 300),
+        'captchaLength' => $envInt('ICP_PLATFORM_CAPTCHA_LENGTH', 4),
+        'captchaWidth' => $envInt('ICP_PLATFORM_CAPTCHA_WIDTH', 100),
+        'captchaHeight' => $envInt('ICP_PLATFORM_CAPTCHA_HEIGHT', 37),
+        'captchaFontFile' => getenv('ICP_PLATFORM_CAPTCHA_FONT_FILE') ?: '',
     ],
 ];
