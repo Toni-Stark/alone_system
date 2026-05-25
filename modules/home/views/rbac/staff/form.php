@@ -12,9 +12,11 @@ use yii\widgets\ActiveForm;
 /** @var array $roleOptions */
 /** @var array $superiorOptions */
 /** @var array $sexOptions */
+/** @var callable $rbacRoute */
 
 $this->title = $model->isNewRecord ? '新增员工' : '编辑员工';
 $selectedRoles = array_fill_keys(array_map('intval', $roleIds), true);
+$formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->uid]);
 $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-staff');
 ?>
 <div class="row">
@@ -23,7 +25,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
             <div class="card-header">
                 <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
             </div>
-            <?php $form = ActiveForm::begin(); ?>
+            <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
                     <div class="alert alert-light border">
                         新增员工必须设置密码；编辑员工时密码留空则保持不变。直属上级不能选择当前员工或其下级员工。
@@ -72,7 +74,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                 </div>
                 <div class="card-footer">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('返回', ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-secondary ml-2']) ?>
                 </div>
             <?php ActiveForm::end(); ?>
         </div>

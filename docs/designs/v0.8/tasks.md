@@ -146,7 +146,7 @@
   3. `! grep -n "redirect(\\['index'\\])" modules/home/controllers/rbac/DepartmentController.php` → 无旧跳转命中
 
 ## task-07 · 改造员工管理控制器与视图的上下文 URL
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/controllers/rbac/StaffController.php
