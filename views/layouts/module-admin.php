@@ -1,6 +1,7 @@
 <?php
 
 use app\assets\AppAsset;
+use app\assets\ModuleAdminAsset;
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
@@ -43,7 +44,7 @@ $moduleName = $moduleAdmin['moduleName']
     ?? $moduleName;
 $this->params['moduleAdmin'] = $moduleAdmin;
 
-$assetClass = $moduleAdmin['assetClass'] ?? AppAsset::class;
+$assetClass = $moduleAdmin['assetClass'] ?? ModuleAdminAsset::class;
 if (is_string($assetClass) && class_exists($assetClass) && method_exists($assetClass, 'register')) {
     $assetClass::register($this);
 } else {
