@@ -1,7 +1,7 @@
 # Tasks - v0.9
 
 ## task-01 · 建立公共 RBAC 菜单组与模块菜单展开器
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - common/services/rbac/RbacMenuGroup.php (新建)

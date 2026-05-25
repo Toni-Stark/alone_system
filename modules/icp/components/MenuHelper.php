@@ -2,6 +2,7 @@
 
 namespace app\modules\icp\components;
 
+use app\common\services\rbac\ModuleMenuResolver;
 use Yii;
 use yii\helpers\Url;
 
@@ -15,11 +16,18 @@ class MenuHelper
      * @param string|null $pathInfo
      * @return array{items: array, current: array|null, parents: array}
      */
-    public static function resolve(array $items, $route = null, $pathInfo = null)
+    public static function resolve(array $items, $route = null, $pathInfo = null, $moduleName = null)
     {
+        $route = $route ?? Yii::$app->controller->route ?? '';
+        $pathInfo = $pathInfo ?? Yii::$app->request->pathInfo ?? '';
+        $moduleName = $moduleName ?? self::detectModuleName($route, $pathInfo);
+        if ($moduleName !== null) {
+            $items = ModuleMenuResolver::resolveItems($items, $moduleName);
+        }
+
         $context = [
-            'route' => self::normalizeRoute($route ?? Yii::$app->controller->route ?? ''),
-            'pathInfo' => self::normalizeRoute($pathInfo ?? Yii::$app->request->pathInfo ?? ''),
+            'route' => self::normalizeRoute($route),
+            'pathInfo' => self::normalizeRoute($pathInfo),
         ];
         $parents = [];
         $current = null;
@@ -163,5 +171,46 @@ class MenuHelper
         }
 
         return trim((string)$route, '/');
+    }
+
+    private static function detectModuleName($route, $pathInfo): ?string
+    {
+        if (is_array($route) && !empty($route['module_name'])) {
+            return trim((string)$route['module_name'], '/');
+        }
+
+        $pathModule = self::detectRbacPathModule($pathInfo);
+        if ($pathModule !== null) {
+            return $pathModule;
+        }
+
+        $requestModule = Yii::$app->request->get('module_name');
+        if (is_string($requestModule) && trim($requestModule, '/') !== '') {
+            return trim($requestModule, '/');
+        }
+
+        $routeName = is_array($route) ? reset($route) : $route;
+        $routeName = trim((string)$routeName, '/');
+        $firstSegment = strtok($routeName, '/');
+        if (is_string($firstSegment) && $firstSegment !== '' && $firstSegment !== 'home') {
+            return $firstSegment;
+        }
+
+        $controllerModule = Yii::$app->controller->module->id ?? null;
+        if (is_string($controllerModule) && $controllerModule !== '' && $controllerModule !== Yii::$app->id) {
+            return $controllerModule;
+        }
+
+        return null;
+    }
+
+    private static function detectRbacPathModule($pathInfo): ?string
+    {
+        $pathInfo = trim((string)$pathInfo, '/');
+        if (preg_match('#^home/([^/]+)/rbac(?:/|$)#', $pathInfo, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
     }
 }
