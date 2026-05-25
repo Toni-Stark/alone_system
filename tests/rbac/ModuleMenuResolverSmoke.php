@@ -1,0 +1,100 @@
+<?php
+
+use app\common\services\rbac\ModuleMenuResolver;
+
+defined('YII_DEBUG') or define('YII_DEBUG', false);
+defined('YII_ENV') or define('YII_ENV', 'test');
+
+$root = dirname(__DIR__, 2);
+require $root . '/vendor/autoload.php';
+require $root . '/vendor/yiisoft/yii2/Yii.php';
+
+$config = require $root . '/config/web.php';
+$config['components']['request']['scriptFile'] = $root . '/web/index.php';
+$config['components']['request']['scriptUrl'] = '/index.php';
+new yii\web\Application($config);
+
+$fail = static function (string $message): void {
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+};
+
+$assertSame = static function ($expected, $actual, string $message) use ($fail): void {
+    if ($expected !== $actual) {
+        $fail($message . ' Expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+    }
+};
+
+$assertTrue = static function ($actual, string $message) use ($fail): void {
+    if ($actual !== true) {
+        $fail($message . ' Expected true, got ' . var_export($actual, true));
+    }
+};
+
+$findByLabel = static function (array $items, string $label) use (&$findByLabel): ?array {
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        if (($item['label'] ?? null) === $label) {
+            return $item;
+        }
+        if (!empty($item['items']) && is_array($item['items'])) {
+            $found = $findByLabel($item['items'], $label);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+    }
+
+    return null;
+};
+
+foreach (['icp', 'beian'] as $moduleName) {
+    $state = ModuleMenuResolver::resolveState(
+        ModuleMenuResolver::load($moduleName),
+        null,
+        'home/' . $moduleName . '/rbac/staff/index',
+        $moduleName
+    );
+
+    $current = $state['current'] ?? null;
+    if (!is_array($current)) {
+        $fail($moduleName . ' staff menu item was not selected.');
+    }
+
+    $assertSame('员工管理', $current['label'] ?? null, $moduleName . ' current RBAC menu label mismatch.');
+    $assertSame('/home/rbac/staff/index', $current['route'][0] ?? null, $moduleName . ' current RBAC route mismatch.');
+    $assertSame($moduleName, $current['route']['module_name'] ?? null, $moduleName . ' current RBAC route missing module_name.');
+    $assertSame('/home/' . $moduleName . '/rbac/staff/index', $current['url'] ?? null, $moduleName . ' current RBAC URL mismatch.');
+
+    $systemGroup = $findByLabel($state['items'] ?? [], '系统管理');
+    if ($systemGroup === null) {
+        $fail($moduleName . ' system menu group was not expanded.');
+    }
+    $assertTrue(!empty($systemGroup['active']), $moduleName . ' system menu group should be active.');
+    $assertTrue(!empty($systemGroup['open']), $moduleName . ' system menu group should be open.');
+    $assertSame(['home/' . $moduleName . '/rbac/*'], $systemGroup['activeRoutes'] ?? null, $moduleName . ' system group activeRoutes mismatch.');
+
+    $staff = $findByLabel($state['items'] ?? [], '员工管理');
+    if ($staff === null) {
+        $fail($moduleName . ' staff menu item was not expanded.');
+    }
+    $assertSame($moduleName, $staff['route']['module_name'] ?? null, $moduleName . ' staff route missing module_name.');
+    $assertSame('/home/' . $moduleName . '/rbac/staff/index', $staff['url'] ?? null, $moduleName . ' staff URL mismatch.');
+    $assertSame(['home/' . $moduleName . '/rbac/staff/*'], $staff['activeRoutes'] ?? null, $moduleName . ' staff activeRoutes mismatch.');
+    $assertTrue(!empty($staff['active']), $moduleName . ' staff menu item should be active.');
+}
+
+$icpState = ModuleMenuResolver::resolveState(
+    ModuleMenuResolver::load('icp'),
+    null,
+    'home/icp/rbac/staff/index',
+    'icp'
+);
+$operationLog = $findByLabel($icpState['items'] ?? [], '操作日志');
+if ($operationLog === null || empty($operationLog['placeholder'])) {
+    $fail('ICP private placeholder menu items were not preserved.');
+}
+
+echo "ModuleMenuResolver smoke passed.\n";

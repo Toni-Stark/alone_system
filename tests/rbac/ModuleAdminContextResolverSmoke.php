@@ -1,0 +1,83 @@
+<?php
+
+use app\common\services\rbac\ModuleAdminContextResolver;
+use app\modules\home\controllers\rbac\BaseController;
+
+defined('YII_DEBUG') or define('YII_DEBUG', false);
+defined('YII_ENV') or define('YII_ENV', 'test');
+
+$root = dirname(__DIR__, 2);
+require $root . '/vendor/autoload.php';
+require $root . '/vendor/yiisoft/yii2/Yii.php';
+
+$config = require $root . '/config/web.php';
+$config['components']['request']['scriptFile'] = $root . '/web/index.php';
+$config['components']['request']['scriptUrl'] = '/index.php';
+new yii\web\Application($config);
+
+$fail = static function (string $message): void {
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+};
+
+$assertSame = static function ($expected, $actual, string $message) use ($fail): void {
+    if ($expected !== $actual) {
+        $fail($message . ' Expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+    }
+};
+
+$assertTrue = static function ($actual, string $message) use ($fail): void {
+    if ($actual !== true) {
+        $fail($message . ' Expected true, got ' . var_export($actual, true));
+    }
+};
+
+$icp = ModuleAdminContextResolver::resolve('icp');
+if (!is_array($icp)) {
+    $fail('ICP module admin context did not resolve.');
+}
+$assertSame('icp', $icp['moduleName'] ?? null, 'ICP moduleName mismatch.');
+$assertSame('icp', $icp['module_name'] ?? null, 'ICP module_name mismatch.');
+$assertSame('@app/views/layouts/module-admin', $icp['layout'] ?? null, 'ICP default layout mismatch.');
+$assertSame(['/icp/default/index'], $icp['defaultRoute'] ?? null, 'ICP defaultRoute should come from the first module menu route.');
+$assertSame('module-admin-icp', $icp['bodyClass'] ?? null, 'ICP bodyClass fallback mismatch.');
+$assertTrue(!empty($icp['menu']) && is_array($icp['menu']), 'ICP menu should be available.');
+
+$beian = ModuleAdminContextResolver::resolve('beian');
+if (!is_array($beian)) {
+    $fail('Beian module admin context did not resolve.');
+}
+$assertSame('beian', $beian['moduleName'] ?? null, 'Beian moduleName mismatch.');
+$assertSame('备案', $beian['label'] ?? null, 'Beian label should come from module menu config.');
+$assertSame(['/beian/default/index'], $beian['defaultRoute'] ?? null, 'Beian defaultRoute should come from module menu config.');
+$assertSame('备案管理后台', $beian['brand']['label'] ?? null, 'Beian brand label should come from module menu config.');
+$assertSame('beian', $beian['brand']['moduleName'] ?? null, 'Beian brand moduleName fallback mismatch.');
+$assertSame('module-admin-beian', $beian['bodyClass'] ?? null, 'Beian bodyClass fallback mismatch.');
+$assertTrue(!empty($beian['menu']) && is_array($beian['menu']), 'Beian menu should be available.');
+
+Yii::$app->setModule('nomenu', ['class' => yii\base\Module::class]);
+$assertSame(null, ModuleAdminContextResolver::resolve('nomenu'), 'Registered modules without menu config must be rejected.');
+$assertSame(false, ModuleAdminContextResolver::canResolve('nomenu'), 'canResolve must reject modules without menu config.');
+
+Yii::$app->request->setPathInfo('home/beian/rbac/staff/index');
+$controller = new class('rbac/staff', Yii::$app->getModule('home')) extends BaseController {
+};
+$controller->view->params['moduleAdmin'] = [
+    'label' => 'Page Override',
+    'navbarLabel' => 'Page Navbar',
+    'brand' => [
+        'label' => 'Page Brand',
+    ],
+];
+$action = new yii\base\InlineAction('index', $controller, 'index');
+$controller->action = $action;
+$controller->beforeAction($action);
+
+$merged = $controller->view->params['moduleAdmin'] ?? [];
+$assertSame('beian', $merged['moduleName'] ?? null, 'Page-level merge lost resolved moduleName.');
+$assertSame('Page Override', $merged['label'] ?? null, 'Page-level label override did not win.');
+$assertSame('Page Navbar', $merged['navbarLabel'] ?? null, 'Page-level navbarLabel override did not win.');
+$assertSame('Page Brand', $merged['brand']['label'] ?? null, 'Page-level brand override did not win.');
+$assertTrue(is_callable($controller->view->params['rbacUrl'] ?? null), 'RBAC URL callback was not exposed to the view.');
+
+echo "ModuleAdminContextResolver smoke passed.\n";

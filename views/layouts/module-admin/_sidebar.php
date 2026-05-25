@@ -6,24 +6,7 @@ use yii\helpers\Url;
 /** @var yii\web\View $this */
 
 $moduleAdmin = $this->params['moduleAdmin'] ?? [];
-$contextConfig = $this->params['moduleAdminContext']
-    ?? $this->params['rbacModuleContext']
-    ?? $this->params['rbacContext']
-    ?? [];
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
-$contextConfig = is_array($contextConfig) ? $contextConfig : [];
-
-$moduleName = $moduleAdmin['moduleName']
-    ?? $moduleAdmin['module_name']
-    ?? $contextConfig['moduleName']
-    ?? $contextConfig['module_name']
-    ?? (Yii::$app->request->get('module_name') ?: null);
-$configuredContexts = Yii::$app->params['rbacModuleContexts'] ?? [];
-if (is_string($moduleName) && isset($configuredContexts[$moduleName]) && is_array($configuredContexts[$moduleName])) {
-    $moduleAdmin = array_replace($configuredContexts[$moduleName], $contextConfig, $moduleAdmin);
-} else {
-    $moduleAdmin = array_replace($contextConfig, $moduleAdmin);
-}
 
 $defaultRoute = $moduleAdmin['defaultRoute'] ?? $moduleAdmin['homeUrl'] ?? ['/'];
 $brand = $moduleAdmin['brand'] ?? [];
@@ -38,14 +21,7 @@ $brandTitle = $brand['title'] ?? $brandLabel;
 $menuSource = $this->params['moduleAdminMenu']
     ?? $moduleAdmin['menu']
     ?? $moduleAdmin['menuItems']
-    ?? null;
-
-if ($menuSource === null && !empty($moduleAdmin['menuConfig']) && is_string($moduleAdmin['menuConfig'])) {
-    $menuConfigPath = Yii::getAlias($moduleAdmin['menuConfig'], false);
-    if (is_string($menuConfigPath) && is_file($menuConfigPath)) {
-        $menuSource = require $menuConfigPath;
-    }
-}
+    ?? [];
 
 if (is_array($menuSource) && isset($menuSource['items']) && is_array($menuSource['items'])) {
     $menuItems = $menuSource['items'];
@@ -145,15 +121,15 @@ $resolveItems = function (array $items) use (&$resolveItems, $resolveUrl, $norma
             }
         }
 
+        if ($urlPathMatches((string)$item['url'], (string)$requestPath)) {
+            $active = true;
+        }
+
         foreach (array_filter($patterns) as $pattern) {
-            if ($routeMatches((string)$controllerRoute, $pattern) || $routeMatches((string)$requestPath, $pattern)) {
+            if ($routeMatches((string)$requestPath, $pattern) || $routeMatches((string)$controllerRoute, $pattern)) {
                 $active = true;
                 break;
             }
-        }
-
-        if (!$active && $urlPathMatches((string)$item['url'], (string)$requestPath)) {
-            $active = true;
         }
 
         foreach ($children as $child) {

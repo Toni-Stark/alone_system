@@ -7,24 +7,7 @@ use yii\helpers\Url;
 /** @var yii\web\View $this */
 
 $moduleAdmin = $this->params['moduleAdmin'] ?? [];
-$contextConfig = $this->params['moduleAdminContext']
-    ?? $this->params['rbacModuleContext']
-    ?? $this->params['rbacContext']
-    ?? [];
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
-$contextConfig = is_array($contextConfig) ? $contextConfig : [];
-
-$moduleName = $moduleAdmin['moduleName']
-    ?? $moduleAdmin['module_name']
-    ?? $contextConfig['moduleName']
-    ?? $contextConfig['module_name']
-    ?? (Yii::$app->request->get('module_name') ?: null);
-$configuredContexts = Yii::$app->params['rbacModuleContexts'] ?? [];
-if (is_string($moduleName) && isset($configuredContexts[$moduleName]) && is_array($configuredContexts[$moduleName])) {
-    $moduleAdmin = array_replace($configuredContexts[$moduleName], $contextConfig, $moduleAdmin);
-} else {
-    $moduleAdmin = array_replace($contextConfig, $moduleAdmin);
-}
 
 $brand = $moduleAdmin['brand'] ?? [];
 $brand = is_array($brand) ? $brand : ['label' => (string)$brand];
@@ -36,6 +19,7 @@ $contextLabel = $moduleAdmin['navbarLabel']
 
 $placeholderUrl = Url::to('#');
 $userMenu = $moduleAdmin['userMenu'] ?? [];
+$userMenu = is_array($userMenu) ? $userMenu : [];
 $profileUrl = $userMenu['profileUrl'] ?? $placeholderUrl;
 $settingsUrl = $userMenu['settingsUrl'] ?? $placeholderUrl;
 $logoutUrl = $userMenu['logoutUrl'] ?? $placeholderUrl;

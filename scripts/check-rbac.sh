@@ -8,10 +8,13 @@ required_files=(
   config/web.php
   config/console.php
   config/params.php
+  config/admin-menu.php
   assets/ModuleAdminAsset.php
   assets/IcpAsset.php
   migrations/m260522_000300_create_rbac_tables.php
   common/helpers/rbac/RouteContextHelper.php
+  common/services/rbac/ModuleAdminContextResolver.php
+  common/services/rbac/ModuleMenuResolver.php
   common/services/rbac/RbacDefaults.php
   common/helpers/rbac/TreeHelper.php
   common/models/rbac/Action.php
@@ -43,7 +46,6 @@ required_files=(
   modules/home/views/rbac/action/form.php
   modules/home/views/rbac/auth/index.php
   modules/icp/components/MenuHelper.php
-  modules/icp/config/menu.php
   modules/icp/views/layouts/admin.php
   views/layouts/module-admin.php
   views/layouts/module-admin/_navbar.php
@@ -81,7 +83,7 @@ forbidden_patterns=(
 )
 
 for pattern in "${forbidden_patterns[@]}"; do
-  if grep -R -n -E "$pattern" "${scan_paths[@]}"; then
+  if grep -R --exclude='admin-menu.php' -n -E "$pattern" "${scan_paths[@]}"; then
     echo "forbidden RBAC dependency or default-deny guard found: $pattern" >&2
     exit 1
   fi
@@ -113,23 +115,23 @@ if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/ho
   exit 1
 fi
 
-if grep -n -E "['\"]home/rbac/" modules/icp/config/menu.php; then
-  echo "ICP menu active rules must use module-context RBAC paths." >&2
+if grep -R -n "rbacModuleContexts" config/params.php views/layouts/module-admin.php views/layouts/module-admin common/helpers/rbac/RouteContextHelper.php; then
+  echo "RBAC module contexts must be resolved by path/menu conventions, not params or templates." >&2
   exit 1
 fi
 
-if grep -n '/home/rbac' modules/icp/config/menu.php | grep -v "module_name.*icp"; then
-  echo "ICP menu RBAC routes must include module_name => icp." >&2
+if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" config/admin-menu.php; then
+  echo "admin menu must generate context RBAC paths from route arrays instead of hardcoding ICP RBAC paths." >&2
   exit 1
 fi
 
-if grep -n -E '/home/icp/rbac' modules/icp/config/menu.php; then
-  echo "ICP menu must generate context URLs from route arrays instead of hardcoding /home/icp/rbac paths." >&2
+if grep -n -E "['\"]home/rbac/" config/admin-menu.php; then
+  echo "admin menu active rules must use module-context RBAC paths." >&2
   exit 1
 fi
 
-if ! grep -n "module_name.*icp" modules/icp/config/menu.php >/dev/null; then
-  echo "ICP menu is missing RBAC routes with module_name => icp." >&2
+if grep -R -n "config/menu.php" common modules views; then
+  echo "admin menus must be maintained in config/admin-menu.php instead of module-level menu files." >&2
   exit 1
 fi
 

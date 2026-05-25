@@ -1,54 +1,23 @@
 <?php
 
-use app\assets\AppAsset;
 use app\assets\ModuleAdminAsset;
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
 /** @var string $content */
 
-$requestModuleName = null;
-if (Yii::$app->has('request', true)) {
-    $requestModuleName = Yii::$app->request->get('module_name');
-}
-
-$controllerModule = Yii::$app->controller->module ?? null;
-$controllerModuleId = $controllerModule !== null && $controllerModule->id !== Yii::$app->id
-    ? $controllerModule->id
-    : null;
-
 $viewConfig = $this->params['moduleAdmin'] ?? [];
-$contextConfig = $this->params['moduleAdminContext']
-    ?? $this->params['rbacModuleContext']
-    ?? $this->params['rbacContext']
-    ?? [];
-
-$viewConfig = is_array($viewConfig) ? $viewConfig : [];
-$contextConfig = is_array($contextConfig) ? $contextConfig : [];
-
-$moduleName = $viewConfig['moduleName']
-    ?? $viewConfig['module_name']
-    ?? $contextConfig['moduleName']
-    ?? $contextConfig['module_name']
-    ?? (is_scalar($requestModuleName) ? (string)$requestModuleName : null)
-    ?? $controllerModuleId;
-
-$configuredContexts = Yii::$app->params['rbacModuleContexts'] ?? [];
-$configuredContext = is_string($moduleName) && isset($configuredContexts[$moduleName]) && is_array($configuredContexts[$moduleName])
-    ? $configuredContexts[$moduleName]
-    : [];
-
-$moduleAdmin = array_replace($configuredContext, $contextConfig, $viewConfig);
+$moduleAdmin = is_array($viewConfig) ? $viewConfig : [];
 $moduleName = $moduleAdmin['moduleName']
     ?? $moduleAdmin['module_name']
-    ?? $moduleName;
+    ?? null;
 $this->params['moduleAdmin'] = $moduleAdmin;
 
 $assetClass = $moduleAdmin['assetClass'] ?? ModuleAdminAsset::class;
 if (is_string($assetClass) && class_exists($assetClass) && method_exists($assetClass, 'register')) {
     $assetClass::register($this);
 } else {
-    AppAsset::register($this);
+    ModuleAdminAsset::register($this);
 }
 
 $this->title = $this->title ?: Yii::$app->name;
