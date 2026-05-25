@@ -1,7 +1,7 @@
 # Tasks - v1.0
 
 ## task-01 · 注册认证配置与登录路由
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/web.php

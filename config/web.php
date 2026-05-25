@@ -26,7 +26,21 @@ $config = [
     ],
     'components' => array_replace_recursive([
         'request' => [
-            'cookieValidationKey' => getenv('ICP_PLATFORM_COOKIE_KEY') ?: 'v0.1-development-cookie-key',
+            'cookieValidationKey' => getenv('ICP_PLATFORM_COOKIE_KEY')
+                ?: ($params['cookieValidationKey'] ?? (YII_ENV_DEV ? 'v0.1-development-cookie-key' : '')),
+        ],
+        'staffAuth' => [
+            'class' => 'app\\common\\components\\StaffAuthComponent',
+            'loginUrl' => ['/home/user/login'],
+            'forbiddenUrl' => ['/home/default/forbidden'],
+            'applicationUrl' => ['/home/default/application'],
+            'authCookieName' => $params['auth']['authCookieName'],
+            'captchaCookieName' => $params['auth']['captchaCookieName'],
+            'applicationCookieName' => $params['auth']['applicationCookieName'],
+            'authTokenSalt' => $params['auth']['authTokenSalt'],
+            'tokenExpire' => $params['auth']['tokenExpire'],
+            'rememberExpire' => $params['auth']['rememberExpire'],
+            'captchaExpire' => $params['auth']['captchaExpire'],
         ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',
@@ -48,6 +62,12 @@ $config = [
             'showScriptName' => false,
             'rules' => [
                 '' => 'home/default/index',
+                'home/user/login' => 'home/user/login',
+                'home/user/captcha' => 'home/user/captcha',
+                'home/user/logout' => 'home/user/logout',
+                'home/default/application' => 'home/default/application',
+                'home/default/switch-application' => 'home/default/switch-application',
+                'home/default/forbidden' => 'home/default/forbidden',
                 'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
                 'icp' => 'icp/default/index',
                 'beian' => 'beian/default/index',

@@ -28,7 +28,7 @@
 - 新建 `common/services/auth/StaffPasswordService.php`
   - 统一员工密码验证。
   - 优先使用当前项目 `Yii::$app->security->validatePassword()` 兼容现有 `Staff::setPassword()` 生成的 Yii hash。
-  - 对 `cms_v2` 迁移数据兼容 `md5($password . md5($login_salt))`；兼容验证成功后可在本次登录事务中升级为 Yii hash，并保留或刷新 `login_salt` 作为 token 失效因子。
+  - 对 `cms_v2` 迁移数据兼容 `md5($password . md5($login_salt))`；本版本只负责判断两类 hash 是否匹配，不做旧 hash 升级、不刷新 `login_salt`、不因登录成功写回员工密码字段。
 
 - 新建 `common/services/auth/ApplicationAccessService.php`
   - 负责把员工可访问应用转换为统一 app 列表。
@@ -118,7 +118,7 @@
 
 - 修改 `common/models/rbac/Staff.php`
   - 保留现有 `validatePassword()`，但将兼容旧 hash 的判断下沉到 `StaffPasswordService`。
-  - 如登录成功需要升级旧密码 hash，通过明确方法更新，不在普通 `validatePassword()` 中隐式写库。
+  - 登录校验不修改员工密码字段；旧 hash 只做兼容判断，不做自动升级。
 
 - 新建或修改测试/检查脚本
   - 增加登录页静态检查：禁止 `login.js` 或登录视图出现固定账号、固定密码、前端验证码答案。
@@ -339,9 +339,9 @@
   - token 使用服务端盐、员工 uid、login_name、login_pwd、login_salt、status、merchant_id 计算 HMAC；Cookie 只保存 `uid:token`，不保存明文密码、权限列表或完整员工资料。
   - HMAC 比直接 md5 拼接更适合新项目；兼容的是失效因子和校验思想，不照搬硬编码盐和 md5。
 
-- 密码验证兼容两套 hash，但新写入统一用 Yii password hash
+- 密码验证兼容两套 hash，登录过程不做 hash 升级
   - 当前项目 `Staff::setPassword()` 已使用 `Yii::$app->security->generatePasswordHash()`，种子账号也是该格式。
-  - `cms_v2` 旧数据可能是 `md5($password . md5($login_salt))`；登录时只做兼容验证，验证成功后升级为 Yii hash，减少长期保留弱 hash 的风险。
+  - `cms_v2` 旧数据可能是 `md5($password . md5($login_salt))`；登录时只做兼容验证，验证成功后不写回、不升级、不刷新盐。
 
 - 应用访问权从员工授权数据计算，而不是从前端选择结果或静态入口计算
   - 前端应用选择页只展示后端返回的列表。
@@ -376,7 +376,7 @@
 
 - 验证码缓存使用 Yii cache 时，要确认文件缓存目录可写；如果后续切换 Redis/Memcached，不应改变接口和前端逻辑。
 
-- 旧 hash 自动升级必须只在密码验证成功后执行，并在同一员工记录上保存；保存失败不应误判登录成功，需要清理 Cookie 并返回可重试错误或记录告警。
+- 旧 hash 兼容只能用于登录判断，不能在登录流程中自动升级或写回员工密码字段；后续如需迁移密码，应另起独立迁移方案。
 
 - 后台入口可能存在未继承 `StaffBaseController` 的控制器。实现时应扫描 `modules/*/controllers`，确保业务后台控制器全部接入保护，公开入口明确列入 allow list。
 
