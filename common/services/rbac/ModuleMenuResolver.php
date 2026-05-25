@@ -7,10 +7,45 @@ use Yii;
 class ModuleMenuResolver
 {
     private static array $menuCache = [];
+    private static array $configCache = [];
 
     public static function resolve(string $moduleName): array
     {
         return self::resolveItems(self::load($moduleName), $moduleName);
+    }
+
+    public static function config(string $moduleName): array
+    {
+        $moduleName = self::normalizeModuleName($moduleName);
+        if ($moduleName === '') {
+            return [];
+        }
+
+        if (array_key_exists($moduleName, self::$configCache)) {
+            return self::$configCache[$moduleName];
+        }
+
+        $path = Yii::getAlias('@app/modules/' . $moduleName . '/config/menu.php', false);
+        if (!is_string($path) || !is_file($path)) {
+            return self::$configCache[$moduleName] = [];
+        }
+
+        $config = require $path;
+
+        return self::$configCache[$moduleName] = is_array($config) ? $config : [];
+    }
+
+    public static function context(string $moduleName): array
+    {
+        $config = self::config($moduleName);
+
+        return array_filter([
+            'moduleName' => $config['moduleName'] ?? $moduleName,
+            'label' => $config['label'] ?? null,
+            'defaultRoute' => $config['defaultRoute'] ?? null,
+            'brand' => $config['brand'] ?? null,
+            'breadcrumbs' => $config['breadcrumbs'] ?? null,
+        ], static fn($value): bool => $value !== null);
     }
 
     public static function load(string $moduleName): array
@@ -24,12 +59,7 @@ class ModuleMenuResolver
             return self::$menuCache[$moduleName];
         }
 
-        $path = Yii::getAlias('@app/modules/' . $moduleName . '/config/menu.php', false);
-        if (!is_string($path) || !is_file($path)) {
-            return self::$menuCache[$moduleName] = [];
-        }
-
-        $menu = require $path;
+        $menu = self::config($moduleName);
         if (is_array($menu) && isset($menu['items']) && is_array($menu['items'])) {
             return self::$menuCache[$moduleName] = $menu['items'];
         }

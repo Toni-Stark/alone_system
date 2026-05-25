@@ -23,7 +23,7 @@
   3. `! grep -n -E "home/icp/rbac|/home/icp/rbac|module_name.*icp" common/services/rbac/RbacMenuGroup.php` → 无命中且命令退出码为 0
 
 ## task-02 · 迁移 ICP 与 Beian 模块菜单配置
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/config/menu.php

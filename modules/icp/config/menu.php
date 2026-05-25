@@ -214,52 +214,10 @@ return [
         ],
     ],
     [
+        'group' => 'rbac',
         'label' => '系统管理',
         'icon' => 'fas fa-user-shield',
-        'activeRoutes' => [
-            'home/icp/rbac/*',
-        ],
         'items' => [
-            [
-                'label' => '部门管理',
-                'icon' => 'far fa-circle',
-                'route' => ['/home/rbac/department/index', 'module_name' => 'icp'],
-                'activeRoutes' => [
-                    'home/icp/rbac/department/*',
-                ],
-            ],
-            [
-                'label' => '员工管理',
-                'icon' => 'far fa-circle',
-                'route' => ['/home/rbac/staff/index', 'module_name' => 'icp'],
-                'activeRoutes' => [
-                    'home/icp/rbac/staff/*',
-                ],
-            ],
-            [
-                'label' => '角色管理',
-                'icon' => 'far fa-circle',
-                'route' => ['/home/rbac/role/index', 'module_name' => 'icp'],
-                'activeRoutes' => [
-                    'home/icp/rbac/role/*',
-                ],
-            ],
-            [
-                'label' => '资源管理',
-                'icon' => 'far fa-circle',
-                'route' => ['/home/rbac/action/index', 'module_name' => 'icp'],
-                'activeRoutes' => [
-                    'home/icp/rbac/action/*',
-                ],
-            ],
-            [
-                'label' => '角色授权',
-                'icon' => 'far fa-circle',
-                'route' => ['/home/rbac/auth/index', 'module_name' => 'icp'],
-                'activeRoutes' => [
-                    'home/icp/rbac/auth/*',
-                ],
-            ],
             [
                 'label' => '操作日志',
                 'icon' => 'far fa-circle',
