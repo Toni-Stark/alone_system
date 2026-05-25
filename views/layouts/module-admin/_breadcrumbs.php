@@ -6,24 +6,7 @@ use yii\helpers\Url;
 /** @var yii\web\View $this */
 
 $moduleAdmin = $this->params['moduleAdmin'] ?? [];
-$contextConfig = $this->params['moduleAdminContext']
-    ?? $this->params['rbacModuleContext']
-    ?? $this->params['rbacContext']
-    ?? [];
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
-$contextConfig = is_array($contextConfig) ? $contextConfig : [];
-
-$moduleName = $moduleAdmin['moduleName']
-    ?? $moduleAdmin['module_name']
-    ?? $contextConfig['moduleName']
-    ?? $contextConfig['module_name']
-    ?? (Yii::$app->request->get('module_name') ?: null);
-$configuredContexts = Yii::$app->params['rbacModuleContexts'] ?? [];
-if (is_string($moduleName) && isset($configuredContexts[$moduleName]) && is_array($configuredContexts[$moduleName])) {
-    $moduleAdmin = array_replace($configuredContexts[$moduleName], $contextConfig, $moduleAdmin);
-} else {
-    $moduleAdmin = array_replace($contextConfig, $moduleAdmin);
-}
 
 $title = $this->title ?: Yii::$app->name;
 $defaultRoute = $moduleAdmin['defaultRoute'] ?? $moduleAdmin['homeUrl'] ?? ['/'];
@@ -34,9 +17,7 @@ $homeLabel = $moduleAdmin['homeLabel']
     ?? $moduleAdmin['label']
     ?? '首页';
 
-$configuredBreadcrumbs = $this->params['moduleAdminBreadcrumbs']
-    ?? $moduleAdmin['breadcrumbs']
-    ?? [];
+$configuredBreadcrumbs = $moduleAdmin['breadcrumbs'] ?? [];
 $breadcrumbs = $this->params['breadcrumbs'] ?? [];
 
 $items = [

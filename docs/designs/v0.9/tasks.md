@@ -89,7 +89,7 @@
   3. `grep -n "moduleAdminMenu\\|moduleAdminBreadcrumbs\\|rbacUrl" modules/home/controllers/rbac/BaseController.php` → 三类视图参数均能命中
 
 ## task-05 · 精简公共 module-admin 模板消费接口
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - views/layouts/module-admin.php
