@@ -54,6 +54,8 @@ class ActionController extends BaseController
             'filters' => $filters,
             'level1Options' => $this->menuOptions('level1_name', '全部一级菜单'),
             'level2Options' => $this->menuOptions('level2_name', '全部二级菜单', $filters['level1_name']),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
+            'rbacUrl' => fn($route, array $params = [], $scheme = false): string => $this->rbacUrl($route, $params, $scheme),
         ]);
     }
 
@@ -68,7 +70,7 @@ class ActionController extends BaseController
         if ($this->loadForm($model) && $this->validateActionForm($model) && $model->save()) {
             $this->flashSuccess('权限已新增。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->renderForm($model);
@@ -81,7 +83,7 @@ class ActionController extends BaseController
         if ($this->loadForm($model) && $this->validateActionForm($model) && $model->save()) {
             $this->flashSuccess('权限已更新。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->renderForm($model);
@@ -106,7 +108,7 @@ class ActionController extends BaseController
         if ($this->loadForm($model) && $this->validateActionForm($model) && $model->save()) {
             $this->flashSuccess('权限已复制。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->renderForm($model, (int)$source->id);
@@ -120,13 +122,13 @@ class ActionController extends BaseController
         if (!in_array($targetStatus, [Action::STATUS_ACTIVE, Action::STATUS_INACTIVE], true)) {
             $this->flashFailure('权限状态参数无效。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Action::STATUS_ACTIVE && !$this->validateUniqueUrlItems($model)) {
             $this->flashFailure(implode('；', $model->getFirstErrors()));
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         $model->status = $targetStatus;
@@ -136,7 +138,7 @@ class ActionController extends BaseController
             $this->flashFailure('权限状态保存失败。');
         }
 
-        return $this->redirect(['index']);
+        return $this->redirectToRbac('index');
     }
 
     private function renderForm(Action $model, int $sourceId = 0)
@@ -144,6 +146,7 @@ class ActionController extends BaseController
         return $this->render('form', [
             'model' => $model,
             'sourceId' => $sourceId,
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 

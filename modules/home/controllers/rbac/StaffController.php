@@ -64,6 +64,8 @@ class StaffController extends BaseController
             'departmentOptions' => $this->departmentOptions(true),
             'statusOptions' => ['' => '全部状态'] + RbacDefaults::statusMap(),
             'roleNames' => $roleNames,
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
+            'rbacUrl' => fn($route, array $params = [], $scheme = false): string => $this->rbacUrl($route, $params, $scheme),
         ]);
     }
 
@@ -81,7 +83,7 @@ class StaffController extends BaseController
         if ($this->loadStaffForm($model, $roleIds) && $this->saveStaff($model, $roleIds)) {
             $this->flashSuccess('员工已新增。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->renderForm($model, $roleIds);
@@ -95,7 +97,7 @@ class StaffController extends BaseController
         if ($this->loadStaffForm($model, $roleIds) && $this->saveStaff($model, $roleIds)) {
             $this->flashSuccess('员工已更新。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->renderForm($model, $roleIds);
@@ -109,7 +111,7 @@ class StaffController extends BaseController
         if (!in_array($targetStatus, [RbacDefaults::STATUS_ACTIVE, RbacDefaults::STATUS_INACTIVE], true)) {
             $this->flashFailure('员工状态参数无效。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         $model->status = $targetStatus;
@@ -119,7 +121,7 @@ class StaffController extends BaseController
             $this->flashFailure('员工状态保存失败。');
         }
 
-        return $this->redirect(['index']);
+        return $this->redirectToRbac('index');
     }
 
     private function renderForm(Staff $model, array $roleIds)
@@ -135,6 +137,7 @@ class StaffController extends BaseController
                 Staff::SEX_MALE => '男',
                 Staff::SEX_FEMALE => '女',
             ],
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 

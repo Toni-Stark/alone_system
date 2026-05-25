@@ -152,7 +152,14 @@ class MenuHelper
     private static function normalizeRoute($route)
     {
         if (is_array($route)) {
-            $route = reset($route);
+            $routeName = reset($route);
+            $moduleName = $route['module_name'] ?? null;
+
+            if ($moduleName !== null && strpos('/' . trim((string)$routeName, '/'), '/home/rbac/') === 0) {
+                return 'home/' . trim((string)$moduleName, '/') . '/rbac/' . substr(trim((string)$routeName, '/'), strlen('home/rbac/'));
+            }
+
+            $route = $routeName;
         }
 
         return trim((string)$route, '/');

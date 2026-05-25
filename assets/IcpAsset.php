@@ -14,6 +14,6 @@ class IcpAsset extends AssetBundle
     ];
 
     public $depends = [
-        AdminLteAsset::class,
+        ModuleAdminAsset::class,
     ];
 }

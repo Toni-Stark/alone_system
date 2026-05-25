@@ -29,6 +29,8 @@ class DepartmentController extends BaseController
         return $this->render('index', [
             'departments' => $departments,
             'departmentTree' => TreeHelper::buildDepartmentTree($departments),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
+            'rbacUrl' => fn($route, array $params = [], $scheme = false): string => $this->rbacUrl($route, $params, $scheme),
         ]);
     }
 
@@ -44,12 +46,13 @@ class DepartmentController extends BaseController
         if ($this->loadForm($model) && $this->validateParentSelection($model) && $model->save()) {
             $this->flashSuccess('部门已新增。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->render('form', [
             'model' => $model,
             'parentOptions' => $this->parentOptions($model),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 
@@ -60,12 +63,13 @@ class DepartmentController extends BaseController
         if ($this->loadForm($model) && $this->validateParentSelection($model) && $model->save()) {
             $this->flashSuccess('部门已更新。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         return $this->render('form', [
             'model' => $model,
             'parentOptions' => $this->parentOptions($model),
+            'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
     }
 
@@ -77,19 +81,19 @@ class DepartmentController extends BaseController
         if (!in_array($targetStatus, [Department::STATUS_ACTIVE, Department::STATUS_INACTIVE], true)) {
             $this->flashFailure('部门状态参数无效。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Department::STATUS_INACTIVE && $model->getActiveChildren()->exists()) {
             $this->flashFailure('该部门下仍有有效子部门，不能停用。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Department::STATUS_ACTIVE && !$this->parentIsActive($model)) {
             $this->flashFailure('父级部门无效，不能恢复该子部门。');
 
-            return $this->redirect(['index']);
+            return $this->redirectToRbac('index');
         }
 
         $model->status = $targetStatus;
@@ -99,7 +103,7 @@ class DepartmentController extends BaseController
             $this->flashFailure('部门状态保存失败。');
         }
 
-        return $this->redirect(['index']);
+        return $this->redirectToRbac('index');
     }
 
     private function findModel(int $id): Department

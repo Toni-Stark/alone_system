@@ -7,7 +7,11 @@ cd "$ROOT_DIR"
 required_files=(
   config/web.php
   config/console.php
+  config/params.php
+  assets/ModuleAdminAsset.php
+  assets/IcpAsset.php
   migrations/m260522_000300_create_rbac_tables.php
+  common/helpers/rbac/RouteContextHelper.php
   common/services/rbac/RbacDefaults.php
   common/helpers/rbac/TreeHelper.php
   common/models/rbac/Action.php
@@ -38,10 +42,19 @@ required_files=(
   modules/home/views/rbac/action/index.php
   modules/home/views/rbac/action/form.php
   modules/home/views/rbac/auth/index.php
+  modules/icp/components/MenuHelper.php
+  modules/icp/config/menu.php
+  modules/icp/views/layouts/admin.php
+  views/layouts/module-admin.php
+  views/layouts/module-admin/_navbar.php
+  views/layouts/module-admin/_sidebar.php
+  views/layouts/module-admin/_breadcrumbs.php
+  views/layouts/module-admin/_footer.php
   web/js/rbac/role.js
   web/js/rbac/staff.js
   web/js/rbac/action.js
   web/js/rbac/auth.js
+  web/css/module-admin.css
   views/layouts/sidebar.php
 )
 
@@ -73,5 +86,51 @@ for pattern in "${forbidden_patterns[@]}"; do
     exit 1
   fi
 done
+
+if grep -R -n -E '/home/rbac|/home/icp/rbac|home/rbac' web/js/rbac/*.js; then
+  echo "RBAC JS must consume PHP-injected data-* URLs instead of hardcoding RBAC paths." >&2
+  exit 1
+fi
+
+required_js_context_patterns=(
+  "web/js/rbac/auth.js:[.]data\\('role-url'\\)"
+  "web/js/rbac/auth.js:[.]data\\('actions-url'\\)"
+  "web/js/rbac/auth.js:[.]data\\('save-url'\\)"
+  "web/js/rbac/role.js:[.]data\\('by-department-url'\\)"
+)
+
+for entry in "${required_js_context_patterns[@]}"; do
+  file="${entry%%:*}"
+  pattern="${entry#*:}"
+  if ! grep -n -E "$pattern" "$file" >/dev/null; then
+    echo "missing required context URL consumption in $file: $pattern" >&2
+    exit 1
+  fi
+done
+
+if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac|/home/icp/rbac" modules/home/views/rbac views/layouts/sidebar.php; then
+  echo "old clickable RBAC entry or hardcoded context path found in RBAC views/sidebar." >&2
+  exit 1
+fi
+
+if grep -n -E "['\"]home/rbac/" modules/icp/config/menu.php; then
+  echo "ICP menu active rules must use module-context RBAC paths." >&2
+  exit 1
+fi
+
+if grep -n '/home/rbac' modules/icp/config/menu.php | grep -v "module_name.*icp"; then
+  echo "ICP menu RBAC routes must include module_name => icp." >&2
+  exit 1
+fi
+
+if grep -n -E '/home/icp/rbac' modules/icp/config/menu.php; then
+  echo "ICP menu must generate context URLs from route arrays instead of hardcoding /home/icp/rbac paths." >&2
+  exit 1
+fi
+
+if ! grep -n "module_name.*icp" modules/icp/config/menu.php >/dev/null; then
+  echo "ICP menu is missing RBAC routes with module_name => icp." >&2
+  exit 1
+fi
 
 echo "RBAC static checks passed."

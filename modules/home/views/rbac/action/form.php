@@ -8,12 +8,16 @@ use yii\widgets\ActiveForm;
 /** @var yii\web\View $this */
 /** @var Action $model */
 /** @var int $sourceId */
+/** @var callable $rbacRoute */
 
 if ($sourceId > 0) {
     $this->title = '复制权限';
 } else {
     $this->title = $model->isNewRecord ? '新增权限' : '编辑权限';
 }
+$formAction = $sourceId > 0
+    ? $rbacRoute('copy', ['id' => $sourceId])
+    : ($model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->id]));
 $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-action');
 ?>
 <div class="row">
@@ -22,7 +26,7 @@ $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAs
             <div class="card-header">
                 <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
             </div>
-            <?php $form = ActiveForm::begin(); ?>
+            <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
                     <div class="alert alert-light border">
                         URL 支持多行填写；保存前会 trim、去空行、去重并统一换行。有效权限之间的单条 URL 不能重复。
@@ -62,7 +66,7 @@ $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAs
                 </div>
                 <div class="card-footer">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('返回', ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-secondary ml-2']) ?>
                 </div>
             <?php ActiveForm::end(); ?>
         </div>

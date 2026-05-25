@@ -1,0 +1,5 @@
+- 从 ICP 模块进入员工管理、权限管理、角色管理、部门管理等 RBAC 页面时，页面没有使用 ICP 专用模板标准，视图风格与 ICP 不统一
+- 从 ICP 模块菜单打开上述 RBAC 页面后，路由直接跳到 `/home/rbac/*`，导致 ICP 左侧菜单、顶部栏和 ICP 模块上下文消失
+- 后续不应再把普通 `/home/rbac/*` 作为有效访问形态，可以理解为该路径不存在；RBAC 应统一通过 `/home/{module_name}/rbac/*` 这类带模块上下文的路径访问
+- `/home/{module_name}/rbac/*` 下的 RBAC 视图需要采用对应模块的后台样式模板；当前 v0.8 重点是 `/home/icp/rbac/*` 使用 ICP 专用后台样式、菜单、顶部栏和 active 状态
+- 来源: Gitea #13

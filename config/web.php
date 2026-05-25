@@ -48,6 +48,7 @@ $config = [
             'showScriptName' => false,
             'rules' => [
                 '' => 'home/default/index',
+                'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
                 'icp' => 'icp/default/index',
                 'beian' => 'beian/default/index',
                 'api' => 'api/default/index',

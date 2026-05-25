@@ -3,7 +3,6 @@
 use app\common\models\rbac\Staff;
 use app\common\services\rbac\RbacDefaults;
 use yii\helpers\Html;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var Staff[] $staffList */
@@ -11,6 +10,8 @@ use yii\helpers\Url;
 /** @var array $departmentOptions */
 /** @var array $statusOptions */
 /** @var array $roleNames */
+/** @var callable $rbacRoute */
+/** @var callable $rbacUrl */
 
 $this->title = '员工管理';
 $success = Yii::$app->session->getFlash('success');
@@ -28,12 +29,12 @@ $error = Yii::$app->session->getFlash('error');
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">员工列表</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Url::to(['/home/rbac/staff/create']) ?>">
+                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
                     新增员工
                 </a>
             </div>
             <div class="card-body">
-                <?= Html::beginForm(['/home/rbac/staff/index'], 'get', ['class' => 'form-inline mb-3']) ?>
+                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'form-inline mb-3']) ?>
                     <?= Html::textInput('keyword', (string)$filters['keyword'], [
                         'class' => 'form-control mr-2 mb-2',
                         'placeholder' => '昵称 / 手机号',
@@ -45,7 +46,7 @@ $error = Yii::$app->session->getFlash('error');
                         'class' => 'form-control mr-2 mb-2',
                     ]) ?>
                     <?= Html::submitButton('筛选', ['class' => 'btn btn-secondary mb-2']) ?>
-                    <?= Html::a('重置', ['/home/rbac/staff/index'], ['class' => 'btn btn-link mb-2']) ?>
+                    <?= Html::a('重置', $rbacRoute('index'), ['class' => 'btn btn-link mb-2']) ?>
                 <?= Html::endForm() ?>
 
                 <div class="table-responsive">
@@ -85,10 +86,10 @@ $error = Yii::$app->session->getFlash('error');
                                 <td><?= Html::encode($staff->superior ? (string)$staff->superior->nickname : '-') ?></td>
                                 <td><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
                                 <td>
-                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Url::to(['/home/rbac/staff/update', 'id' => $staffId]) ?>">
+                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode($rbacUrl('update', ['id' => $staffId])) ?>">
                                         编辑
                                     </a>
-                                    <?= Html::beginForm(['/home/rbac/staff/status', 'id' => $staffId], 'post', ['class' => 'd-inline']) ?>
+                                    <?= Html::beginForm($rbacRoute('status', ['id' => $staffId]), 'post', ['class' => 'd-inline']) ?>
                                         <?= Html::hiddenInput('status', $isActive ? RbacDefaults::STATUS_INACTIVE : RbacDefaults::STATUS_ACTIVE) ?>
                                         <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-staff-status-submit="1">
                                             <?= Html::encode($isActive ? '禁用' : '启用') ?>
