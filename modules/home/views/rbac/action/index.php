@@ -2,13 +2,14 @@
 
 use app\common\models\rbac\Action;
 use yii\helpers\Html;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var Action[] $actions */
 /** @var array $filters */
 /** @var array $level1Options */
 /** @var array $level2Options */
+/** @var callable $rbacRoute */
+/** @var callable $rbacUrl */
 
 $this->title = '权限管理';
 $success = Yii::$app->session->getFlash('success');
@@ -26,12 +27,12 @@ $error = Yii::$app->session->getFlash('error');
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">菜单权限列表</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Url::to(['/home/rbac/action/create']) ?>">
+                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
                     新增权限
                 </a>
             </div>
             <div class="card-body">
-                <?= Html::beginForm(['/home/rbac/action/index'], 'get', ['class' => 'form-inline mb-3']) ?>
+                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'form-inline mb-3']) ?>
                     <?= Html::dropDownList('level1_name', (string)$filters['level1_name'], $level1Options, [
                         'class' => 'form-control mr-2 mb-2',
                     ]) ?>
@@ -43,7 +44,7 @@ $error = Yii::$app->session->getFlash('error');
                         'placeholder' => '权限标题',
                     ]) ?>
                     <?= Html::submitButton('筛选', ['class' => 'btn btn-secondary mb-2']) ?>
-                    <?= Html::a('重置', ['/home/rbac/action/index'], ['class' => 'btn btn-link mb-2']) ?>
+                    <?= Html::a('重置', $rbacRoute('index'), ['class' => 'btn btn-link mb-2']) ?>
                 <?= Html::endForm() ?>
 
                 <div class="table-responsive">
@@ -88,13 +89,13 @@ $error = Yii::$app->session->getFlash('error');
                                 <td><?= Html::encode((string)(int)$action->weight) ?></td>
                                 <td><?= $this->render('../_status', ['status' => (int)$action->status]) ?></td>
                                 <td>
-                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Url::to(['/home/rbac/action/update', 'id' => $actionId]) ?>">
+                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode($rbacUrl('update', ['id' => $actionId])) ?>">
                                         编辑
                                     </a>
-                                    <a class="btn btn-outline-info btn-sm" href="<?= Url::to(['/home/rbac/action/copy', 'id' => $actionId]) ?>">
+                                    <a class="btn btn-outline-info btn-sm" href="<?= Html::encode($rbacUrl('copy', ['id' => $actionId])) ?>">
                                         复制
                                     </a>
-                                    <?= Html::beginForm(['/home/rbac/action/status', 'id' => $actionId], 'post', ['class' => 'd-inline']) ?>
+                                    <?= Html::beginForm($rbacRoute('status', ['id' => $actionId]), 'post', ['class' => 'd-inline']) ?>
                                         <?= Html::hiddenInput('status', $isActive ? Action::STATUS_INACTIVE : Action::STATUS_ACTIVE) ?>
                                         <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-action-status-submit="1">
                                             <?= Html::encode($isActive ? '停用' : '恢复') ?>

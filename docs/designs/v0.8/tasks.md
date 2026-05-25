@@ -194,7 +194,7 @@
   3. `! grep -R -n "\\['/home/rbac/role\\|\\['/home/rbac/auth" modules/home/controllers/rbac/RoleController.php modules/home/controllers/rbac/AuthController.php` → 控制器不再传旧 AJAX 路由数组
 
 ## task-09 · 改造权限管理页面的上下文 URL
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/controllers/rbac/ActionController.php
