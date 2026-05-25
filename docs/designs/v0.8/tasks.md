@@ -24,7 +24,7 @@
   3. `grep -n "<module_name>.*/rbac" config/web.php` → 至少命中 1 行
 
 ## task-02 · 抽取公用后台布局与局部视图
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - views/layouts/module-admin.php (新建)
