@@ -67,7 +67,7 @@
   3. `grep -n "extractModuleNameFromPath\\|resolveModuleName\\|rbacRoute" common/helpers/rbac/RouteContextHelper.php` → 三个入口均能命中
 
 ## task-04 · 在 RBAC BaseController 注入最终模块后台上下文
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - modules/home/controllers/rbac/BaseController.php
