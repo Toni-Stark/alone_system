@@ -2,9 +2,9 @@
 
 namespace app\modules\beian\controllers;
 
-use yii\web\Controller;
+use app\common\components\StaffBaseController;
 
-class DefaultController extends Controller
+class DefaultController extends StaffBaseController
 {
     public function actionIndex(): string
     {

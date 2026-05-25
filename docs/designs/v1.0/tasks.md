@@ -91,7 +91,7 @@
   3. `grep -n "class StaffAuthComponent\\|getIdentity\\|getStaff\\|getApps" common/components/StaffAuthComponent.php` -> 均能命中
 
 ## task-05 · 接入后台控制器登录态与应用权限保护
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - common/components/StaffBaseController.php (新建)
