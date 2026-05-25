@@ -3,6 +3,7 @@
 namespace app\common\services\rbac;
 
 use Yii;
+use yii\helpers\Url;
 
 class ModuleMenuResolver
 {
@@ -12,6 +13,26 @@ class ModuleMenuResolver
     public static function resolve(string $moduleName): array
     {
         return self::resolveItems(self::load($moduleName), $moduleName);
+    }
+
+    public static function resolveState(array $items, $route = null, $pathInfo = null, ?string $moduleName = null): array
+    {
+        if ($moduleName !== null) {
+            $items = self::resolveItems($items, $moduleName);
+        }
+
+        $context = [
+            'route' => self::normalizeRouteValue($route),
+            'pathInfo' => self::normalizeRouteValue($pathInfo),
+        ];
+        $parents = [];
+        $current = null;
+
+        return [
+            'items' => self::resolveActiveItems($items, $context, [], $current, $parents),
+            'current' => $current,
+            'parents' => $parents,
+        ];
     }
 
     public static function config(string $moduleName): array
@@ -170,6 +191,142 @@ class ModuleMenuResolver
         }
 
         return $activeRoute;
+    }
+
+    private static function resolveActiveItems(array $items, array $context, array $parentLabels, ?array &$current, array &$parents): array
+    {
+        $resolved = [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $children = [];
+            if (!empty($item['items']) && is_array($item['items'])) {
+                $children = self::resolveActiveItems(
+                    $item['items'],
+                    $context,
+                    array_merge($parentLabels, [$item['label'] ?? '']),
+                    $current,
+                    $parents
+                );
+            }
+
+            $selfActive = self::isItemActive($item, $context);
+            $childActive = self::hasActiveChild($children);
+            $item['items'] = $children;
+            $item['url'] = self::resolveUrl($item);
+            $item['active'] = $selfActive || $childActive;
+            $item['open'] = !empty($children) && $item['active'];
+            $item['placeholder'] = !empty($item['placeholder']);
+
+            if ($selfActive && $current === null) {
+                $current = self::exportCurrentItem($item);
+                $parents = $parentLabels;
+            }
+
+            $resolved[] = $item;
+        }
+
+        return $resolved;
+    }
+
+    private static function isItemActive(array $item, array $context): bool
+    {
+        $patterns = [];
+        if (isset($item['route'])) {
+            $patterns[] = self::normalizeRouteValue($item['route']);
+        }
+        if (!empty($item['activeRoutes']) && is_array($item['activeRoutes'])) {
+            foreach ($item['activeRoutes'] as $activeRoute) {
+                $patterns[] = self::normalizeRouteValue($activeRoute);
+            }
+        }
+
+        foreach (array_filter($patterns) as $pattern) {
+            if (self::matchesRoute($context['route'], $pattern) || self::matchesRoute($context['pathInfo'], $pattern)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function matchesRoute(string $current, string $pattern): bool
+    {
+        $current = self::normalizeRouteValue($current);
+        $pattern = self::normalizeRouteValue($pattern);
+
+        if ($current === '' || $pattern === '') {
+            return $current === $pattern;
+        }
+
+        if (substr($pattern, -2) === '/*') {
+            $prefix = substr($pattern, 0, -2);
+
+            return $current === $prefix || strpos($current, $prefix . '/') === 0;
+        }
+
+        if (substr($pattern, -1) === '*') {
+            return strpos($current, rtrim($pattern, '*')) === 0;
+        }
+
+        return $current === $pattern;
+    }
+
+    private static function resolveUrl(array $item): string
+    {
+        if (!empty($item['placeholder'])) {
+            return '#';
+        }
+
+        if (isset($item['url'])) {
+            return is_array($item['url']) ? Url::to($item['url']) : (string)$item['url'];
+        }
+
+        if (isset($item['route'])) {
+            return Url::to($item['route']);
+        }
+
+        return '#';
+    }
+
+    private static function hasActiveChild(array $items): bool
+    {
+        foreach ($items as $item) {
+            if (!empty($item['active'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function exportCurrentItem(array $item): array
+    {
+        return [
+            'label' => $item['label'] ?? '',
+            'route' => $item['route'] ?? null,
+            'url' => $item['url'] ?? '#',
+            'placeholder' => !empty($item['placeholder']),
+        ];
+    }
+
+    private static function normalizeRouteValue($route): string
+    {
+        if (is_array($route)) {
+            $routeName = reset($route);
+            $moduleName = $route['module_name'] ?? null;
+
+            if ($moduleName !== null && is_string($routeName) && self::isRbacRouteName($routeName)) {
+                return 'home/' . trim((string)$moduleName, '/') . '/rbac/' . substr(trim($routeName, '/'), strlen('home/rbac/'));
+            }
+
+            $route = $routeName;
+        }
+
+        return trim((string)$route, '/');
     }
 
     private static function isRbacRouteName(string $routeName): bool

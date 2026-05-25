@@ -113,7 +113,7 @@
   3. `grep -n "moduleAdminMenu\\|pathInfo" views/layouts/module-admin/_sidebar.php` → 能命中最终菜单消费和 pathInfo active 判断
 
 ## task-06 · 保持 ICP 普通后台兼容公共 resolver
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03, task-05
 - 文件范围:
   - modules/icp/views/layouts/admin.php
