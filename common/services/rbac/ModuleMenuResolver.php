@@ -38,6 +38,13 @@ class ModuleMenuResolver
         ];
     }
 
+    public static function filter(array $items, $identity): array
+    {
+        $permissions = self::identityPermissions($identity);
+
+        return self::filterItems($items, $permissions);
+    }
+
     public static function config(string $moduleName): array
     {
         $moduleName = self::normalizeModuleName($moduleName);
@@ -255,6 +262,92 @@ class ModuleMenuResolver
         }
 
         return $resolved;
+    }
+
+    private static function filterItems(array $items, array $permissions): array
+    {
+        $filtered = [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $children = !empty($item['items']) && is_array($item['items'])
+                ? self::filterItems($item['items'], $permissions)
+                : [];
+            $item['items'] = $children;
+
+            $isPlaceholder = !empty($item['placeholder']);
+            if ($isPlaceholder) {
+                $item['placeholder'] = true;
+                $filtered[] = $item;
+                continue;
+            }
+
+            $hasChildren = $children !== [];
+            $permissionRoute = self::permissionRoute($item);
+            $canAccess = $permissionRoute !== null && self::canAccess($permissions, $permissionRoute);
+
+            if (!$canAccess && !$hasChildren) {
+                continue;
+            }
+
+            if (!$canAccess && $hasChildren) {
+                unset($item['route'], $item['url']);
+            }
+
+            $filtered[] = $item;
+        }
+
+        return $filtered;
+    }
+
+    private static function canAccess(array $permissions, string $route): bool
+    {
+        $route = (new RbacService())->normalizePermissionRoute($route);
+
+        return $route !== '' && isset($permissions[$route]);
+    }
+
+    private static function permissionRoute(array $item): ?string
+    {
+        if (isset($item['route'])) {
+            return self::normalizeRouteValue($item['route']);
+        }
+
+        if (isset($item['url']) && is_array($item['url'])) {
+            return self::normalizeRouteValue($item['url']);
+        }
+
+        return null;
+    }
+
+    private static function identityPermissions($identity): array
+    {
+        if ($identity === null) {
+            return [];
+        }
+
+        $permissions = [];
+        if (is_object($identity) && method_exists($identity, 'getPermissions')) {
+            $permissions = $identity->getPermissions();
+        } elseif (is_array($identity) && isset($identity['permissions']) && is_array($identity['permissions'])) {
+            $permissions = $identity['permissions'];
+        } elseif (is_object($identity) && isset($identity->permissions) && is_array($identity->permissions)) {
+            $permissions = $identity->permissions;
+        }
+
+        $normalized = [];
+        $rbac = new RbacService();
+        foreach ($permissions as $permission) {
+            $permission = $rbac->normalizePermissionRoute((string)$permission);
+            if ($permission !== '') {
+                $normalized[$permission] = true;
+            }
+        }
+
+        return $normalized;
     }
 
     private static function isItemActive(array $item, array $context): bool

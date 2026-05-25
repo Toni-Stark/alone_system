@@ -187,7 +187,7 @@
   3. `grep -n "ApplicationAccessService\\|available_apps" modules/home/controllers/DefaultController.php modules/home/views/default/application.php` -> 能命中授权应用来源
 
 ## task-09 · 后台布局读取当前员工并按权限过滤菜单
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06
 - 文件范围:
   - views/layouts/module-admin.php
