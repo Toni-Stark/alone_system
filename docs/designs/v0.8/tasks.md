@@ -217,7 +217,7 @@
   3. `! grep -n "redirect(\\['index'\\])" modules/home/controllers/rbac/ActionController.php` → 无旧跳转命中
 
 ## task-10 · 更新 RBAC 静态检查并确认 JS 不硬编码路由
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06, task-07, task-08, task-09
 - 文件范围:
   - web/js/rbac/auth.js
