@@ -1,4 +1,7 @@
 body.icp-admin {
+    --brand-950: #0F2260;
+    --brand-900: #132D7A;
+    --brand-800: #1A3A94;
     background-color: #f3f6f8;
 }
 
@@ -7,7 +10,7 @@ body.icp-admin .wrapper {
 }
 
 body.icp-admin .main-sidebar {
-    background-color: #122033;
+    background: linear-gradient(180deg, var(--brand-950) 0%, var(--brand-900) 60%, var(--brand-800) 100%);
 }
 
 body.icp-admin .brand-link {
@@ -37,18 +40,38 @@ body.icp-admin .main-footer {
     color: #667085;
 }
 
-body.icp-admin .nav-sidebar .nav-link {
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link {
     border-radius: 4px;
+    color: rgba(255, 255, 255, 0.50);
     margin-bottom: 2px;
+}
+
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link:hover {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active {
+    background-color: rgba(59, 130, 246, 0.18);
+    color: #fff;
+}
+
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .menu-open > .nav-link {
+    color: #fff;
 }
 
 body.icp-admin .nav-sidebar .nav-treeview {
     padding-left: 8px;
 }
 
-body.icp-admin .nav-sidebar .nav-treeview .nav-link {
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-treeview .nav-link {
+    color: rgba(255, 255, 255, 0.50);
     font-size: 14px;
     padding-left: 32px;
+}
+
+body.icp-admin .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-treeview .nav-link.active {
+    background-color: rgba(59, 130, 246, 0.18);
+    color: #fff;
 }
 
 body.icp-admin .breadcrumb {
