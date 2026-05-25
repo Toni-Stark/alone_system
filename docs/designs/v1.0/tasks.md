@@ -211,7 +211,7 @@
   3. `grep -n "canAccess\\|filter\\|placeholder" views/layouts/module-admin/_sidebar.php common/services/rbac/ModuleMenuResolver.php` -> 能命中权限过滤和 placeholder 处理
 
 ## task-10 · 增加认证静态检查与 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-07, task-08, task-09
 - 文件范围:
   - scripts/check-auth.sh (新建)
