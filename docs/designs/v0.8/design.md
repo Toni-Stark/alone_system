@@ -2,7 +2,7 @@
 
 ## 1. 整体方案概述
 
-v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文的 URL 规则 + 按上下文切换布局”的方案：RBAC 业务代码仍集中在 `modules/home/controllers/rbac` 和 `modules/home/views/rbac`，避免为 ICP 复制一套控制器、模型或视图；对外访问路径统一改为 `/home/{module_name}/rbac/*`，由 Yii URL rule 映射回现有 `home/rbac/*` 控制器，并把 `{module_name}` 作为模块上下文参数传入；RBAC 基础控制器根据上下文选择模块专用布局，`icp` 上下文使用 `modules/icp/views/layouts/admin.php`，从而复用 ICP 顶部栏、侧边栏、面包屑、资源和视觉样式。菜单、视图链接、表单 action、AJAX URL 和 active 判断统一通过上下文生成，不再生成普通 `/home/rbac/*`。
+v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文的 URL 规则 + 公用后台模板样式”的方案：RBAC 业务代码仍集中在 `modules/home/controllers/rbac` 和 `modules/home/views/rbac`，避免为 ICP 复制一套控制器、模型或视图；对外访问路径统一改为 `/home/{module_name}/rbac/*`，由 Yii URL rule 映射回现有 `home/rbac/*` 控制器，并把 `{module_name}` 作为模块上下文参数传入。后台模板样式以 v0.7 已落地的 ICP 模板为标准，但模板能力应作为公用后台壳层复用，不应把 RBAC 长期绑定到 `modules/icp/views/layouts/admin.php` 这个 ICP 私有路径。RBAC 基础控制器根据上下文选择公用后台布局，并在 `module_name=icp` 时加载 ICP 菜单、顶部栏上下文、面包屑和 active 状态。菜单、视图链接、表单 action、AJAX URL 和 active 判断统一通过上下文生成，不再生成普通 `/home/rbac/*`。
 
 ## 2. 涉及模块与改动范围
 
@@ -13,8 +13,18 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
 
 - 修改 `config/params.php`
   - 新增 RBAC 模块上下文配置，例如 `rbacModuleContexts`。
-  - 首期配置 `icp` 上下文，记录布局路径 `@app/modules/icp/views/layouts/admin`、菜单上下文名和默认入口。
+  - 首期配置 `icp` 上下文，记录公用后台模板所需的菜单配置、品牌文案、默认入口和 active 规则。
   - 后续其他模块需要复用 `/home/{module_name}/rbac/*` 时，只通过配置扩展，不修改 RBAC 控制器结构。
+
+- 新建或抽取公用后台模板布局
+  - 将 v0.7 ICP 模板样式作为当前后台标准，抽取为可被 ICP 页面和 `/home/{module_name}/rbac/*` 页面复用的公用后台布局，例如 `views/layouts/module-admin.php` 及其局部视图目录。
+  - 公用布局负责 AdminLTE 外壳、顶部栏、左侧菜单、面包屑、脚部和内容区编排；不同模块只通过上下文配置传入菜单、品牌、默认入口和 active 信息。
+  - 不在 RBAC 视图中手写 ICP 菜单、顶部栏、脚部或重复 `content-wrapper`，RBAC 视图仍只输出内容区主体。
+
+- 新建或抽取公用后台模板资源入口
+  - 将现有 ICP 样式标准抽取为公用后台样式入口，例如 `assets/ModuleAdminAsset.php` 与 `web/css/module-admin.css`，样式效果保持和 ICP 当前模板一致。
+  - ICP 模块可以继续通过兼容方式加载该公用资源，或由 `IcpAsset` 依赖公用资源；RBAC 页面不应直接依赖 ICP 私有 asset 名称来获得公共模板样式。
+  - 样式命名空间应从单纯 `icp-admin` 扩展为可表达公用模板和模块上下文的命名，例如 `module-admin module-admin-icp`，避免未来其它模块复用时仍被写死为 ICP 私有选择器。
 
 - 新建 `common/helpers/rbac/RouteContextHelper.php`
   - 集中封装 RBAC 模块上下文解析、校验和 URL 生成。
@@ -25,7 +35,7 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
 - 修改 `modules/home/controllers/rbac/BaseController.php`
   - 在 `beforeAction()` 中解析并保存当前 RBAC 模块上下文。
   - 缺少上下文或上下文未配置时抛出 404，避免普通 `/home/rbac/*` 继续作为有效入口。
-  - 当上下文为 `icp` 时，将控制器布局切换为 ICP 专用布局 `@app/modules/icp/views/layouts/admin`。
+  - 将控制器布局切换为公用后台布局；当上下文为 `icp` 时，通过上下文配置加载 ICP 菜单、品牌、默认入口和 active 规则，使 RBAC 页面呈现与 ICP 模块一致的模板样式。
   - 向视图传递当前上下文、上下文 URL helper、面包屑父级等公共数据。
   - 增加 `rbacRoute()`、`rbacUrl()`、`redirectToRbac()` 一类受保护方法，控制器内部跳转必须自动带上当前 `module_name`。
 
@@ -96,6 +106,11 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
   - activeRoutes 改为匹配 `home/icp/rbac/*`、`home/icp/rbac/staff/*` 等 path 形态。
   - 保持系统管理下未实现的操作日志、登录日志、企微管理等占位项不变。
 
+- 调整 ICP 模板入口以复用公用后台模板
+  - ICP 模块已有模板样式是本次公用后台模板的视觉标准，应保持最终视觉不回退。
+  - 如果抽取公共布局和资源，需要让 `modules/icp/views/layouts/admin.php` 作为薄封装继续可用，内部复用公用后台布局/资源，避免破坏 v0.7 已有 ICP 页面入口。
+  - ICP 私有文件只保留模块差异，例如默认菜单、品牌文案或兼容入口；公共布局结构和公共样式不应继续散落在 ICP 私有文件中。
+
 - 修改 `modules/icp/components/MenuHelper.php`
   - 确认 active 判断优先兼容 pathInfo 模式，使 `/home/icp/rbac/*` 可正确命中 ICP 菜单。
   - 如保留 route 匹配，需要同时允许配置中写入带模块上下文的 path 模式，避免 Yii 内部 route `home/rbac/*` 抢先匹配导致不同模块 active 混淆。
@@ -120,9 +135,12 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
   - 不新增表、不改字段、不迁移历史 seed action。
   - 数据库中 action 路径仍是权限资源标识，不作为本版本页面 URL 入口判断来源。
 
-- 不修改 `web/js/rbac/*.js`
-  - JS 继续读取 DOM 上的 `data-*` URL，URL 由 PHP 视图提供。
-  - 如实现时发现某个 JS 内部拼接旧路径，必须改为读取 DOM 数据，不新增硬编码路径。
+- 检查并按需修改 `web/js/rbac/*.js`
+  - `web/js/rbac/auth.js` 当前通过 `#auth-department-id[data-role-url]`、`#auth-role-id[data-actions-url]`、`#auth-action-tree[data-save-url]` 发起角色加载、权限加载和授权保存请求；这些 URL 必须全部由 PHP 视图按当前 `module_name` 输出，最终落在 `/home/icp/rbac/*`。
+  - `web/js/rbac/role.js` 当前通过 `#role-department-id[data-by-department-url]` 加载部门下角色；该 URL 必须由 PHP 视图按当前上下文输出，最终落在 `/home/icp/rbac/role/by-department`。
+  - `web/js/rbac/staff.js`、`web/js/rbac/action.js` 当前主要处理本地表单交互和确认；仍需检查不能新增或保留 `/home/rbac/*`、`/home/icp/rbac/*` 等硬编码跳转。
+  - 若任何 JS 内部存在拼接 RBAC URL 的逻辑，必须改为读取 DOM 上由 PHP 输出的 `data-*` URL；JS 不负责理解 `module_name`，只消费当前页面已经注入的上下文 URL。
+  - 增加静态验收：`web/js/rbac/*.js` 中不得出现 `/home/rbac`、`/home/icp/rbac`、`home/rbac` 这类硬编码路径。
 
 ## 3. 数据设计
 
@@ -146,13 +164,19 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
   - 所有 RBAC 页面都需要相同的上下文校验、布局选择、公共 URL 生成和旧路径拒绝逻辑。
   - 放在基类可以避免部门、员工、角色、权限、授权页面出现行为差异。
 
-- `icp` 上下文使用 ICP 专用布局，而不是在 RBAC 视图中手动引入 ICP 侧边栏
-  - ICP 顶部栏、左侧菜单、面包屑、footer 和专用 CSS 已由 `modules/icp/views/layouts/admin.php` 管理。
+- 将 ICP 模板样式抽象为公用后台模板，而不是让 RBAC 直接依赖 ICP 私有布局文件
+  - 你确认模板样式是公用的，ICP 只是当前已经落地的标准样式来源。
+  - RBAC 页面应改造成和 ICP 模块一致的后台样式，但实现上应通过公用布局和公用资源复用，而不是把 `modules/icp/views/layouts/admin.php` 当成长期公共依赖。
   - RBAC 视图应继续只输出内容区主体，避免出现双层布局、重复 content-header 或菜单 HTML 泄漏。
 
 - 使用集中 helper 生成上下文 URL，而不是在每个视图手写 `/home/icp/rbac/*`
   - 当前版本只验收 ICP，但 PRD 要求路由形态支持后续模块复用。
   - helper 能把“内部控制器 route”和“外部上下文 path”分开，后续新增模块只改配置和菜单，不需要批量替换视图字符串。
+
+- JS 只消费上下文 URL，不参与路由上下文推导
+  - 现有 `auth.js` 和 `role.js` 已采用 DOM `data-*` URL 作为请求来源，这是正确方向。
+  - 本版本应确保 PHP 视图输出的 `data-role-url`、`data-actions-url`、`data-save-url`、`data-by-department-url` 都是当前模块上下文 URL。
+  - JS 里不应硬编码 `/home/rbac/*` 或 `/home/icp/rbac/*`，否则未来其它模块复用 `/home/{module_name}/rbac/*` 时会再次丢失上下文。
 
 - 普通 `/home/rbac/*` 选择 404 拒绝，而不是静默展示或继续套默认布局
   - PRD 明确普通路径不再作为有效访问形态。
@@ -176,7 +200,7 @@ v0.8 采用“保留现有 home/RBAC 控制器实现 + 新增带模块上下文�
 - 使用 ICP 布局渲染 RBAC 页面时，视图中不要再输出全站侧边栏、顶部栏、content-wrapper 或重复 content-header，避免布局嵌套。
 - 全局 `views/layouts/sidebar.php` 当前存在普通 RBAC 菜单，必须处理，否则仍会从首页生成旧路径入口。
 - 旧 `/home/rbac/*` 若被外部书签直接访问会变为 404；这是本版本设计选择，需要验收时明确旧路径不再是有效入口。
-- `web/js/rbac/*.js` 应继续从 DOM 读取 URL，不要在 JS 中新增 `/home/icp/rbac/*` 或 `/home/rbac/*` 硬编码。
-- 如果未来其他模块也接入 RBAC，上下文配置需要同时声明布局、菜单 active 规则和默认入口；不能默认把未知模块套用 ICP 模板。
+- `web/js/rbac/*.js` 是上下文保持的关键风险点：`auth.js`、`role.js` 发起 AJAX 请求时必须使用视图注入的 `data-*` URL；实现和验收都要检查 JS 中没有 `/home/rbac`、`/home/icp/rbac` 或 `home/rbac` 硬编码。
+- 如果未来其他模块也接入 RBAC，上下文配置需要同时声明菜单 active 规则、品牌文案和默认入口；不能默认把未知模块套用 ICP 上下文菜单，但可以复用同一套公用后台模板样式。
 - 现有 RBAC 权限数据中 action 路径仍包含 `home/rbac/*`，本版本不要把它直接替换成 `home/icp/rbac/*`，否则可能影响授权树、保存逻辑和历史数据兼容。
 - 验收时需要覆盖刷新、浏览器前进后退、列表筛选、表单保存后跳转、AJAX 联动、状态切换、授权保存等路径，确认地址栏始终保持 `/home/icp/rbac/*`。

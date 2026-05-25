@@ -1,7 +1,7 @@
 # Tasks - v0.8
 
 ## task-01 · 增加 RBAC 模块上下文路由与配置
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/web.php
