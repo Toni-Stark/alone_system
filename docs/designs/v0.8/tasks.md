@@ -98,7 +98,7 @@
   3. `grep -n "redirectToRbac\\|rbacRoute\\|rbacUrl" modules/home/controllers/rbac/BaseController.php` → 至少命中 1 行
 
 ## task-05 · 改造 ICP 菜单 active 规则并移除全局旧 RBAC 入口
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-04
 - 文件范围:
   - modules/icp/config/menu.php
