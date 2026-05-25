@@ -52,7 +52,6 @@ class ModuleAdminContextResolver
             'label' => $label,
             'navbarLabel' => $navbarLabel,
             'layout' => self::stringValue($moduleContext['layout'] ?? null) ?: '@app/views/layouts/module-admin',
-            'menuConfig' => '@app/modules/' . $moduleName . '/config/menu.php',
             'menu' => $menu,
             'menuItems' => $menu,
             'defaultRoute' => $defaultRoute,

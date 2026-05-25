@@ -7,8 +7,11 @@ use yii\helpers\Url;
 
 class ModuleMenuResolver
 {
+    public const GROUP_RBAC = 'rbac';
+
     private static array $menuCache = [];
     private static array $configCache = [];
+    private static ?array $adminMenuConfig = null;
 
     public static function resolve(string $moduleName): array
     {
@@ -46,12 +49,8 @@ class ModuleMenuResolver
             return self::$configCache[$moduleName];
         }
 
-        $path = Yii::getAlias('@app/modules/' . $moduleName . '/config/menu.php', false);
-        if (!is_string($path) || !is_file($path)) {
-            return self::$configCache[$moduleName] = [];
-        }
-
-        $config = require $path;
+        $menus = self::adminMenuConfig();
+        $config = $menus['modules'][$moduleName] ?? [];
 
         return self::$configCache[$moduleName] = is_array($config) ? $config : [];
     }
@@ -107,28 +106,54 @@ class ModuleMenuResolver
 
     private static function resolveItem(array $item, string $moduleName): array
     {
-        if (($item['group'] ?? null) === RbacMenuGroup::GROUP_RBAC) {
-            return self::resolveRbacGroup($item, $moduleName);
+        if (!empty($item['group']) && is_string($item['group'])) {
+            return self::resolveGroup($item, $moduleName);
         }
 
         return self::injectModuleName($item, $moduleName);
     }
 
-    private static function resolveRbacGroup(array $item, string $moduleName): array
+    private static function resolveGroup(array $item, string $moduleName): array
     {
+        $groupName = (string)$item['group'];
+        $group = self::group($groupName);
         $extraItems = [];
         if (!empty($item['items']) && is_array($item['items'])) {
             $extraItems = self::resolveItems($item['items'], $moduleName);
         }
 
         unset($item['group']);
-        $item['activeRoutes'] = self::expandActiveRoutes($item['activeRoutes'] ?? RbacMenuGroup::activeRoutes(), $moduleName);
+        $item['activeRoutes'] = self::expandActiveRoutes($item['activeRoutes'] ?? ($group['activeRoutes'] ?? []), $moduleName);
         $item['items'] = array_merge(
-            self::resolveItems(RbacMenuGroup::rbac(), $moduleName),
+            self::resolveItems($group['items'] ?? [], $moduleName),
             $extraItems
         );
 
         return $item;
+    }
+
+    private static function group(string $groupName): array
+    {
+        $menus = self::adminMenuConfig();
+        $group = $menus['groups'][$groupName] ?? [];
+
+        return is_array($group) ? $group : [];
+    }
+
+    private static function adminMenuConfig(): array
+    {
+        if (self::$adminMenuConfig !== null) {
+            return self::$adminMenuConfig;
+        }
+
+        $path = Yii::getAlias('@app/config/admin-menu.php', false);
+        if (!is_string($path) || !is_file($path)) {
+            return self::$adminMenuConfig = [];
+        }
+
+        $config = require $path;
+
+        return self::$adminMenuConfig = is_array($config) ? $config : [];
     }
 
     private static function injectModuleName(array $item, string $moduleName): array

@@ -1,12 +1,13 @@
 <?php
 
 use app\modules\icp\components\MenuHelper;
+use app\common\services\rbac\ModuleMenuResolver;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 
-$menu = MenuHelper::resolve(require Yii::getAlias('@app/modules/icp/config/menu.php'));
+$menu = MenuHelper::resolve(ModuleMenuResolver::load('icp'), null, null, 'icp');
 $renderItems = function (array $items) use (&$renderItems) {
     foreach ($items as $item) {
         $hasChildren = !empty($item['items']);
