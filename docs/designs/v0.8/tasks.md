@@ -49,7 +49,7 @@
   3. `grep -R -n "module-admin" views/layouts/module-admin.php views/layouts/module-admin` → 至少命中 body class 或样式 class
 
 ## task-03 · 抽取公用后台资源并保留 ICP 兼容布局
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - assets/ModuleAdminAsset.php (新建)
