@@ -113,7 +113,7 @@
   3. `php -r '$m=require "config/admin-menu.php"; exit(isset($m["modules"]["isp"]) && !isset($m["modules"]["beian"]) && ($m["modules"]["isp"]["defaultRoute"] ?? null) === ["/isp/default/index"] ? 0 : 1);'` → 命令退出码为 0
 
 ## task-06 · 更新 RBAC 模块上下文与菜单 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-05
 - 文件范围:
   - tests/rbac/RouteContextHelperSmoke.php

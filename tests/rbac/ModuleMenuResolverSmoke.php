@@ -58,7 +58,7 @@ $findByLabel = static function (array $items, string $label) use (&$findByLabel)
     return null;
 };
 
-foreach (['icp', 'beian'] as $moduleName) {
+foreach (['icp', 'isp'] as $moduleName) {
     $state = ModuleMenuResolver::resolveState(
         ModuleMenuResolver::load($moduleName),
         null,
@@ -100,9 +100,15 @@ $icpState = ModuleMenuResolver::resolveState(
     'home/icp/rbac/staff/index',
     'icp'
 );
-$operationLog = $findByLabel($icpState['items'] ?? [], '操作日志');
-if ($operationLog === null || empty($operationLog['placeholder'])) {
-    $fail('ICP private placeholder menu items were not preserved.');
+$icpTopLabels = array_map(
+    static fn($item): string => is_array($item) ? (string)($item['label'] ?? '') : '',
+    $icpState['items'] ?? []
+);
+$assertSame(['仪表盘', '信安漏覆盖', '工具集合', '系统管理'], $icpTopLabels, 'ICP top-level menu should be converged.');
+foreach (['核验管理', '核验设置', '违规管理', '数据管理', '未备案管理'] as $removedTopLabel) {
+    if (in_array($removedTopLabel, $icpTopLabels, true)) {
+        $fail('Removed ICP top-level menu is still present: ' . $removedTopLabel);
+    }
 }
 
 $filterMenu = [

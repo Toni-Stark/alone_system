@@ -10,7 +10,7 @@ $root = dirname(__DIR__, 2);
 require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
 
-$_SERVER['REQUEST_URI'] = '/home/beian/rbac/staff/index';
+$_SERVER['REQUEST_URI'] = '/home/isp/rbac/staff/index';
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['SCRIPT_FILENAME'] = $root . '/web/index.php';
 
@@ -48,23 +48,23 @@ $assertSame(['/icp/default/index'], $icp['defaultRoute'] ?? null, 'ICP defaultRo
 $assertSame('module-admin-icp', $icp['bodyClass'] ?? null, 'ICP bodyClass fallback mismatch.');
 $assertTrue(!empty($icp['menu']) && is_array($icp['menu']), 'ICP menu should be available.');
 
-$beian = ModuleAdminContextResolver::resolve('beian');
-if (!is_array($beian)) {
-    $fail('Beian module admin context did not resolve.');
+$isp = ModuleAdminContextResolver::resolve('isp');
+if (!is_array($isp)) {
+    $fail('ISP module admin context did not resolve.');
 }
-$assertSame('beian', $beian['moduleName'] ?? null, 'Beian moduleName mismatch.');
-$assertSame('备案', $beian['label'] ?? null, 'Beian label should come from module menu config.');
-$assertSame(['/beian/default/index'], $beian['defaultRoute'] ?? null, 'Beian defaultRoute should come from module menu config.');
-$assertSame('备案管理后台', $beian['brand']['label'] ?? null, 'Beian brand label should come from module menu config.');
-$assertSame('beian', $beian['brand']['moduleName'] ?? null, 'Beian brand moduleName fallback mismatch.');
-$assertSame('module-admin-beian', $beian['bodyClass'] ?? null, 'Beian bodyClass fallback mismatch.');
-$assertTrue(!empty($beian['menu']) && is_array($beian['menu']), 'Beian menu should be available.');
+$assertSame('isp', $isp['moduleName'] ?? null, 'ISP moduleName mismatch.');
+$assertSame('ISP', $isp['label'] ?? null, 'ISP label should come from module menu config.');
+$assertSame(['/isp/default/index'], $isp['defaultRoute'] ?? null, 'ISP defaultRoute should come from module menu config.');
+$assertSame('ISP 管理后台', $isp['brand']['label'] ?? null, 'ISP brand label should come from module menu config.');
+$assertSame('isp', $isp['brand']['moduleName'] ?? null, 'ISP brand moduleName fallback mismatch.');
+$assertSame('module-admin-isp', $isp['bodyClass'] ?? null, 'ISP bodyClass fallback mismatch.');
+$assertTrue(!empty($isp['menu']) && is_array($isp['menu']), 'ISP menu should be available.');
 
 Yii::$app->setModule('nomenu', ['class' => yii\base\Module::class]);
 $assertSame(null, ModuleAdminContextResolver::resolve('nomenu'), 'Registered modules without menu config must be rejected.');
 $assertSame(false, ModuleAdminContextResolver::canResolve('nomenu'), 'canResolve must reject modules without menu config.');
 
-Yii::$app->request->setPathInfo('home/beian/rbac/staff/index');
+Yii::$app->request->setPathInfo('home/isp/rbac/staff/index');
 $controller = new class('rbac/staff', Yii::$app->getModule('home')) extends BaseController {
 };
 $controller->view->params['moduleAdmin'] = [
@@ -79,7 +79,7 @@ $controller->action = $action;
 $controller->beforeAction($action);
 
 $merged = $controller->view->params['moduleAdmin'] ?? [];
-$assertSame('beian', $merged['moduleName'] ?? null, 'Page-level merge lost resolved moduleName.');
+$assertSame('isp', $merged['moduleName'] ?? null, 'Page-level merge lost resolved moduleName.');
 $assertSame('Page Override', $merged['label'] ?? null, 'Page-level label override did not win.');
 $assertSame('Page Navbar', $merged['navbarLabel'] ?? null, 'Page-level navbarLabel override did not win.');
 $assertSame('Page Brand', $merged['brand']['label'] ?? null, 'Page-level brand override did not win.');
