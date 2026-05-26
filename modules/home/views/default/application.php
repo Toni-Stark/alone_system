@@ -1,22 +1,12 @@
 <?php
 
 use yii\helpers\Html;
-use yii\helpers\Json;
-use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var array $available_apps */
 
 $this->title = '选择应用';
-$switchUrl = Url::to(['/home/default/switch-application']);
-$csrfParam = Yii::$app->request->csrfParam;
-$csrfToken = Yii::$app->request->csrfToken;
 $apps = is_array($available_apps ?? null) ? $available_apps : [];
-$jsConfig = Json::htmlEncode([
-    'switchUrl' => $switchUrl,
-    'csrfParam' => $csrfParam,
-    'csrfToken' => $csrfToken,
-]);
 ?>
 <?php $this->beginPage(); ?>
 <!DOCTYPE html>
@@ -24,7 +14,6 @@ $jsConfig = Json::htmlEncode([
 <head>
     <meta charset="<?= Html::encode(Yii::$app->charset) ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <?= Html::csrfMetaTags() ?>
     <title><?= Html::encode($this->title) ?></title>
     <?php $this->head(); ?>
     <style>
@@ -38,7 +27,6 @@ $jsConfig = Json::htmlEncode([
             --accent: #0f6f8f;
             --accent-strong: #0a536d;
             --accent-soft: #e8f5f8;
-            --danger: #b42318;
             --shadow: 0 20px 50px rgba(22, 34, 51, .12);
         }
 
@@ -117,8 +105,8 @@ $jsConfig = Json::htmlEncode([
             border-radius: 8px;
             background: var(--panel);
             color: inherit;
-            cursor: pointer;
             font: inherit;
+            text-decoration: none;
             text-align: left;
             transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
         }
@@ -129,12 +117,6 @@ $jsConfig = Json::htmlEncode([
             box-shadow: 0 12px 26px rgba(15, 111, 143, .14);
             outline: none;
             transform: translateY(-1px);
-        }
-
-        .application-button:disabled {
-            cursor: wait;
-            opacity: .66;
-            transform: none;
         }
 
         .application-button__name {
@@ -163,21 +145,6 @@ $jsConfig = Json::htmlEncode([
             color: var(--muted);
             font-size: 14px;
             overflow-wrap: anywhere;
-        }
-
-        .application-message {
-            display: none;
-            margin-top: 18px;
-            padding: 11px 13px;
-            border: 1px solid rgba(180, 35, 24, .24);
-            border-radius: 8px;
-            background: #fff3f1;
-            color: var(--danger);
-            font-size: 14px;
-        }
-
-        .application-message.is-visible {
-            display: block;
         }
 
         .application-empty {
@@ -214,7 +181,7 @@ $jsConfig = Json::htmlEncode([
         }
     </style>
 </head>
-<body data-csrf-param="<?= Html::encode($csrfParam) ?>" data-csrf-token="<?= Html::encode($csrfToken) ?>">
+<body>
 <?php $this->beginBody(); ?>
 <main class="application-shell">
     <section class="application-panel" aria-labelledby="application-title">
@@ -234,103 +201,32 @@ $jsConfig = Json::htmlEncode([
                     $module = trim((string)($app['module'] ?? ''));
                     $name = trim((string)($app['label'] ?? ''));
                     $summary = trim((string)($app['brand'] ?? ''));
+                    $homeUrl = trim((string)($app['homeUrl'] ?? ''));
                     if ($name === '') {
                         $name = $module !== '' ? $module : '应用 ' . $appId;
                     }
                     if ($summary === '') {
                         $summary = '点击进入该应用。';
                     }
+                    if ($homeUrl === '') {
+                        continue;
+                    }
                     ?>
-                    <button
+                    <a
                         class="application-button"
-                        type="button"
-                        data-app-switch
-                        data-app-id="<?= Html::encode($appId) ?>"
+                        href="<?= Html::encode($homeUrl) ?>"
                     >
                         <span class="application-button__name"><?= Html::encode($name) ?></span>
                         <?php if ($module !== ''): ?>
                             <span class="application-button__module"><?= Html::encode($module) ?></span>
                         <?php endif; ?>
                         <span class="application-button__summary"><?= Html::encode($summary) ?></span>
-                    </button>
+                    </a>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
-
-        <div class="application-message" role="alert" data-app-message></div>
     </section>
 </main>
-
-<script>
-    (function () {
-        var config = <?= $jsConfig ?>;
-        var message = document.querySelector('[data-app-message]');
-        var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-app-switch]'));
-
-        function setBusy(active) {
-            buttons.forEach(function (button) {
-                button.disabled = active;
-            });
-        }
-
-        function showMessage(text) {
-            if (!message) {
-                return;
-            }
-            message.textContent = text || '应用切换失败，请稍后重试。';
-            message.classList.add('is-visible');
-        }
-
-        function clearMessage() {
-            if (!message) {
-                return;
-            }
-            message.textContent = '';
-            message.classList.remove('is-visible');
-        }
-
-        function parseJson(response) {
-            return response.json().catch(function () {
-                return {};
-            });
-        }
-
-        buttons.forEach(function (button) {
-            button.addEventListener('click', function () {
-                var appId = button.getAttribute('data-app-id');
-                var payload = new URLSearchParams();
-                payload.append('app_id', appId);
-                if (config.csrfParam && config.csrfToken) {
-                    payload.append(config.csrfParam, config.csrfToken);
-                }
-
-                clearMessage();
-                setBusy(true);
-                fetch(config.switchUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: payload.toString(),
-                    credentials: 'same-origin'
-                }).then(parseJson).then(function (result) {
-                    if (result && result.success && result.data && result.data.redirect_url) {
-                        window.location.assign(result.data.redirect_url);
-                        return;
-                    }
-
-                    showMessage(result && result.message ? result.message : '');
-                    setBusy(false);
-                }).catch(function () {
-                    showMessage('');
-                    setBusy(false);
-                });
-            });
-        });
-    })();
-</script>
 <?php $this->endBody(); ?>
 </body>
 </html>

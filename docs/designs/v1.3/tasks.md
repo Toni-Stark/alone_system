@@ -70,7 +70,7 @@
   3. `php -l common/models/rbac/StaffRole.php && php -l common/services/rbac/RbacService.php && php -l common/components/StaffBaseController.php` → 均输出 `No syntax errors detected`。
 
 ## task-04 · 应用选择页改为服务端过滤直链
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - modules/home/controllers/DefaultController.php

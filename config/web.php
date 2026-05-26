@@ -70,7 +70,6 @@ $config = [
                 'home/user/captcha' => 'home/user/captcha',
                 'home/user/logout' => 'home/user/logout',
                 'home/default/application' => 'home/default/application',
-                'home/default/switch-application' => 'home/default/switch-application',
                 'home/default/forbidden' => 'home/default/forbidden',
                 'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
                 'icp' => 'icp/default/index',
