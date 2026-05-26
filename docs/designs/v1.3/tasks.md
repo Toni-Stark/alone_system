@@ -166,7 +166,7 @@
   3. `grep -RIn "moduleAdmin\\|assetClass\\|bodyClass\\|moduleAdminMenu" views/layouts/module-admin.php views/layouts/module-admin` → 能命中上下文读取。
 
 ## task-08 · 移除 ICP 私有后台 layout wrapper 并配置化模块上下文
-- 状态: pending
+- 状态: failed
 - 依赖: task-07
 - 文件范围:
   - common/services/rbac/ModuleAdminContextResolver.php
