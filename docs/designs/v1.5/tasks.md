@@ -66,7 +66,7 @@
   3. `grep -n "切换应用" tests/auth/ApplicationAccessSmoke.php` → 至少命中 1 行
 
 ## task-04 · 更新 auth 检查脚本纳入 navbar 防回归规则
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - scripts/check-auth.sh
