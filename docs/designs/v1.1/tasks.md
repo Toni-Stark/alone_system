@@ -94,7 +94,7 @@
   3. `php tests/auth/SuperAdminPermissionSmoke.php` → 输出 `SuperAdminPermission smoke passed.`
 
 ## task-05 · 让当前模块菜单支持超级管理员应用内可见
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-04
 - 文件范围:
   - common/services/rbac/ModuleMenuResolver.php

@@ -1,5 +1,7 @@
 <?php
 
+use app\common\models\rbac\Staff;
+use app\common\services\auth\StaffIdentity;
 use app\common\services\rbac\ModuleMenuResolver;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
@@ -28,6 +30,12 @@ $assertSame = static function ($expected, $actual, string $message) use ($fail):
 $assertTrue = static function ($actual, string $message) use ($fail): void {
     if ($actual !== true) {
         $fail($message . ' Expected true, got ' . var_export($actual, true));
+    }
+};
+
+$assertNull = static function ($actual, string $message) use ($fail): void {
+    if ($actual !== null) {
+        $fail($message . ' Expected null, got ' . var_export($actual, true));
     }
 };
 
@@ -95,6 +103,66 @@ $icpState = ModuleMenuResolver::resolveState(
 $operationLog = $findByLabel($icpState['items'] ?? [], '操作日志');
 if ($operationLog === null || empty($operationLog['placeholder'])) {
     $fail('ICP private placeholder menu items were not preserved.');
+}
+
+$filterMenu = [
+    [
+        'label' => '系统管理',
+        'items' => [
+            [
+                'label' => '员工管理',
+                'route' => ['home/rbac/staff/index', 'module_name' => 'icp'],
+            ],
+            [
+                'label' => '角色管理',
+                'route' => ['home/rbac/role/index', 'module_name' => 'icp'],
+            ],
+        ],
+    ],
+    [
+        'label' => '业务报表',
+        'route' => 'home/icp/report/index',
+    ],
+    [
+        'label' => '操作日志',
+        'placeholder' => true,
+    ],
+];
+
+$normalFiltered = ModuleMenuResolver::filter($filterMenu, [
+    'permissions' => ['home/icp/report/index'],
+    'staff_type' => Staff::TYPE_NORMAL,
+]);
+$assertNull($findByLabel($normalFiltered, '员工管理'), 'Normal staff without permission should not see staff menu.');
+$assertNull($findByLabel($normalFiltered, '角色管理'), 'Normal staff without permission should not see role menu.');
+if ($findByLabel($normalFiltered, '业务报表') === null) {
+    $fail('Normal staff with permission should see report menu.');
+}
+if ($findByLabel($normalFiltered, '操作日志') === null) {
+    $fail('Placeholder menu item should remain visible after filtering.');
+}
+
+$superIdentity = new StaffIdentity([
+    'uid' => 5001,
+    'merchant_id' => 0,
+    'current_app_id' => 1,
+    'staff_type' => Staff::TYPE_ADMIN,
+]);
+$superObjectFiltered = ModuleMenuResolver::filter($filterMenu, $superIdentity);
+foreach (['系统管理', '员工管理', '角色管理', '业务报表', '操作日志'] as $label) {
+    if ($findByLabel($superObjectFiltered, $label) === null) {
+        $fail('Super admin object identity should see current module menu item: ' . $label);
+    }
+}
+
+$superArrayFiltered = ModuleMenuResolver::filter($filterMenu, [
+    'permissions' => [],
+    'staff_type' => Staff::TYPE_ADMIN,
+]);
+foreach (['系统管理', '员工管理', '角色管理', '业务报表', '操作日志'] as $label) {
+    if ($findByLabel($superArrayFiltered, $label) === null) {
+        $fail('Super admin array identity should see current module menu item: ' . $label);
+    }
 }
 
 echo "ModuleMenuResolver smoke passed.\n";

@@ -2,6 +2,7 @@
 
 namespace app\common\services\rbac;
 
+use app\common\models\rbac\Staff;
 use Yii;
 use yii\helpers\Url;
 
@@ -41,8 +42,9 @@ class ModuleMenuResolver
     public static function filter(array $items, $identity): array
     {
         $permissions = self::identityPermissions($identity);
+        $isSuperAdmin = self::identityIsSuperAdmin($identity);
 
-        return self::filterItems($items, $permissions);
+        return self::filterItems($items, $permissions, $isSuperAdmin);
     }
 
     public static function config(string $moduleName): array
@@ -264,7 +266,7 @@ class ModuleMenuResolver
         return $resolved;
     }
 
-    private static function filterItems(array $items, array $permissions): array
+    private static function filterItems(array $items, array $permissions, bool $isSuperAdmin): array
     {
         $filtered = [];
 
@@ -274,7 +276,7 @@ class ModuleMenuResolver
             }
 
             $children = !empty($item['items']) && is_array($item['items'])
-                ? self::filterItems($item['items'], $permissions)
+                ? self::filterItems($item['items'], $permissions, $isSuperAdmin)
                 : [];
             $item['items'] = $children;
 
@@ -287,7 +289,8 @@ class ModuleMenuResolver
 
             $hasChildren = $children !== [];
             $permissionRoute = self::permissionRoute($item);
-            $canAccess = $permissionRoute !== null && self::canAccess($permissions, $permissionRoute);
+            $canAccess = $permissionRoute !== null
+                && ($isSuperAdmin || self::canAccess($permissions, $permissionRoute));
 
             if (!$canAccess && !$hasChildren) {
                 continue;
@@ -301,6 +304,32 @@ class ModuleMenuResolver
         }
 
         return $filtered;
+    }
+
+    private static function identityIsSuperAdmin($identity): bool
+    {
+        if (is_object($identity)) {
+            if (method_exists($identity, 'isSuperAdmin')) {
+                return (bool)$identity->isSuperAdmin();
+            }
+            if (method_exists($identity, 'getStaffType')) {
+                return (int)$identity->getStaffType() === Staff::TYPE_ADMIN;
+            }
+            if (isset($identity->staff_type)) {
+                return (int)$identity->staff_type === Staff::TYPE_ADMIN;
+            }
+        }
+
+        if (is_array($identity)) {
+            if (array_key_exists('isSuperAdmin', $identity)) {
+                return (bool)$identity['isSuperAdmin'];
+            }
+            if (array_key_exists('staff_type', $identity)) {
+                return (int)$identity['staff_type'] === Staff::TYPE_ADMIN;
+            }
+        }
+
+        return false;
     }
 
     private static function canAccess(array $permissions, string $route): bool
