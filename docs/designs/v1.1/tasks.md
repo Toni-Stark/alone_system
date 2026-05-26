@@ -1,7 +1,7 @@
 # Tasks - v1.1
 
 ## task-01 · 贯通 staff_type 身份字段与超级管理员判断
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - common/services/auth/StaffIdentity.php

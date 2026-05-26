@@ -70,6 +70,7 @@ class ApplicationAccessService
             'uid' => (int)$staff->uid,
             'merchant_id' => (int)$staff->merchant_id,
             'current_app_id' => $currentAppId,
+            'staff_type' => (int)$staff->type,
             'login_name' => (string)$staff->login_name,
             'nickname' => (string)$staff->nickname,
             'mobile' => (string)$staff->mobile,
