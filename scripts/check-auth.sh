@@ -51,6 +51,7 @@ application_view="modules/home/views/default/application.php"
 default_controller="modules/home/controllers/DefaultController.php"
 web_config="config/web.php"
 application_access_service="common/services/auth/ApplicationAccessService.php"
+admin_layout_file="admin[.]php"
 
 fail_if_grep() {
   local message="$1"
@@ -68,7 +69,7 @@ fail_if_grep() {
 
 fail_if_grep \
   "Application selection page must not use the removed switch interface, POST/fetch flow, old card partial, or old layouts." \
-  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|_app-card\\.php|views/layouts/main\\.php|modules/icp/views/layouts/admin\\.php" \
+  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|_app-card\\.php|views/layouts/main\\.php|modules/icp/views/layouts/${admin_layout_file}" \
   "$application_view"
 
 fail_if_grep \
@@ -83,7 +84,7 @@ fail_if_grep \
 
 fail_if_grep \
   "Old admin layout references must not remain." \
-  "views/layouts/main\\.php|modules/icp/views/layouts/admin\\.php" \
+  "views/layouts/main\\.php|modules/icp/views/layouts/${admin_layout_file}" \
   common modules controllers views config
 
 if ! grep -Eq 'homeUrl' "$application_view"; then
