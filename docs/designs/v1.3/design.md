@@ -2,7 +2,7 @@
 
 ## 1. 整体方案概述
 
-本版本采用“后端一次计算可访问应用、前端只做链接直跳、角色绑定只服务当前应用权限”的方案：员工可访问应用由 `staff` 表新增的授权应用列表字段统一表达，`ApplicationAccessService` 只读取该字段并与 `params['applications']`、模块上下文解析结果取交集；应用选择页渲染服务端过滤后的 `homeUrl` 链接，不再调用应用切换接口；后台入口和布局统一收敛到模块 AdminLTE 布局，删除旧 `site/index` 页面和旧全局后台模板，避免旧入口、旧样式和旧授权语义继续被新流程复用。
+本版本采用“后端一次计算可访问应用、前端只做链接直跳、角色绑定只服务当前应用权限、后台布局全局化”的方案：员工可访问应用由 `staff` 表新增的授权应用列表字段统一表达，`ApplicationAccessService` 只读取该字段并与 `params['applications']`、模块上下文解析结果取交集；应用选择页渲染服务端过滤后的 `homeUrl` 链接，不再调用应用切换接口；后台入口和布局统一收敛到全局 AdminLTE 后台布局，删除旧 `site/index` 页面、旧全局后台模板和 ICP 私有布局 wrapper，避免旧入口、旧样式和旧授权语义继续被新流程复用。
 
 ## 2. 涉及模块与改动范围
 
@@ -92,6 +92,33 @@
 - 删除 `views/site/_app-card.php`
   - 移除旧入口卡片 partial，防止后续应用选择页或后台入口继续复用旧样式与旧切换语义。
 
+- 修改 `views/layouts/module-admin.php` 与 `views/layouts/module-admin/*`
+  - 作为全局唯一后台 AdminLTE 布局体系保留并强化。
+  - 原 ICP 后台样式、左侧菜单、顶部菜单、面包屑、footer 的通用结构上移到该全局布局体系。
+  - 布局本身不写死 ICP；模块差异通过 `ModuleAdminContextResolver`、`config/admin-menu.php`、`assetClass`、`bodyClass`、brand、menu 和 breadcrumbs 注入。
+  - Home RBAC、ICP、Beian 等后台页面都通过该布局体系渲染。
+
+- 修改 `common/services/rbac/ModuleAdminContextResolver.php`
+  - 继续作为模块上下文解析入口。
+  - 确保不同模块都解析到全局后台布局 `@app/views/layouts/module-admin`。
+  - ICP 专属资源类、brand、bodyClass、默认入口等从模块上下文配置注入，而不是依赖 ICP 私有 layout wrapper。
+
+- 修改 `config/admin-menu.php`
+  - 确保 ICP、Beian 等模块的布局上下文信息集中维护。
+  - 如果当前 ICP 私有 layout 中存在独有 brand、footer、assetClass、bodyClass 等配置，迁移到这里或 `ModuleAdminContextResolver` 可读取的模块 context 中。
+
+- 修改 `modules/icp/Module.php`
+  - 不再使用模块私有 `public $layout = 'admin'` 指向 `modules/icp/views/layouts/admin.php`。
+  - 改为通过控制器基类或模块上下文统一使用全局 `@app/views/layouts/module-admin`。
+
+- 删除 `modules/icp/views/layouts/admin.php`
+  - 该文件目前只是 ICP wrapper，内部再 render 全局 `views/layouts/module-admin.php`。
+  - 删除后避免出现“全局后台布局”和“ICP 私有后台布局”两套入口。
+
+- 删除或迁移 `modules/icp/views/layouts/_navbar.php`、`_sidebar.php`、`_breadcrumbs.php`、`_footer.php`
+  - 若仍有未迁移的 ICP 私有局部视图，统一迁移到 `views/layouts/module-admin/*` 或配置化上下文。
+  - 迁移后删除私有局部视图，防止后续继续引用旧布局体系。
+
 - 删除 `views/layouts/main.php`
   - 移除旧全局后台壳模板。
 
@@ -105,13 +132,9 @@
   - 清理仅服务旧 `views/layouts/main.php`、旧 sidebar/footer 或旧 `site/index` 的样式和脚本依赖。
   - 保留仍被登录页、RBAC 表单或模块 AdminLTE 布局使用的资源依赖，避免误删共享资源。
 
-- 保持 `views/layouts/module-admin.php` 与 `views/layouts/module-admin/*`
-  - 作为 Home RBAC 模块后台统一布局继续使用。
-  - 若存在对旧 `views/layouts/main.php` 的引用，迁移到 `@app/views/layouts/module-admin` 或模块自身 AdminLTE 布局后再删除旧引用。
-
-- 保持 `modules/icp/views/layouts/admin.php` 与 `modules/icp/views/layouts/*`
-  - ICP 模块继续通过模块上下文使用 AdminLTE 布局。
-  - 不把应用选择页纳入 ICP 后台布局。
+- 保持应用选择页独立
+  - 应用选择页不纳入全局后台布局，也不纳入 ICP 后台布局。
+  - 它仍然是独立干净流程页，只展示可访问应用直链。
 
 - 修改 `tests/auth/ApplicationAccessSmoke.php`
   - 覆盖 `staff.app_ids` 多应用授权来源。
@@ -125,7 +148,7 @@
 - 修改 `tests/auth/LoginStaticCheck.php`、`tests/auth/GlobalLoginGuardStaticCheck.php` 或新增静态检查
   - 检查代码中不再出现 `/home/default/switch-application` 路由规则和前端 fetch 提交。
   - 检查 `ApplicationAccessService` 不再引用 `StaffRole`。
-  - 检查旧 `views/layouts/main.php`、`views/site/index.php` 不再被控制器或视图渲染。
+  - 检查旧 `views/layouts/main.php`、`views/site/index.php`、`modules/icp/views/layouts/admin.php` 不再被控制器或视图渲染。
 
 - 修改 `scripts/check-auth.sh`
   - 纳入新增/调整后的应用授权、登录、应用选择和静态检查脚本。
@@ -223,6 +246,7 @@ WHERE `app_ids` = '' AND `app_id` > 0;
 - 后台目标应用访问
   - 路径示例：`/icp`、`/beian`、`/home/{module}/rbac/{controller}/{action}`
   - 方法：沿用现有后台页面或动作定义。
+  - 布局要求：后台页面统一使用全局 `@app/views/layouts/module-admin` AdminLTE 布局，模块差异由上下文配置注入。
   - 鉴权要求：必须登录，且目标模块解析出的 `app_id` 必须包含在员工 `staff.app_ids` 授权范围内。
   - 错误码：
     - HTML 请求：无登录跳转登录页；无应用或动作权限跳转 `/home/default/forbidden`。
@@ -248,6 +272,11 @@ WHERE `app_ids` = '' AND `app_id` > 0;
   - 直接进入目标 `homeUrl` 后，目标模块仍会通过 `StaffBaseController` 和 `staffAuth->canAccessApp()` 做服务端校验。
   - 前端修改链接或手工访问未授权应用不会绕过服务端边界。
 
+- 将后台布局上移为全局布局，而不是保留 ICP 私有 wrapper
+  - 现有 `modules/icp/views/layouts/admin.php` 已经只是包装全局 `views/layouts/module-admin.php`，继续保留会制造两套布局入口。
+  - 全局 `module-admin` 应承载 AdminLTE 后台骨架，ICP 只通过模块上下文提供 brand、menu、asset、bodyClass 等差异。
+  - 这样 Beian、Home RBAC 和后续模块都能走同一个后台布局体系。
+
 - 删除旧模板而不是继续绕开
   - v1.2 通过 `layout=false` 绕开旧 `views/layouts/main.php`，但旧模板、旧 sidebar/footer 和旧 `site/index` 仍可能被后续误引用。
   - 本版本目标是入口和布局职责收敛，因此应在完成引用迁移后删除旧实现。
@@ -268,7 +297,9 @@ WHERE `app_ids` = '' AND `app_id` > 0;
 
 - 删除 `/home/default/switch-application` 可能影响历史浏览器页面、自动化脚本或旧前端缓存；如需要兼容，应只返回 410/明确错误，不保留真实切换逻辑。
 
-- 删除 `views/layouts/main.php` 前必须先 grep 全项目引用，包括控制器 `$this->layout = 'main'`、视图 `renderFile()` 和测试脚本；否则升级后会出现模板缺失异常。
+- 删除 `views/layouts/main.php` 和 `modules/icp/views/layouts/admin.php` 前必须先 grep 全项目引用，包括控制器 `$this->layout = 'main'`、模块 `$layout = 'admin'`、视图 `renderFile()` 和测试脚本；否则升级后会出现模板缺失异常。
+
+- 全局 `module-admin` 布局不能写死 ICP 文案、ICP 路由或 ICP 资源；这些必须通过模块上下文注入，否则 Beian 和 Home RBAC 会被 ICP 品牌污染。
 
 - `views/site/_app-card.php` 既被旧首页使用，也具备应用切换 button 分支；删除时要确认没有其他视图复用，否则会出现渲染错误。
 

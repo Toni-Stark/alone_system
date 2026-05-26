@@ -130,6 +130,7 @@ class m260522_000300_create_rbac_tables extends Migration
             'uid' => $this->primaryKey()->unsigned()->comment('员工ID'),
             'merchant_id' => $this->bigInteger()->unsigned()->notNull()->defaultValue(self::DEFAULT_MERCHANT_ID)->comment('当前版本固定0'),
             'app_id' => $this->integer()->unsigned()->notNull()->defaultValue(self::DEFAULT_APP_ID)->comment('当前版本固定1'),
+            'app_ids' => $this->string(500)->notNull()->defaultValue('')->comment('授权应用ID列表，英文逗号分隔'),
             'type' => $this->tinyInteger()->notNull()->defaultValue(1)->comment('99管理员 1普通员工'),
             'nickname' => $this->string(100)->notNull()->defaultValue('')->comment('昵称'),
             'mobile' => $this->string(20)->notNull()->defaultValue('')->comment('手机号'),
@@ -206,6 +207,7 @@ class m260522_000300_create_rbac_tables extends Migration
             'uid',
             'merchant_id',
             'app_id',
+            'app_ids',
             'type',
             'nickname',
             'mobile',
@@ -222,7 +224,7 @@ class m260522_000300_create_rbac_tables extends Migration
             'created_time',
             'updated_time',
         ], [
-            [self::STAFF_ADMIN, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, 99, 'admin', '13800000000', 'admin@example.com', 0, '', 'admin', $adminPasswordHash, '', self::DEPARTMENT_DEFAULT, self::STATUS_ACTIVE, 0, '', $now, $now],
+            [self::STAFF_ADMIN, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, (string)self::DEFAULT_APP_ID, 99, 'admin', '13800000000', 'admin@example.com', 0, '', 'admin', $adminPasswordHash, '', self::DEPARTMENT_DEFAULT, self::STATUS_ACTIVE, 0, '', $now, $now],
         ]);
 
         $this->batchInsert('{{%action}}', [

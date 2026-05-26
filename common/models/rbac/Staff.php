@@ -14,6 +14,7 @@ use yii\db\ActiveRecord;
  * @property int $uid
  * @property int $merchant_id
  * @property int $app_id
+ * @property string $app_ids
  * @property int $type
  * @property string $nickname
  * @property string $mobile
@@ -54,7 +55,7 @@ class Staff extends ActiveRecord
     public function rules()
     {
         return [
-            [['nickname', 'mobile', 'login_name'], 'trim'],
+            [['nickname', 'mobile', 'login_name', 'app_ids'], 'trim'],
             [['email', 'avatar', 'password'], 'trim'],
             [['nickname', 'mobile', 'login_name'], 'required'],
             [['password'], 'required', 'when' => function (self $model) {
@@ -62,6 +63,7 @@ class Staff extends ActiveRecord
             }],
             [['merchant_id'], 'default', 'value' => RbacDefaults::DEFAULT_MERCHANT_ID],
             [['app_id'], 'default', 'value' => RbacDefaults::DEFAULT_APP_ID],
+            [['app_ids'], 'default', 'value' => ''],
             [['type'], 'default', 'value' => static::TYPE_NORMAL],
             [['sex'], 'default', 'value' => static::SEX_UNKNOWN],
             [['dept_id', 'superior_id'], 'default', 'value' => 0],
@@ -76,9 +78,10 @@ class Staff extends ActiveRecord
             [['login_name'], 'string', 'max' => 50],
             [['login_pwd', 'avatar'], 'string', 'max' => 255],
             [['login_salt'], 'string', 'max' => 64],
-            [['superior_id_str'], 'string', 'max' => 500],
+            [['superior_id_str', 'app_ids'], 'string', 'max' => 500],
             [['password'], 'string', 'min' => 6, 'max' => 72],
             [['email'], 'email'],
+            [['app_ids'], 'validateAuthorizedAppIds'],
             [['dept_id'], 'validateDepartment'],
             [['superior_id'], 'validateSuperior'],
             [['login_name'], 'unique'],
@@ -93,6 +96,7 @@ class Staff extends ActiveRecord
             'uid' => '员工ID',
             'merchant_id' => '商户ID',
             'app_id' => '应用ID',
+            'app_ids' => '授权应用',
             'type' => '员工类型',
             'nickname' => '昵称',
             'mobile' => '手机号',
@@ -118,6 +122,8 @@ class Staff extends ActiveRecord
             return false;
         }
 
+        $this->app_ids = static::normalizeAuthorizedAppIds($this->app_ids, (int)$this->app_id);
+
         if (trim((string)$this->password) !== '') {
             $this->setPassword((string)$this->password);
         }
@@ -136,6 +142,33 @@ class Staff extends ActiveRecord
     public function validatePassword(string $password): bool
     {
         return StaffPasswordService::validateStaffPassword($this, $password);
+    }
+
+    public function validateAuthorizedAppIds($attribute, $params): void
+    {
+        $appIds = (string)$this->$attribute;
+        if ($appIds !== '' && !preg_match('/^[1-9]\d*(,[1-9]\d*)*$/', $appIds)) {
+            $this->addError($attribute, '授权应用必须是英文逗号分隔的正整数。');
+        }
+    }
+
+    public function getAuthorizedAppIds(): array
+    {
+        return static::parseAuthorizedAppIds($this->app_ids, (int)$this->app_id);
+    }
+
+    public function setAuthorizedAppIds($appIds): void
+    {
+        $this->app_ids = static::normalizeAuthorizedAppIds($appIds);
+    }
+
+    public function hasAuthorizedApp(int $appId): bool
+    {
+        if ($appId <= 0) {
+            return false;
+        }
+
+        return in_array($appId, $this->getAuthorizedAppIds(), true);
     }
 
     public function validateDepartment($attribute, $params): void
@@ -234,6 +267,40 @@ class Staff extends ActiveRecord
             ->all();
 
         return static::containsDescendant((int)$this->uid, $candidateId, $rows);
+    }
+
+    private static function parseAuthorizedAppIds($value, int $fallbackAppId = 0): array
+    {
+        $ids = [];
+        $items = is_array($value) ? $value : explode(',', (string)$value);
+        foreach ($items as $item) {
+            if (is_int($item)) {
+                $id = $item;
+            } else {
+                $item = trim((string)$item);
+                if ($item === '' || !ctype_digit($item)) {
+                    continue;
+                }
+                $id = (int)$item;
+            }
+
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        if ($ids === [] && $fallbackAppId > 0) {
+            $ids[$fallbackAppId] = $fallbackAppId;
+        }
+
+        ksort($ids);
+
+        return array_values($ids);
+    }
+
+    private static function normalizeAuthorizedAppIds($value, int $fallbackAppId = 0): string
+    {
+        return implode(',', static::parseAuthorizedAppIds($value, $fallbackAppId));
     }
 
     private function buildSuperiorPath(int $superiorId): string
