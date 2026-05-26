@@ -137,7 +137,7 @@
   3. `! grep -R -n -E "home/beian/rbac|module-admin-beian|\\bbeian\\b|Beian" tests/rbac common/helpers/rbac/RouteContextHelper.php` → 无旧模块测试命中
 
 ## task-07 · 更新应用访问与权限 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-04, task-06
 - 文件范围:
   - tests/auth/ApplicationAccessSmoke.php

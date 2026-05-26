@@ -66,9 +66,9 @@ new yii\web\Application([
                 'homeUrl' => '/smoke',
             ],
             2 => [
-                'module' => 'other',
-                'label' => 'Other',
-                'homeUrl' => '/other',
+                'module' => 'isp',
+                'label' => 'ISP',
+                'homeUrl' => '/isp',
             ],
         ],
     ],
@@ -114,13 +114,14 @@ $identity = static function (int $staffType, array $permissions = [], array $app
     $availableApps = [];
     foreach ($appIds as $appId) {
         $appId = (int)$appId;
-        $module = $appId === 2 ? 'other' : 'smoke';
+        $module = $appId === 2 ? 'isp' : 'smoke';
+        $label = $appId === 2 ? 'ISP' : ucfirst($module);
         $availableApps[] = [
             'app_id' => $appId,
             'module' => $module,
-            'label' => ucfirst($module),
+            'label' => $label,
             'homeUrl' => '/' . $module,
-            'brand' => ucfirst($module),
+            'brand' => $label,
         ];
     }
 
@@ -186,12 +187,12 @@ $assertFalse($runBeforeAction($controller()), 'Super admin without app access mu
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1, 2]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('other')), 'Super admin with Staff::TYPE_ADMIN must be denied when staff.app_ids does not authorize the current app.');
+$assertFalse($runBeforeAction($controller('isp')), 'Super admin with Staff::TYPE_ADMIN must be denied when staff.app_ids does not authorize the current app.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1,2');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('other')), 'Super admin must be denied when identity hasApp does not include the current app.');
+$assertFalse($runBeforeAction($controller('isp')), 'Super admin must be denied when identity hasApp does not include the current app.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
@@ -206,6 +207,6 @@ $assertTrue($runBeforeAction($controller('smoke', false)), 'Normal staff should 
 $staffAuth->identity = $identity(Staff::TYPE_NORMAL, [], [1, 2]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_NORMAL, '1');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('other', false)), 'Normal staff must be denied when staff.app_ids does not authorize the current app.');
+$assertFalse($runBeforeAction($controller('isp', false)), 'Normal staff must be denied when staff.app_ids does not authorize the current app.');
 
 echo "SuperAdminPermission smoke passed.\n";
