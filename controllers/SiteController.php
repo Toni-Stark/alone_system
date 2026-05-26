@@ -11,11 +11,9 @@ class SiteController extends Controller
 {
     public $layout = false;
 
-    public function actionIndex(): string
+    public function actionIndex(): Response
     {
-        $this->layout = 'main';
-
-        return $this->render('index');
+        return $this->redirect(['/home/default/application']);
     }
 
     public function actionError(): string

@@ -33,8 +33,12 @@ $bodyClasses = [
 if ($moduleSlug !== '') {
     $bodyClasses[] = 'module-admin-' . $moduleSlug;
 }
-if (!empty($moduleAdmin['bodyClass']) && is_string($moduleAdmin['bodyClass'])) {
-    $bodyClasses = array_merge($bodyClasses, preg_split('/\s+/', trim($moduleAdmin['bodyClass'])) ?: []);
+$configuredBodyClass = $moduleAdmin['bodyClass'] ?? [];
+if (is_string($configuredBodyClass)) {
+    $configuredBodyClass = preg_split('/\s+/', trim($configuredBodyClass)) ?: [];
+}
+if (is_array($configuredBodyClass)) {
+    $bodyClasses = array_merge($bodyClasses, $configuredBodyClass);
 }
 $bodyClasses = array_values(array_unique(array_filter($bodyClasses)));
 ?>
@@ -51,13 +55,13 @@ $bodyClasses = array_values(array_unique(array_filter($bodyClasses)));
 <body class="<?= Html::encode(implode(' ', $bodyClasses)) ?>">
 <?php $this->beginBody() ?>
 <div class="wrapper">
-    <?= $this->render('module-admin/_navbar') ?>
-    <?= $this->render('module-admin/_sidebar') ?>
+    <?= $this->render('module-admin/_navbar', ['moduleAdmin' => $moduleAdmin]) ?>
+    <?= $this->render('module-admin/_sidebar', ['moduleAdmin' => $moduleAdmin]) ?>
 
     <main class="content-wrapper">
         <section class="content-header">
             <div class="container-fluid">
-                <?= $this->render('module-admin/_breadcrumbs') ?>
+                <?= $this->render('module-admin/_breadcrumbs', ['moduleAdmin' => $moduleAdmin]) ?>
             </div>
         </section>
 
@@ -68,7 +72,7 @@ $bodyClasses = array_values(array_unique(array_filter($bodyClasses)));
         </section>
     </main>
 
-    <?= $this->render('module-admin/_footer') ?>
+    <?= $this->render('module-admin/_footer', ['moduleAdmin' => $moduleAdmin]) ?>
 </div>
 <?php $this->endBody() ?>
 </body>

@@ -207,6 +207,9 @@ class RbacService
         if ($staffId <= 0 || $appId <= 0 || $merchantId < 0) {
             return [];
         }
+        if (!$this->staffExists($staffId, $appId, $merchantId)) {
+            return [];
+        }
 
         $roleIds = StaffRole::find()
             ->alias('sr')
@@ -242,7 +245,7 @@ class RbacService
         $merchantId = (int)$merchantId;
 
         if (!$this->staffExists($staffId, $appId, $merchantId)) {
-            return $this->failure('员工不存在或已禁用。');
+            return $this->failure('员工不存在、已禁用或未授权当前应用。');
         }
 
         $missingRoleIds = $this->diffMissingIds($roleIds, $this->activeRoleIds($roleIds, $appId, $merchantId));
@@ -345,11 +348,19 @@ class RbacService
             return [];
         }
 
-        return Staff::findActive($merchantId, $appId)
+        $staffList = Staff::findActive($merchantId)
             ->andWhere(['dept_id' => $departmentId])
             ->orderBy(['uid' => SORT_ASC])
-            ->asArray()
             ->all();
+
+        $rows = [];
+        foreach ($staffList as $staff) {
+            if ($staff->hasAuthorizedApp($appId)) {
+                $rows[] = $staff->toArray();
+            }
+        }
+
+        return $rows;
     }
 
     private function roleExists(int $roleId, int $appId, int $merchantId): bool
@@ -361,9 +372,15 @@ class RbacService
 
     private function staffExists(int $staffId, int $appId, int $merchantId): bool
     {
-        return $staffId > 0 && Staff::findActive($merchantId, $appId)
+        if ($staffId <= 0 || $appId <= 0 || $merchantId < 0) {
+            return false;
+        }
+
+        $staff = Staff::findActive($merchantId)
             ->andWhere(['uid' => $staffId])
-            ->exists();
+            ->one();
+
+        return $staff !== null && $staff->hasAuthorizedApp($appId);
     }
 
     private function activeActionIds(array $actionIds, int $appId, int $merchantId): array

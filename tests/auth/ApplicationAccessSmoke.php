@@ -1,15 +1,29 @@
 <?php
 
 use app\common\models\rbac\Staff;
+use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
 use app\common\services\rbac\RbacDefaults;
+use app\modules\home\controllers\DefaultController;
+use yii\base\Component;
+use yii\web\Response;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
 defined('YII_ENV') or define('YII_ENV', 'test');
+defined('YII_ENABLE_ERROR_HANDLER') or define('YII_ENABLE_ERROR_HANDLER', false);
 
 $root = dirname(__DIR__, 2);
 require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
+
+$staffAuth = new class extends Component {
+    public ?Staff $staff = null;
+
+    public function getStaff(): ?Staff
+    {
+        return $this->staff;
+    }
+};
 
 new yii\web\Application([
     'id' => 'application-access-smoke',
@@ -23,6 +37,7 @@ new yii\web\Application([
             'scriptFile' => $root . '/web/index.php',
             'scriptUrl' => '/index.php',
         ],
+        'staffAuth' => $staffAuth,
     ],
     'modules' => [
         'home' => [
@@ -79,7 +94,6 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
 $staff = new class extends Staff {
     public $uid = 2001;
     public $merchant_id = 0;
-    public $app_id = 1;
     public $type = Staff::TYPE_NORMAL;
     public $status = RbacDefaults::STATUS_ACTIVE;
     public $login_name = 'access_smoke';
@@ -87,27 +101,12 @@ $staff = new class extends Staff {
     public $mobile = '';
     public $email = '';
     public $avatar = '';
-    public array $authorizedAppIds = [];
+    public $app_ids = '';
 };
 
-$service = new class extends ApplicationAccessService {
-    public function getAuthorizedAppIds(Staff $staff): array
-    {
-        $ids = [];
-        foreach (($staff->authorizedAppIds ?? []) as $appId) {
-            $appId = (int)$appId;
-            if ($appId > 0) {
-                $ids[$appId] = $appId;
-            }
-        }
+$service = new ApplicationAccessService();
 
-        ksort($ids);
-
-        return $ids;
-    }
-};
-
-$staff->authorizedAppIds = [1];
+$staff->app_ids = '1';
 $singleApp = $service->getAvailableApps($staff);
 $assertSame(1, count($singleApp), 'Single application branch should return one app.');
 $assertSame(1, $singleApp[0]['app_id'] ?? null, 'Single application id mismatch.');
@@ -118,8 +117,9 @@ $assertSame(1, $identity->current_app_id, 'Identity should select the only avail
 $assertSame(Staff::TYPE_NORMAL, $identity->staff_type, 'Normal staff_type should be written to identity.');
 $assertSame([7], $identity->getRoleIds(), 'Identity role ids mismatch.');
 $assertSame(['icp/default/index'], $identity->getPermissions(), 'Identity permissions mismatch.');
+$assertTrue($identity->hasApp(1), 'Identity should expose authorized ICP app.');
 
-$staff->authorizedAppIds = [1, 2, 99];
+$staff->app_ids = '1,2,99';
 $multiApp = $service->getAvailableApps($staff);
 $assertSame(2, count($multiApp), 'Multiple application branch should filter unsupported modules.');
 $assertSame([1, 2], array_map(static fn(array $app): int => (int)$app['app_id'], $multiApp), 'Multiple application ids mismatch.');
@@ -128,15 +128,27 @@ $assertSame(null, $service->getApp($staff, 99), 'Unsupported configured modules 
 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(2, $identity->current_app_id, 'Identity should keep a valid selected app.');
+$assertTrue($identity->hasApp(2), 'Identity should expose authorized Beian app.');
+
+$staffRole = new class extends StaffRole {
+    public $staff_id = 2001;
+    public $role_id = 7001;
+    public $app_id = 2;
+    public $status = RbacDefaults::STATUS_ACTIVE;
+};
+$staff->app_ids = '1';
+$roleOnlyApp = $service->getAvailableApps($staff);
+$assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $roleOnlyApp), 'StaffRole app_id must not grant application access.');
+$assertSame(false, $service->canAccessApp($staff, (int)$staffRole->app_id), 'StaffRole app_id must not make an unauthorized app accessible.');
 
 $staff->type = Staff::TYPE_ADMIN;
-$staff->authorizedAppIds = [1, 2, 99];
+$staff->app_ids = '1,2,99';
 $adminMultiApp = $service->getAvailableApps($staff);
 $assertSame($multiApp, $adminMultiApp, 'Super admin should use the same application source as normal staff.');
 $assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized Beian app.');
 $assertSame(null, $service->getApp($staff, 99), 'Super admin must not access unsupported configured modules.');
 
-$staff->authorizedAppIds = [1];
+$staff->app_ids = '1';
 $adminSingleApp = $service->getAvailableApps($staff);
 $assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $adminSingleApp), 'Super admin should only see authorized apps.');
 $assertSame(false, $service->canAccessApp($staff, 2), 'Super admin must not access unauthorized apps.');
@@ -150,5 +162,40 @@ $assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $i
 
 $staff->status = RbacDefaults::STATUS_INACTIVE;
 $assertSame([], $service->getAvailableApps($staff), 'Inactive staff should have no applications.');
+
+$resetResponse = static function (): void {
+    Yii::$app->response->statusCode = 200;
+    Yii::$app->response->headers->removeAll();
+    Yii::$app->response->content = null;
+    Yii::$app->response->data = null;
+};
+
+$renderApplication = static function (Staff $staff) use ($staffAuth, $resetResponse) {
+    $staffAuth->staff = $staff;
+    $resetResponse();
+
+    $controller = new DefaultController('default', Yii::$app->getModule('home'));
+
+    return $controller->actionApplication();
+};
+
+$staff->status = RbacDefaults::STATUS_ACTIVE;
+$staff->type = Staff::TYPE_NORMAL;
+$staff->app_ids = '';
+$noAppHtml = $renderApplication($staff);
+$assertSame(403, Yii::$app->response->statusCode, 'Application action should return HTTP 403 when no app is authorized.');
+$assertTrue(is_string($noAppHtml) && strpos($noAppHtml, '当前账号没有可用应用权限') !== false, 'No-app branch should render the independent forbidden page.');
+
+$staff->app_ids = '1';
+$singleAppResponse = $renderApplication($staff);
+$assertTrue($singleAppResponse instanceof Response, 'Single application branch should return a redirect response.');
+$assertSame(302, $singleAppResponse->statusCode, 'Single application branch should redirect.');
+$assertSame('/icp', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized homeUrl.');
+
+$staff->app_ids = '1,2';
+$multiAppHtml = $renderApplication($staff);
+$assertSame(200, Yii::$app->response->statusCode, 'Multiple application branch should render successfully.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/icp"') !== false, 'Multiple application branch should render the ICP direct link.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/beian"') !== false, 'Multiple application branch should render the Beian direct link.');
 
 echo "ApplicationAccess smoke passed.\n";

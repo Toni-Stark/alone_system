@@ -47,6 +47,11 @@ class StaffAuthComponent extends Component
         return $this->service()->getCurrentStaff();
     }
 
+    public function getCurrentStaff(): ?Staff
+    {
+        return $this->getStaff();
+    }
+
     public function getApps(): array
     {
         return $this->service()->getCurrentApps();

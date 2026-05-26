@@ -3,7 +3,6 @@
 namespace app\common\services\auth;
 
 use app\common\models\rbac\Staff;
-use app\common\models\rbac\StaffRole;
 use app\common\services\rbac\ModuleAdminContextResolver;
 use app\common\services\rbac\RbacDefaults;
 use Yii;
@@ -89,17 +88,7 @@ class ApplicationAccessService
         }
 
         $ids = [];
-        $staffAppId = (int)$staff->app_id;
-        if ($staffAppId > 0) {
-            $ids[$staffAppId] = $staffAppId;
-        }
-
-        $roleAppIds = StaffRole::findActive()
-            ->select(['app_id'])
-            ->andWhere(['staff_id' => (int)$staff->uid])
-            ->column();
-
-        foreach ($roleAppIds as $appId) {
+        foreach ($staff->getAuthorizedAppIds() as $appId) {
             $appId = (int)$appId;
             if ($appId > 0) {
                 $ids[$appId] = $appId;
@@ -139,6 +128,10 @@ class ApplicationAccessService
 
     private function resolveCurrentAppId(array $availableApps, ?int $currentAppId): int
     {
+        if ($currentAppId === 0) {
+            return 0;
+        }
+
         if ($currentAppId !== null) {
             foreach ($availableApps as $app) {
                 if ((int)$app['app_id'] === $currentAppId) {

@@ -5,8 +5,9 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
+/** @var array|null $moduleAdmin */
 
-$moduleAdmin = $this->params['moduleAdmin'] ?? [];
+$moduleAdmin = $moduleAdmin ?? ($this->params['moduleAdmin'] ?? []);
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
 
 $defaultRoute = $moduleAdmin['defaultRoute'] ?? $moduleAdmin['homeUrl'] ?? ['/'];

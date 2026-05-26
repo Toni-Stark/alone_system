@@ -10,9 +10,14 @@ $root = dirname(__DIR__, 2);
 require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
 
+$_SERVER['REQUEST_URI'] = '/home/beian/rbac/staff/index';
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['SCRIPT_FILENAME'] = $root . '/web/index.php';
+
 $config = require $root . '/config/web.php';
 $config['components']['request']['scriptFile'] = $root . '/web/index.php';
 $config['components']['request']['scriptUrl'] = '/index.php';
+$config['components']['request']['cookieValidationKey'] = 'module-admin-context-smoke-key';
 new yii\web\Application($config);
 
 $fail = static function (string $message): void {

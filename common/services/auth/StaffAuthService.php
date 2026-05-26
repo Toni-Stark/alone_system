@@ -75,7 +75,8 @@ class StaffAuthService extends BaseObject
             return $this->failure('APP_FORBIDDEN', '当前账号没有可用应用权限。');
         }
 
-        $selectedAppId = $this->resolveSelectedAppId($apps, $appId);
+        $needsAppSelect = count($apps) > 1 && $appId === null;
+        $selectedAppId = $needsAppSelect ? 0 : $this->resolveSelectedAppId($apps, $appId);
         if ($appId !== null && $selectedAppId === 0) {
             return $this->failure('APP_FORBIDDEN', '无权访问该应用。');
         }
@@ -89,10 +90,10 @@ class StaffAuthService extends BaseObject
 
         $this->resetResolvedState();
         $this->currentStaff = $staff;
-        $this->currentIdentity = $this->createIdentity($staff, $selectedAppId ?: null);
+        $this->currentIdentity = $this->createIdentity($staff, $needsAppSelect ? 0 : ($selectedAppId ?: null));
         $this->resolved = true;
 
-        $code = count($apps) > 1 && $appId === null ? 'NEED_APP_SELECT' : 'OK';
+        $code = $needsAppSelect ? 'NEED_APP_SELECT' : 'OK';
 
         return [
             'success' => true,

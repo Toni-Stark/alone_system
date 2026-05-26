@@ -30,7 +30,7 @@ class ModuleAdminContextResolver
             return self::$contextCache[$moduleName] = null;
         }
 
-        $moduleContext = ModuleMenuResolver::context($moduleName);
+        $moduleContext = self::moduleContext($moduleName, $config);
         $menu = ModuleMenuResolver::resolve($moduleName);
         if ($menu === []) {
             return self::$contextCache[$moduleName] = null;
@@ -60,7 +60,29 @@ class ModuleAdminContextResolver
             'breadcrumbs' => self::breadcrumbs($moduleContext, $brand, $defaultRoute),
             'bodyClass' => self::stringValue($moduleContext['bodyClass'] ?? null) ?: 'module-admin-' . $moduleName,
             'assetClass' => self::stringValue($moduleContext['assetClass'] ?? null) ?: ModuleAdminAsset::class,
+            'footerText' => self::stringValue($moduleContext['footerText'] ?? null),
+            'footerRight' => self::stringValue($moduleContext['footerRight'] ?? null),
         ];
+    }
+
+    private static function moduleContext(string $moduleName, array $config): array
+    {
+        $context = array_filter([
+            'moduleName' => $config['moduleName'] ?? $moduleName,
+            'label' => $config['label'] ?? null,
+            'navbarLabel' => $config['navbarLabel'] ?? null,
+            'defaultRoute' => $config['defaultRoute'] ?? null,
+            'layout' => $config['layout'] ?? null,
+            'homeLabel' => $config['homeLabel'] ?? null,
+            'brand' => $config['brand'] ?? null,
+            'breadcrumbs' => $config['breadcrumbs'] ?? null,
+            'bodyClass' => $config['bodyClass'] ?? null,
+            'assetClass' => $config['assetClass'] ?? null,
+            'footerText' => $config['footerText'] ?? null,
+            'footerRight' => $config['footerRight'] ?? null,
+        ], static fn($value): bool => $value !== null);
+
+        return array_replace(ModuleMenuResolver::context($moduleName), $context);
     }
 
     private static function defaultRoute(string $moduleName, array $moduleContext, array $menu): array

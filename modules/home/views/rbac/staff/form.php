@@ -9,12 +9,14 @@ use yii\widgets\ActiveForm;
 /** @var Staff $model */
 /** @var array $roleIds */
 /** @var array $departmentOptions */
+/** @var array $applicationOptions */
 /** @var array $roleOptions */
 /** @var array $superiorOptions */
 /** @var array $sexOptions */
 /** @var callable $rbacRoute */
 
 $this->title = $model->isNewRecord ? '新增员工' : '编辑员工';
+$selectedAuthorizedApps = array_fill_keys(array_map('intval', $model->getAuthorizedAppIds()), true);
 $selectedRoles = array_fill_keys(array_map('intval', $roleIds), true);
 $formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->uid]);
 $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-staff');
@@ -48,8 +50,27 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                     ]) ?>
                     <?= $form->field($model, 'superior_id')->dropDownList($superiorOptions) ?>
 
+                    <div class="form-group field-staff-app_ids<?= $model->hasErrors('app_ids') ? ' has-error' : '' ?>">
+                        <label class="control-label">授权应用</label>
+                        <div class="border rounded p-2">
+                            <?php foreach ($applicationOptions as $appId => $label): ?>
+                                <?php $appId = (int)$appId; ?>
+                                <label class="d-block mb-1">
+                                    <?= Html::checkbox($model->formName() . '[app_ids][]', isset($selectedAuthorizedApps[$appId]), [
+                                        'value' => $appId,
+                                    ]) ?>
+                                    <span><?= Html::encode((string)$label) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="help-block">
+                            授权应用用于控制员工可登录和切换的应用；不会自动绑定角色。
+                            <?= Html::error($model, 'app_ids', ['tag' => 'span']) ?>
+                        </div>
+                    </div>
+
                     <div class="form-group field-staff-role_id">
-                        <label class="control-label">绑定角色</label>
+                        <label class="control-label">当前应用角色</label>
                         <div id="staff-role-list" class="border rounded p-2">
                             <?php if (!$roleOptions): ?>
                                 <div class="text-muted">暂无可绑定角色。</div>
@@ -64,7 +85,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                                 </label>
                             <?php endforeach; ?>
                         </div>
-                        <div class="help-block"></div>
+                        <div class="help-block">仅绑定当前 RBAC 管理应用上下文内的角色，并继续按所属部门过滤。</div>
                     </div>
 
                     <div class="form-group">

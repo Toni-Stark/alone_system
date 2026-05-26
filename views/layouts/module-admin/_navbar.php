@@ -5,8 +5,9 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
+/** @var array|null $moduleAdmin */
 
-$moduleAdmin = $this->params['moduleAdmin'] ?? [];
+$moduleAdmin = $moduleAdmin ?? ($this->params['moduleAdmin'] ?? []);
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
 
 $brand = $moduleAdmin['brand'] ?? [];
@@ -22,7 +23,7 @@ $userMenu = $moduleAdmin['userMenu'] ?? [];
 $userMenu = is_array($userMenu) ? $userMenu : [];
 $profileUrl = $userMenu['profileUrl'] ?? $placeholderUrl;
 $settingsUrl = $userMenu['settingsUrl'] ?? $placeholderUrl;
-$logoutUrl = Url::to(['/home/user/logout']);
+$logoutUrl = $userMenu['logoutUrl'] ?? ['/home/user/logout'];
 $identity = null;
 
 if (Yii::$app->has('staffAuth')) {
@@ -92,14 +93,14 @@ $displayName = $displayName ?: '员工';
                 <span><?= Html::encode($displayName) ?></span>
             </a>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="moduleAdminUserDropdown">
-                <a class="dropdown-item disabled" href="<?= Html::encode($profileUrl) ?>" aria-disabled="true" title="暂未接入认证路由">
+                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($profileUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
                     <i class="fas fa-id-card mr-2"></i>个人资料
                 </a>
-                <a class="dropdown-item disabled" href="<?= Html::encode($settingsUrl) ?>" aria-disabled="true" title="暂未接入认证路由">
+                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
                     <i class="fas fa-cog mr-2"></i>账号设置
                 </a>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="<?= Html::encode($logoutUrl) ?>">
+                <a class="dropdown-item" href="<?= Html::encode(Url::to($logoutUrl)) ?>">
                     <i class="fas fa-sign-out-alt mr-2"></i>退出
                 </a>
             </div>
