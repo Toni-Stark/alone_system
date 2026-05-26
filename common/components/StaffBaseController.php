@@ -4,6 +4,7 @@ namespace app\common\components;
 
 use app\common\services\auth\StaffIdentity;
 use app\common\services\rbac\ModuleAdminContextResolver;
+use app\common\services\rbac\RbacService;
 use Yii;
 use yii\web\Controller;
 use yii\web\Response;
@@ -26,7 +27,7 @@ class StaffBaseController extends Controller
         }
 
         $requiredAppId = $this->requiredAppId();
-        if ($requiredAppId <= 0 || !Yii::$app->staffAuth->canAccessApp($requiredAppId)) {
+        if (!$this->canAccessRequiredApp($identity, $requiredAppId)) {
             return $this->denyPermission();
         }
 
@@ -95,12 +96,28 @@ class StaffBaseController extends Controller
             return false;
         }
 
-        $allowed = array_flip(array_map(
-            static fn($permission): string => trim((string)$permission, '/'),
-            $identity->getPermissions()
-        ));
+        $rbac = new RbacService();
 
-        return isset($allowed[$permissionRoute]);
+        return $rbac->canAccess([
+            'uid' => $identity->uid,
+            'merchant_id' => $identity->merchant_id,
+            'current_app_id' => $requiredAppId,
+            'staff_type' => $identity->getStaffType(),
+        ], $permissionRoute, $requiredAppId);
+    }
+
+    private function canAccessRequiredApp(StaffIdentity $identity, int $requiredAppId): bool
+    {
+        if ($requiredAppId <= 0 || !Yii::$app->staffAuth->canAccessApp($requiredAppId)) {
+            return false;
+        }
+
+        $staff = Yii::$app->staffAuth->getCurrentStaff();
+        if ($staff === null || !$staff->hasAuthorizedApp($requiredAppId)) {
+            return false;
+        }
+
+        return $identity->hasApp($requiredAppId);
     }
 
     private function canBypassCurrentActionPermission(StaffIdentity $identity, int $requiredAppId): bool

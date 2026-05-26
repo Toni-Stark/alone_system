@@ -47,7 +47,7 @@
   3. `php -l common/services/auth/ApplicationAccessService.php && php -l common/services/auth/StaffAuthService.php && php -l common/services/auth/StaffIdentity.php` → 均输出 `No syntax errors detected`。
 
 ## task-03 · 收窄 staff_role.app_id 为角色绑定上下文
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - common/models/rbac/StaffRole.php

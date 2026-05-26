@@ -9,6 +9,9 @@ use yii\db\ActiveRecord;
 /**
  * ActiveRecord model for the RBAC staff_role table.
  *
+ * staff_role.app_id is the role binding context. It is not an application
+ * access grant for the staff account.
+ *
  * @property int $id
  * @property int $staff_id
  * @property int $role_id
@@ -45,7 +48,7 @@ class StaffRole extends ActiveRecord
             'id' => '主键ID',
             'staff_id' => '员工ID',
             'role_id' => '角色ID',
-            'app_id' => '应用ID',
+            'app_id' => '角色上下文应用ID',
             'status' => '状态',
             'created_time' => '创建时间',
             'updated_time' => '更新时间',
@@ -61,8 +64,17 @@ class StaffRole extends ActiveRecord
             return;
         }
 
-        if (!Staff::findActive(null, (int)$this->app_id)->andWhere(['uid' => $staffId])->exists()) {
+        $staff = Staff::findActive()
+            ->andWhere(['uid' => $staffId])
+            ->one();
+        if ($staff === null) {
             $this->addError($attribute, '员工不存在或已禁用。');
+
+            return;
+        }
+
+        if (!$staff->hasAuthorizedApp((int)$this->app_id)) {
+            $this->addError($attribute, '员工未授权当前应用。');
         }
     }
 
