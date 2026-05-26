@@ -25,6 +25,7 @@ required_files=(
   tests/auth/LoginStaticCheck.php
   tests/auth/GlobalLoginGuardStaticCheck.php
   tests/auth/AuthServiceSmoke.php
+  tests/auth/SuperAdminPermissionSmoke.php
   tests/auth/ApplicationAccessSmoke.php
   tests/auth/RbacPermissionSmoke.php
 )
@@ -44,9 +45,41 @@ for file in "${php_files[@]}"; do
   php -l "$file" >/dev/null
 done
 
+super_admin_literal_matches="$(
+  grep -RInE --include='*.php' \
+    '((type|staff_type)[^=<>!]{0,24}(===|==)[^=]{0,8}99|99[^=]{0,8}(===|==)[^=<>!]{0,24}(type|staff_type))' \
+    common modules views || true
+)"
+if [[ -n "$super_admin_literal_matches" ]]; then
+  echo "Unsafe super admin literal checks found; use Staff::TYPE_ADMIN with app context:" >&2
+  echo "$super_admin_literal_matches" >&2
+  exit 1
+fi
+
+super_admin_bypass_matches=()
+while IFS=: read -r file line _; do
+  [[ -n "$file" && -n "$line" ]] || continue
+
+  start=$((line > 4 ? line - 4 : 1))
+  end=$((line + 4))
+  window="$(sed -n "${start},${end}p" "$file")"
+
+  if grep -Eq 'return[[:space:]]+true' <<<"$window" \
+    && ! grep -Eq 'canAccessApp|requiredAppId|current_app_id|hasApp|app_id|available_apps|getApp' <<<"$window"; then
+    super_admin_bypass_matches+=("${file}:${line}")
+  fi
+done < <(grep -RInE --include='*.php' 'TYPE_ADMIN|staff_type|isSuperAdmin\(\)' common modules views || true)
+
+if ((${#super_admin_bypass_matches[@]} > 0)); then
+  echo "Unsafe super admin bypass checks found without nearby app context:" >&2
+  printf '%s\n' "${super_admin_bypass_matches[@]}" >&2
+  exit 1
+fi
+
 php tests/auth/LoginStaticCheck.php
 php tests/auth/GlobalLoginGuardStaticCheck.php
 php tests/auth/AuthServiceSmoke.php
+php tests/auth/SuperAdminPermissionSmoke.php
 php tests/auth/ApplicationAccessSmoke.php
 php tests/auth/RbacPermissionSmoke.php
 

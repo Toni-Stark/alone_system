@@ -161,6 +161,18 @@ class StaffAuthService extends BaseObject
         return $identity ? $identity->getPermissions() : [];
     }
 
+    public function isSuperAdmin(): bool
+    {
+        $identity = $this->getCurrentIdentity();
+        if ($identity !== null) {
+            return $identity->isSuperAdmin();
+        }
+
+        $staff = $this->getCurrentStaff();
+
+        return $staff !== null && (int)$staff->type === Staff::TYPE_ADMIN;
+    }
+
     public function canAccessApp(int $appId): bool
     {
         $staff = $this->getCurrentStaff();

@@ -80,6 +80,7 @@ $staff = new class extends Staff {
     public $uid = 2001;
     public $merchant_id = 0;
     public $app_id = 1;
+    public $type = Staff::TYPE_NORMAL;
     public $status = RbacDefaults::STATUS_ACTIVE;
     public $login_name = 'access_smoke';
     public $nickname = 'Access Smoke';
@@ -114,6 +115,7 @@ $assertSame('/icp', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUr
 
 $identity = $service->createIdentity($staff, null, [7], ['icp/default/index']);
 $assertSame(1, $identity->current_app_id, 'Identity should select the only available app.');
+$assertSame(Staff::TYPE_NORMAL, $identity->staff_type, 'Normal staff_type should be written to identity.');
 $assertSame([7], $identity->getRoleIds(), 'Identity role ids mismatch.');
 $assertSame(['icp/default/index'], $identity->getPermissions(), 'Identity permissions mismatch.');
 
@@ -126,6 +128,25 @@ $assertSame(null, $service->getApp($staff, 99), 'Unsupported configured modules 
 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(2, $identity->current_app_id, 'Identity should keep a valid selected app.');
+
+$staff->type = Staff::TYPE_ADMIN;
+$staff->authorizedAppIds = [1, 2, 99];
+$adminMultiApp = $service->getAvailableApps($staff);
+$assertSame($multiApp, $adminMultiApp, 'Super admin should use the same application source as normal staff.');
+$assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized Beian app.');
+$assertSame(null, $service->getApp($staff, 99), 'Super admin must not access unsupported configured modules.');
+
+$staff->authorizedAppIds = [1];
+$adminSingleApp = $service->getAvailableApps($staff);
+$assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $adminSingleApp), 'Super admin should only see authorized apps.');
+$assertSame(false, $service->canAccessApp($staff, 2), 'Super admin must not access unauthorized apps.');
+$assertSame(null, $service->getApp($staff, 99), 'Super admin must not access unsupported apps without authorization.');
+
+$identity = $service->createIdentity($staff, 2);
+$assertSame(Staff::TYPE_ADMIN, $identity->staff_type, 'Super admin staff_type should be written to identity.');
+$assertSame(true, $identity->isSuperAdmin(), 'Super admin identity should be recognized.');
+$assertSame(1, $identity->current_app_id, 'Super admin identity should fall back to an authorized app.');
+$assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $identity->available_apps), 'Super admin identity apps should stay within authorization.');
 
 $staff->status = RbacDefaults::STATUS_INACTIVE;
 $assertSame([], $service->getAvailableApps($staff), 'Inactive staff should have no applications.');

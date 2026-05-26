@@ -1,6 +1,7 @@
 <?php
 
 use app\common\helpers\rbac\RouteContextHelper;
+use app\common\models\rbac\Staff;
 use app\common\services\auth\StaffIdentity;
 use app\common\services\rbac\RbacService;
 
@@ -83,7 +84,25 @@ $identity = new StaffIdentity([
     'uid' => 3001,
     'merchant_id' => 0,
     'current_app_id' => 1,
+    'staff_type' => Staff::TYPE_NORMAL,
     'login_name' => 'rbac_smoke',
+    'available_apps' => [
+        [
+            'app_id' => 1,
+            'module' => 'icp',
+            'label' => 'ICP',
+            'homeUrl' => '/icp',
+            'brand' => 'ICP Platform',
+        ],
+    ],
+]);
+
+$superAdminIdentity = new StaffIdentity([
+    'uid' => 3002,
+    'merchant_id' => 0,
+    'current_app_id' => 1,
+    'staff_type' => Staff::TYPE_ADMIN,
+    'login_name' => 'rbac_super_smoke',
     'available_apps' => [
         [
             'app_id' => 1,
@@ -103,5 +122,9 @@ $assertTrue($service->canAccess($identity, 'home/rbac/role/index', 1), 'Legacy i
 $assertFalse($service->canAccess($identity, 'home/icp/rbac/action/index', 1), 'Unlisted action route should be denied.');
 $assertFalse($service->canAccess($identity, 'home/icp/rbac/staff/index', 2), 'Different current app should be denied.');
 $assertFalse($service->canAccess(['uid' => 3001, 'merchant_id' => 0, 'current_app_id' => 0], '', 1), 'Empty route should be denied.');
+$assertTrue($service->canAccess($superAdminIdentity, 'home/icp/rbac/action/index', 1), 'Super admin should bypass action permission in current app.');
+$assertFalse($service->canAccess($superAdminIdentity, 'home/icp/rbac/action/index', 2), 'Super admin should not bypass a different current app.');
+$assertFalse($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 0, 'staff_type' => Staff::TYPE_ADMIN], 'home/icp/rbac/action/index', 1), 'Super admin without current app should be denied.');
+$assertTrue($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 1, 'staff_type' => Staff::TYPE_ADMIN], 'home/icp/rbac/action/index', 1), 'Array super admin identity should bypass action permission in current app.');
 
 echo "RbacPermission smoke passed.\n";

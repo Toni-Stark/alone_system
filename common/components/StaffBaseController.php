@@ -30,7 +30,7 @@ class StaffBaseController extends Controller
             return $this->denyPermission();
         }
 
-        if (!$this->canAccessCurrentAction($identity)) {
+        if (!$this->canAccessCurrentAction($identity, $requiredAppId)) {
             return $this->denyPermission();
         }
 
@@ -80,9 +80,13 @@ class StaffBaseController extends Controller
         return 0;
     }
 
-    private function canAccessCurrentAction(StaffIdentity $identity): bool
+    private function canAccessCurrentAction(StaffIdentity $identity, int $requiredAppId): bool
     {
         if (!$this->shouldCheckActionPermission()) {
+            return true;
+        }
+
+        if ($this->canBypassCurrentActionPermission($identity, $requiredAppId)) {
             return true;
         }
 
@@ -97,6 +101,13 @@ class StaffBaseController extends Controller
         ));
 
         return isset($allowed[$permissionRoute]);
+    }
+
+    private function canBypassCurrentActionPermission(StaffIdentity $identity, int $requiredAppId): bool
+    {
+        return $requiredAppId > 0
+            && $identity->hasApp($requiredAppId)
+            && $identity->isSuperAdmin();
     }
 
     private function permissionRoute(): string

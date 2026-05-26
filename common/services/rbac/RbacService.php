@@ -97,8 +97,12 @@ class RbacService
         if ($staffId <= 0 || $merchantId < 0 || $appId <= 0 || $permissionRoute === '') {
             return false;
         }
-        if ($currentAppId > 0 && $currentAppId !== $appId) {
+        if ($currentAppId !== $appId) {
             return false;
+        }
+
+        if ($this->identityIsSuperAdmin($identity)) {
+            return true;
         }
 
         $roleIds = $this->getRoleIdsByStaffId($staffId, $appId, $merchantId);
@@ -448,6 +452,28 @@ class RbacService
         }
         if (is_array($identity) && array_key_exists($name, $identity)) {
             return (int)$identity[$name];
+        }
+
+        return 0;
+    }
+
+    private function identityIsSuperAdmin($identity): bool
+    {
+        return $this->identityStaffType($identity) === Staff::TYPE_ADMIN;
+    }
+
+    private function identityStaffType($identity): int
+    {
+        if (is_object($identity)) {
+            if (method_exists($identity, 'getStaffType')) {
+                return (int)$identity->getStaffType();
+            }
+            if (isset($identity->staff_type)) {
+                return (int)$identity->staff_type;
+            }
+        }
+        if (is_array($identity) && array_key_exists('staff_type', $identity)) {
+            return (int)$identity['staff_type'];
         }
 
         return 0;

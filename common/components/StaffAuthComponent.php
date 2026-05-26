@@ -72,6 +72,16 @@ class StaffAuthComponent extends Component
         return $this->service()->getPermissions();
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->service()->isSuperAdmin();
+    }
+
+    public function getIsSuperAdmin(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
     public function getIsGuest(): bool
     {
         return $this->getIdentity() === null;
