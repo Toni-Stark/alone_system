@@ -44,7 +44,7 @@
   3. `grep -n "views/layouts/module-admin/_navbar.php" tests/auth/LoginStaticCheck.php` → 至少命中 1 行
 
 ## task-03 · 增加后台 navbar 应用切换 smoke 覆盖
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - tests/auth/ApplicationAccessSmoke.php
