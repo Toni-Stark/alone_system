@@ -118,7 +118,7 @@
   3. `php -l modules/home/controllers/rbac/StaffController.php && php -l modules/home/views/rbac/staff/form.php && php -l config/params.php` → 均输出 `No syntax errors detected`。
 
 ## task-06 · 删除旧 /site/index 入口和入口卡片
-- 状态: pending
+- 状态: failed
 - 依赖: task-04
 - 文件范围:
   - controllers/SiteController.php
