@@ -12,13 +12,14 @@ use yii\web\Response;
 
 class DefaultController extends Controller
 {
-    public function actionIndex(): string
+    public function actionIndex(): Response
     {
-        return $this->render('index');
+        return $this->redirect(['/home/default/application']);
     }
 
     public function actionError(): string
     {
+        $this->layout = false;
         $exception = Yii::$app->errorHandler->exception;
 
         return $this->render('error', [
