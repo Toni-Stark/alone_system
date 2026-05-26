@@ -118,7 +118,7 @@
   3. `php tests/auth/SuperAdminPermissionSmoke.php` → 输出 `SuperAdminPermission smoke passed.`
 
 ## task-06 · 接入认证检查脚本并增加静态防误用检查
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03, task-04, task-05
 - 文件范围:
   - scripts/check-auth.sh
