@@ -86,6 +86,10 @@ class StaffBaseController extends Controller
             return true;
         }
 
+        if ($identity->isSuperAdmin()) {
+            return true;
+        }
+
         $permissionRoute = $this->permissionRoute();
         if ($permissionRoute === '') {
             return false;

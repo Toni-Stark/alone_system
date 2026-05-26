@@ -71,7 +71,7 @@
   3. `php tests/auth/RbacPermissionSmoke.php` → 输出 `RbacPermission smoke passed.`
 
 ## task-04 · 在 StaffBaseController 保持先应用后动作授权顺序
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - common/components/StaffBaseController.php
