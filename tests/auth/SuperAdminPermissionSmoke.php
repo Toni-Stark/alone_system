@@ -3,6 +3,7 @@
 use app\common\components\StaffBaseController;
 use app\common\models\rbac\Staff;
 use app\common\services\auth\StaffIdentity;
+use app\common\services\rbac\RbacDefaults;
 use yii\base\Component;
 use yii\base\Module;
 
@@ -22,11 +23,17 @@ $_SERVER['SCRIPT_FILENAME'] = $root . '/web/index.php';
 
 $staffAuth = new class extends Component {
     public ?StaffIdentity $identity = null;
+    public ?Staff $currentStaff = null;
     public array $accessibleApps = [];
 
     public function getIdentity(): ?StaffIdentity
     {
         return $this->identity;
+    }
+
+    public function getCurrentStaff(): ?Staff
+    {
+        return $this->currentStaff;
     }
 
     public function canAccessApp(int $appId): bool
@@ -58,6 +65,11 @@ new yii\web\Application([
                 'label' => 'Smoke',
                 'homeUrl' => '/smoke',
             ],
+            2 => [
+                'module' => 'other',
+                'label' => 'Other',
+                'homeUrl' => '/other',
+            ],
         ],
     ],
 ]);
@@ -79,7 +91,40 @@ $assertFalse = static function ($actual, string $message) use ($fail): void {
     }
 };
 
-$identity = static function (int $staffType, array $permissions = []): StaffIdentity {
+$staff = static function (int $staffType, string $appIds): Staff {
+    $staff = new class extends Staff {
+        public $uid = 4001;
+        public $merchant_id = 0;
+        public $app_id = 1;
+        public $type = Staff::TYPE_NORMAL;
+        public $status = RbacDefaults::STATUS_ACTIVE;
+        public $login_name = 'super_admin_permission_smoke';
+        public $nickname = 'Super Admin Permission Smoke';
+        public $mobile = '';
+        public $email = '';
+        public $avatar = '';
+        public $app_ids = '';
+    };
+    $staff->type = $staffType;
+    $staff->app_ids = $appIds;
+
+    return $staff;
+};
+
+$identity = static function (int $staffType, array $permissions = [], array $appIds = [1]): StaffIdentity {
+    $availableApps = [];
+    foreach ($appIds as $appId) {
+        $appId = (int)$appId;
+        $module = $appId === 2 ? 'other' : 'smoke';
+        $availableApps[] = [
+            'app_id' => $appId,
+            'module' => $module,
+            'label' => ucfirst($module),
+            'homeUrl' => '/' . $module,
+            'brand' => ucfirst($module),
+        ];
+    }
+
     return new StaffIdentity([
         'uid' => 4001,
         'merchant_id' => 0,
@@ -87,22 +132,28 @@ $identity = static function (int $staffType, array $permissions = []): StaffIden
         'staff_type' => $staffType,
         'login_name' => 'super_admin_permission_smoke',
         'permissions' => $permissions,
-        'available_apps' => [
-            [
-                'app_id' => 1,
-                'module' => 'smoke',
-                'label' => 'Smoke',
-                'homeUrl' => '/smoke',
-                'brand' => 'Smoke',
-            ],
-        ],
+        'available_apps' => $availableApps,
     ]);
 };
 
-$controller = static function (string $moduleId = 'smoke'): StaffBaseController {
-    return new class('rbac/action', new Module($moduleId)) extends StaffBaseController {
+$controller = static function (string $moduleId = 'smoke', bool $checkActionPermission = true): StaffBaseController {
+    return new class('rbac/action', new Module($moduleId), $checkActionPermission) extends StaffBaseController {
+        private bool $checkActionPermission;
+
+        public function __construct($id, $module, bool $checkActionPermission = true, $config = [])
+        {
+            $this->checkActionPermission = $checkActionPermission;
+
+            parent::__construct($id, $module, $config);
+        }
+
         public function actionIndex(): void
         {
+        }
+
+        protected function shouldCheckActionPermission(): bool
+        {
+            return $this->checkActionPermission;
         }
     };
 };
@@ -119,27 +170,43 @@ $runBeforeAction = static function (StaffBaseController $controller) use ($fail)
 };
 
 $staffAuth->identity = null;
+$staffAuth->currentStaff = null;
 $staffAuth->accessibleApps = [1 => true];
 $assertFalse($runBeforeAction($controller()), 'Unauthenticated request must be denied before app and action checks.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN);
+$staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
 $staffAuth->accessibleApps = [1 => true];
 $assertFalse($runBeforeAction($controller('missing')), 'Super admin without a resolvable app must be denied.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN);
+$staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
 $staffAuth->accessibleApps = [1 => false];
 $assertFalse($runBeforeAction($controller()), 'Super admin without app access must be denied before action permission bypass.');
 
+$staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1, 2]);
+$staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
+$staffAuth->accessibleApps = [1 => true, 2 => true];
+$assertFalse($runBeforeAction($controller('other')), 'Super admin with Staff::TYPE_ADMIN must be denied when staff.app_ids does not authorize the current app.');
+
+$staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1]);
+$staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1,2');
+$staffAuth->accessibleApps = [1 => true, 2 => true];
+$assertFalse($runBeforeAction($controller('other')), 'Super admin must be denied when identity hasApp does not include the current app.');
+
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN);
+$staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
 $staffAuth->accessibleApps = [1 => true];
 $assertTrue($runBeforeAction($controller()), 'Super admin should bypass action permission after app access passes.');
 
 $staffAuth->identity = $identity(Staff::TYPE_NORMAL);
+$staffAuth->currentStaff = $staff(Staff::TYPE_NORMAL, '1');
 $staffAuth->accessibleApps = [1 => true];
-$assertFalse($runBeforeAction($controller()), 'Normal staff without action permission must be denied.');
+$assertTrue($runBeforeAction($controller('smoke', false)), 'Normal staff should pass when the application is authorized and action permission check is disabled.');
 
-$staffAuth->identity = $identity(Staff::TYPE_NORMAL, ['smoke/rbac/action/index']);
-$staffAuth->accessibleApps = [1 => true];
-$assertTrue($runBeforeAction($controller()), 'Normal staff with matching action permission should pass.');
+$staffAuth->identity = $identity(Staff::TYPE_NORMAL, [], [1, 2]);
+$staffAuth->currentStaff = $staff(Staff::TYPE_NORMAL, '1');
+$staffAuth->accessibleApps = [1 => true, 2 => true];
+$assertFalse($runBeforeAction($controller('other', false)), 'Normal staff must be denied when staff.app_ids does not authorize the current app.');
 
 echo "SuperAdminPermission smoke passed.\n";

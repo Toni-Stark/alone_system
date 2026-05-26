@@ -215,7 +215,7 @@
   3. `php -l assets/AppAsset.php` → 输出 `No syntax errors detected`。
 
 ## task-10 · 覆盖应用授权与超级管理员边界 smoke
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - tests/auth/ApplicationAccessSmoke.php
