@@ -1,5 +1,7 @@
 <?php
 
+use app\assets\IcpAsset;
+
 return [
     'groups' => [
         'rbac' => [
@@ -55,11 +57,16 @@ return [
             'moduleName' => 'icp',
             'label' => 'ICP',
             'defaultRoute' => ['/icp/default/index'],
+            'layout' => '@app/views/layouts/module-admin',
+            'assetClass' => IcpAsset::class,
+            'bodyClass' => 'module-admin-icp',
+            'footerText' => 'ICP Platform ICP 管理后台',
             'brand' => [
                 'label' => 'ICP 管理后台',
                 'shortLabel' => 'ICP',
                 'url' => ['/icp/default/index'],
                 'footer' => 'ICP Platform',
+                'title' => 'ICP Platform',
             ],
             'items' => [
                 [
