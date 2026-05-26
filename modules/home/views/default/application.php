@@ -200,13 +200,15 @@ $apps = is_array($available_apps ?? null) ? $available_apps : [];
                     $appId = (string)($app['app_id'] ?? '');
                     $module = trim((string)($app['module'] ?? ''));
                     $name = trim((string)($app['label'] ?? ''));
-                    $summary = trim((string)($app['brand'] ?? ''));
+                    $brand = trim((string)($app['brand'] ?? ''));
+                    $summary = trim((string)($app['description'] ?? ''));
                     $homeUrl = trim((string)($app['homeUrl'] ?? ''));
+                    $badge = $brand !== '' ? $brand : $module;
                     if ($name === '') {
                         $name = $module !== '' ? $module : '应用 ' . $appId;
                     }
                     if ($summary === '') {
-                        $summary = '点击进入该应用。';
+                        $summary = $brand !== '' ? $brand : '点击进入该应用。';
                     }
                     if ($homeUrl === '') {
                         continue;
@@ -217,8 +219,8 @@ $apps = is_array($available_apps ?? null) ? $available_apps : [];
                         href="<?= Html::encode($homeUrl) ?>"
                     >
                         <span class="application-button__name"><?= Html::encode($name) ?></span>
-                        <?php if ($module !== ''): ?>
-                            <span class="application-button__module"><?= Html::encode($module) ?></span>
+                        <?php if ($badge !== ''): ?>
+                            <span class="application-button__module"><?= Html::encode($badge) ?></span>
                         <?php endif; ?>
                         <span class="application-button__summary"><?= Html::encode($summary) ?></span>
                     </a>

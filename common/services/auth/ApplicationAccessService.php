@@ -27,7 +27,7 @@ class ApplicationAccessService
             }
 
             $module = trim((string)($config['module'] ?? ''));
-            if ($module === '' || !ModuleAdminContextResolver::canResolve($module)) {
+            if ($module === '' || !Yii::$app->hasModule($module)) {
                 continue;
             }
 
@@ -38,6 +38,7 @@ class ApplicationAccessService
                 'label' => $this->resolveLabel($config, $context, $module),
                 'homeUrl' => $this->resolveHomeUrl($config, $module),
                 'brand' => $this->resolveBrand($config, $context, $module),
+                'description' => $this->resolveDescription($config, $context),
             ];
         }
 
@@ -180,5 +181,15 @@ class ApplicationAccessService
         }
 
         return $brand !== '' ? $brand : ucfirst($module);
+    }
+
+    private function resolveDescription(array $config, array $context): string
+    {
+        $description = trim((string)($config['description'] ?? ''));
+        if ($description !== '') {
+            return $description;
+        }
+
+        return trim((string)($context['description'] ?? ''));
     }
 }

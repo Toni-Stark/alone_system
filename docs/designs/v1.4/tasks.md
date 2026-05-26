@@ -69,7 +69,7 @@
   3. `! grep -R -n -E "app\\\\\\\\modules\\\\\\\\beian|modules/beian" modules config common tests scripts --exclude-dir=vendor` → 无有效代码引用
 
 ## task-04 · 统一应用选择页与访问输出文案
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - modules/home/controllers/DefaultController.php

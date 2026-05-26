@@ -11,13 +11,13 @@ $cards = [
     [
         'title' => 'ICP',
         'href' => Url::to(['/icp']),
-        'summary' => 'ICP 模块占位入口已就绪，后续逐步恢复备案查询、IP 查询和机构查询能力。',
+        'summary' => '工信数据核查系统',
         'icon' => 'fas fa-archive',
     ],
     [
-        'title' => '备案',
-        'href' => Url::to(['/beian']),
-        'summary' => '备案模块占位入口已就绪，后续逐步恢复主体、网站、地区和导入任务管理。',
+        'title' => 'ISP',
+        'href' => Url::to(['/isp']),
+        'summary' => '接入商信息核查系统',
         'icon' => 'fas fa-file-alt',
     ],
 ];
@@ -33,7 +33,7 @@ $cards = [
                     当前版本完成基础路由、统一布局和模块占位入口，不包含登录、权限拦截或真实业务操作。
                 </p>
                 <p class="text-muted mb-4">
-                    请从左侧导航或下方入口进入已开放的占位模块。
+                    请从左侧导航或下方入口进入已授权应用。
                 </p>
 
                 <div class="row">
