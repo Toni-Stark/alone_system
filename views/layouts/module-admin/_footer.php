@@ -3,8 +3,9 @@
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
+/** @var array|null $moduleAdmin */
 
-$moduleAdmin = $this->params['moduleAdmin'] ?? [];
+$moduleAdmin = $moduleAdmin ?? ($this->params['moduleAdmin'] ?? []);
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
 
 $brand = $moduleAdmin['brand'] ?? [];

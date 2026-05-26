@@ -4,8 +4,9 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
+/** @var array|null $moduleAdmin */
 
-$moduleAdmin = $this->params['moduleAdmin'] ?? [];
+$moduleAdmin = $moduleAdmin ?? ($this->params['moduleAdmin'] ?? []);
 $moduleAdmin = is_array($moduleAdmin) ? $moduleAdmin : [];
 
 $title = $this->title ?: Yii::$app->name;
@@ -18,6 +19,7 @@ $homeLabel = $moduleAdmin['homeLabel']
     ?? '首页';
 
 $configuredBreadcrumbs = $moduleAdmin['breadcrumbs'] ?? [];
+$contextBreadcrumbs = $this->params['moduleAdminBreadcrumbs'] ?? [];
 $breadcrumbs = $this->params['breadcrumbs'] ?? [];
 
 $items = [
@@ -51,6 +53,9 @@ $appendBreadcrumb = static function (array &$items, $breadcrumb): void {
 };
 
 foreach ((array)$configuredBreadcrumbs as $breadcrumb) {
+    $appendBreadcrumb($items, $breadcrumb);
+}
+foreach ((array)$contextBreadcrumbs as $breadcrumb) {
     $appendBreadcrumb($items, $breadcrumb);
 }
 foreach ((array)$breadcrumbs as $breadcrumb) {

@@ -141,7 +141,7 @@
   3. `php -l controllers/SiteController.php` → 输出 `No syntax errors detected`。
 
 ## task-07 · 强化全局 module-admin 后台布局骨架
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - views/layouts/module-admin.php
