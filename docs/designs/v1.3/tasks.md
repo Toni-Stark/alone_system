@@ -191,7 +191,7 @@
   3. `php tests/rbac/ModuleAdminContextResolverSmoke.php && bash scripts/check-rbac.sh` → 均退出码为 0。
 
 ## task-09 · 删除旧全局后台壳模板并清理 AppAsset 依赖
-- 状态: pending
+- 状态: done
 - 依赖: task-06, task-07, task-08
 - 文件范围:
   - views/layouts/main.php
