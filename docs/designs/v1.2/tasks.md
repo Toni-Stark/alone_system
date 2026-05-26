@@ -41,7 +41,7 @@
   3. `grep -nE 'switch-application|csrfParam|csrfToken' modules/home/views/default/application.php` → 能命中切换地址和 CSRF 提交相关代码。
 
 ## task-03 · 补充应用选择页静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - scripts/check-auth.sh
