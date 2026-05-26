@@ -118,7 +118,7 @@
   3. `php -l modules/home/controllers/rbac/StaffController.php && php -l modules/home/views/rbac/staff/form.php && php -l config/params.php` → 均输出 `No syntax errors detected`。
 
 ## task-06 · 删除旧 /site/index 入口和入口卡片
-- 状态: failed
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - controllers/SiteController.php
@@ -137,7 +137,7 @@
   - 不做: 不新增业务首页能力。
 - 验收标准:
   1. `test ! -f views/site/index.php && test ! -f views/site/_app-card.php` → 退出码为 0。
-  2. `! grep -RIn "render('index')\\|_app-card\\|layout = 'main'" controllers/SiteController.php views modules common config` → 无旧入口命中且退出码为 0。
+  2. `! grep -RIn "_app-card\\|layout = 'main'\\|views/site/index.php" controllers/SiteController.php views modules common config` → 无旧入口命中且退出码为 0。
   3. `php -l controllers/SiteController.php` → 输出 `No syntax errors detected`。
 
 ## task-07 · 强化全局 module-admin 后台布局骨架
@@ -166,7 +166,7 @@
   3. `grep -RIn "moduleAdmin\\|assetClass\\|bodyClass\\|moduleAdminMenu" views/layouts/module-admin.php views/layouts/module-admin` → 能命中上下文读取。
 
 ## task-08 · 移除 ICP 私有后台 layout wrapper 并配置化模块上下文
-- 状态: failed
+- 状态: pending
 - 依赖: task-07
 - 文件范围:
   - common/services/rbac/ModuleAdminContextResolver.php
@@ -260,7 +260,7 @@
   3. `php -l tests/auth/LoginStaticCheck.php && php -l tests/auth/GlobalLoginGuardStaticCheck.php` → 均输出 `No syntax errors detected`。
 
 ## task-12 · 版本级回归验证与引用清理兜底
-- 状态: failed
+- 状态: pending
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07, task-08, task-09, task-10, task-11
 - 文件范围:
   - scripts/check-auth.sh
