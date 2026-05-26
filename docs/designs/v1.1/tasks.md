@@ -48,7 +48,7 @@
   3. `php tests/auth/ApplicationAccessSmoke.php` → 输出 `ApplicationAccess smoke passed.`
 
 ## task-03 · 在 RbacService 增加应用内超级管理员动作授权短路
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/rbac/RbacService.php
