@@ -35,6 +35,10 @@ class DefaultController extends Controller
         }
 
         $availableApps = $this->applicationAccessService()->getAvailableApps($staff);
+        if (count($availableApps) !== 1) {
+            $this->layout = false;
+        }
+
         if ($availableApps === []) {
             Yii::$app->response->statusCode = 403;
 

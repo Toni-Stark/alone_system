@@ -45,6 +45,39 @@ for file in "${php_files[@]}"; do
   php -l "$file" >/dev/null
 done
 
+application_view="modules/home/views/default/application.php"
+default_controller="modules/home/controllers/DefaultController.php"
+
+if grep -n '_app-card.php' "$application_view" >/dev/null; then
+  echo "Application selection page must not call _app-card.php." >&2
+  grep -n '_app-card.php' "$application_view" >&2
+  exit 1
+fi
+
+action_application_body="$(
+  awk '
+    /^[[:space:]]*public[[:space:]]+function[[:space:]]+actionApplication[[:space:]]*\(/ { in_method = 1 }
+    in_method && /^[[:space:]]*public[[:space:]]+function[[:space:]]+/ && $0 !~ /actionApplication[[:space:]]*\(/ { exit }
+    in_method { print }
+  ' "$default_controller"
+)"
+if ! grep -Eq '\$this->layout[[:space:]]*=[[:space:]]*false' <<<"$action_application_body"; then
+  echo 'DefaultController::actionApplication() must set $this->layout = false for independent rendering.' >&2
+  exit 1
+fi
+
+action_switch_application_body="$(
+  awk '
+    /^[[:space:]]*public[[:space:]]+function[[:space:]]+actionSwitchApplication[[:space:]]*\(/ { in_method = 1 }
+    in_method && /^[[:space:]]*public[[:space:]]+function[[:space:]]+/ && $0 !~ /actionSwitchApplication[[:space:]]*\(/ { exit }
+    in_method { print }
+  ' "$default_controller"
+)"
+if ! grep -Eq 'staffAuth->switchApplication[[:space:]]*\(' <<<"$action_switch_application_body"; then
+  echo 'DefaultController::actionSwitchApplication() must call staffAuth->switchApplication().' >&2
+  exit 1
+fi
+
 super_admin_literal_matches="$(
   grep -RInE --include='*.php' \
     '((type|staff_type)[^=<>!]{0,24}(===|==)[^=]{0,8}99|99[^=]{0,8}(===|==)[^=<>!]{0,24}(type|staff_type))' \
