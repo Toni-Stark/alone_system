@@ -5,6 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 required_files=(
+  config/params.php
+  config/web.php
   assets/LoginAsset.php
   common/components/GlobalLoginGuard.php
   common/components/StaffAuthComponent.php
@@ -47,10 +49,45 @@ done
 
 application_view="modules/home/views/default/application.php"
 default_controller="modules/home/controllers/DefaultController.php"
+web_config="config/web.php"
+application_access_service="common/services/auth/ApplicationAccessService.php"
 
-if grep -n '_app-card.php' "$application_view" >/dev/null; then
-  echo "Application selection page must not call _app-card.php." >&2
-  grep -n '_app-card.php' "$application_view" >&2
+fail_if_grep() {
+  local message="$1"
+  local pattern="$2"
+  shift 2
+
+  local matches
+  matches="$(grep -RInE -- "$pattern" "$@" || true)"
+  if [[ -n "$matches" ]]; then
+    echo "$message" >&2
+    echo "$matches" >&2
+    exit 1
+  fi
+}
+
+fail_if_grep \
+  "Application selection page must not use the removed switch interface, POST/fetch flow, old card partial, or old layouts." \
+  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|_app-card\\.php|views/layouts/main\\.php|modules/icp/views/layouts/admin\\.php" \
+  "$application_view"
+
+fail_if_grep \
+  "Removed application switch route/action must not reappear." \
+  "switch-application|actionSwitchApplication|staffAuth->switchApplication" \
+  "$default_controller" "$web_config"
+
+fail_if_grep \
+  "ApplicationAccessService must not depend on StaffRole for application authorization." \
+  "StaffRole" \
+  "$application_access_service"
+
+fail_if_grep \
+  "Old admin layout references must not remain." \
+  "views/layouts/main\\.php|modules/icp/views/layouts/admin\\.php" \
+  common modules controllers views config
+
+if ! grep -Eq 'homeUrl' "$application_view"; then
+  echo "Application selection page must render server-side filtered homeUrl links." >&2
   exit 1
 fi
 
@@ -63,18 +100,6 @@ action_application_body="$(
 )"
 if ! grep -Eq '\$this->layout[[:space:]]*=[[:space:]]*false' <<<"$action_application_body"; then
   echo 'DefaultController::actionApplication() must set $this->layout = false for independent rendering.' >&2
-  exit 1
-fi
-
-action_switch_application_body="$(
-  awk '
-    /^[[:space:]]*public[[:space:]]+function[[:space:]]+actionSwitchApplication[[:space:]]*\(/ { in_method = 1 }
-    in_method && /^[[:space:]]*public[[:space:]]+function[[:space:]]+/ && $0 !~ /actionSwitchApplication[[:space:]]*\(/ { exit }
-    in_method { print }
-  ' "$default_controller"
-)"
-if ! grep -Eq 'staffAuth->switchApplication[[:space:]]*\(' <<<"$action_switch_application_body"; then
-  echo 'DefaultController::actionSwitchApplication() must call staffAuth->switchApplication().' >&2
   exit 1
 fi
 

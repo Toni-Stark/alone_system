@@ -237,7 +237,7 @@
   3. `php -l tests/auth/ApplicationAccessSmoke.php && php -l tests/auth/SuperAdminPermissionSmoke.php` → 均输出 `No syntax errors detected`。
 
 ## task-11 · 更新认证静态检查和 check-auth 脚本
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-06, task-09, task-10
 - 文件范围:
   - scripts/check-auth.sh

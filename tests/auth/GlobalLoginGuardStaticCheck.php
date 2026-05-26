@@ -23,6 +23,19 @@ if (strpos($webConfig, "app\\\\common\\\\components\\\\GlobalLoginGuard") === fa
     $fail('GlobalLoginGuard component must be configured in config/web.php.');
 }
 
+$forbiddenWebConfigNeedles = [
+    'home/default/switch-application' => 'removed switch-application route',
+    'switch-application' => 'removed switch-application URL rule',
+    'views/layouts/main.php' => 'legacy global layout reference',
+    'modules/icp/views/layouts/admin.php' => 'legacy ICP layout reference',
+];
+
+foreach ($forbiddenWebConfigNeedles as $needle => $label) {
+    if (strpos($webConfig, $needle) !== false) {
+        $fail('Forbidden ' . $label . ' found in config/web.php.');
+    }
+}
+
 $publicRoutes = $paramsConfig['auth']['publicRoutes'] ?? null;
 if (!is_array($publicRoutes)) {
     $fail('auth.publicRoutes must be configured.');
@@ -43,6 +56,10 @@ foreach ($requiredPublicRoutes as $route) {
 
 if (in_array('home/default/forbidden', $publicRoutes, true)) {
     $fail('home/default/forbidden must require login.');
+}
+
+if (in_array('home/default/application', $publicRoutes, true)) {
+    $fail('home/default/application must require login.');
 }
 
 foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {

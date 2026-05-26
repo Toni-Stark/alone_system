@@ -7,10 +7,19 @@ $fail = static function (string $message): void {
     exit(1);
 };
 
-$targets = [
+$loginTargets = [
     'modules/home/views/user/login.php',
     'web/js/auth/login.js',
 ];
+
+$applicationSelectionTargets = [
+    'modules/home/views/default/application.php',
+    'modules/home/controllers/DefaultController.php',
+    'config/web.php',
+];
+
+$applicationAccessService = 'common/services/auth/ApplicationAccessService.php';
+$targets = array_merge($loginTargets, $applicationSelectionTargets, [$applicationAccessService]);
 
 foreach ($targets as $relativePath) {
     $path = $root . '/' . $relativePath;
@@ -32,24 +41,77 @@ $forbiddenPatterns = [
     '/\bmock(Account|User|Captcha)\b/i' => 'mocked login credential logic',
 ];
 
-foreach ($targets as $relativePath) {
+$assertNoPattern = static function (string $relativePath, string $pattern, string $label) use ($root, $fail): void {
     $contents = file_get_contents($root . '/' . $relativePath);
     if (!is_string($contents)) {
-        $fail('Unable to read login static check target: ' . $relativePath);
+        $fail('Unable to read static check target: ' . $relativePath);
     }
 
-    foreach ($forbiddenPatterns as $pattern => $label) {
-        if (preg_match($pattern, $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
-            continue;
-        }
+    if (preg_match($pattern, $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
+        return;
+    }
 
-        $line = substr_count(substr($contents, 0, (int)$matches[0][1]), "\n") + 1;
-        $fail(sprintf(
-            'Forbidden %s found in %s:%d',
-            $label,
-            $relativePath,
-            $line
-        ));
+    $line = substr_count(substr($contents, 0, (int)$matches[0][1]), "\n") + 1;
+    $fail(sprintf(
+        'Forbidden %s found in %s:%d',
+        $label,
+        $relativePath,
+        $line
+    ));
+};
+
+foreach ($loginTargets as $relativePath) {
+    foreach ($forbiddenPatterns as $pattern => $label) {
+        $assertNoPattern($relativePath, $pattern, $label);
+    }
+}
+
+$applicationViewPatterns = [
+    '/switch-application/i' => 'removed switch-application endpoint',
+    '/data-app-switch/i' => 'legacy app switch data hook',
+    '/\bfetch\s*\(/i' => 'front-end fetch submission on application selection',
+    '/\bPOST\b|method\s*=\s*[\'"]?post/i' => 'POST application selection flow',
+    '/_app-card\.php/i' => 'legacy application card partial',
+    '/views\/layouts\/main\.php/i' => 'legacy global layout reference',
+    '/modules\/icp\/views\/layouts\/admin\.php/i' => 'legacy ICP layout reference',
+    '/<form\b/i' => 'form submission on application selection',
+];
+
+foreach ($applicationViewPatterns as $pattern => $label) {
+    $assertNoPattern('modules/home/views/default/application.php', $pattern, $label);
+}
+
+$switchRouteTargets = [
+    'modules/home/controllers/DefaultController.php',
+    'config/web.php',
+];
+$switchRoutePatterns = [
+    '/switch-application/i' => 'removed switch-application route',
+    '/actionSwitchApplication\b/' => 'removed actionSwitchApplication action',
+    '/staffAuth->switchApplication\s*\(/' => 'removed staffAuth switchApplication call',
+];
+
+foreach ($switchRouteTargets as $relativePath) {
+    foreach ($switchRoutePatterns as $pattern => $label) {
+        $assertNoPattern($relativePath, $pattern, $label);
+    }
+}
+
+$assertNoPattern($applicationAccessService, '/\bStaffRole\b/', 'StaffRole dependency in ApplicationAccessService');
+
+$layoutTargets = [
+    'modules/home/views/default/application.php',
+    'modules/home/controllers/DefaultController.php',
+    'config/web.php',
+];
+$layoutPatterns = [
+    '/views\/layouts\/main\.php/i' => 'legacy global layout reference',
+    '/modules\/icp\/views\/layouts\/admin\.php/i' => 'legacy ICP layout reference',
+];
+
+foreach ($layoutTargets as $relativePath) {
+    foreach ($layoutPatterns as $pattern => $label) {
+        $assertNoPattern($relativePath, $pattern, $label);
     }
 }
 
