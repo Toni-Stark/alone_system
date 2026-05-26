@@ -24,6 +24,8 @@ $userMenu = is_array($userMenu) ? $userMenu : [];
 $profileUrl = $userMenu['profileUrl'] ?? $placeholderUrl;
 $settingsUrl = $userMenu['settingsUrl'] ?? $placeholderUrl;
 $logoutUrl = $userMenu['logoutUrl'] ?? ['/home/user/logout'];
+$applicationSwitchUrl = ['/home/default/application'];
+$staffAuth = null;
 $identity = null;
 
 if (Yii::$app->has('staffAuth')) {
@@ -66,6 +68,81 @@ $readIdentityField = static function ($identity, string $field): ?string {
     return null;
 };
 
+$readIdentityArrayField = static function ($identity, string $field): ?array {
+    if ($identity === null) {
+        return null;
+    }
+
+    $value = null;
+
+    if (is_array($identity) && array_key_exists($field, $identity)) {
+        $value = $identity[$field];
+    } elseif ($identity instanceof ArrayAccess && $identity->offsetExists($field)) {
+        $value = $identity[$field];
+    } elseif ($identity instanceof BaseObject && $identity->canGetProperty($field)) {
+        $value = $identity->{$field};
+    } elseif (is_object($identity) && property_exists($identity, $field)) {
+        $value = $identity->{$field};
+    } elseif (is_object($identity) && method_exists($identity, '__isset') && isset($identity->{$field})) {
+        $value = $identity->{$field};
+    } elseif (is_object($identity) && method_exists($identity, $field)) {
+        $value = $identity->{$field}();
+    }
+
+    return is_array($value) ? $value : null;
+};
+
+$readAppField = static function ($app, string $field) {
+    if (is_array($app) && array_key_exists($field, $app)) {
+        return $app[$field];
+    }
+    if ($app instanceof ArrayAccess && $app->offsetExists($field)) {
+        return $app[$field];
+    }
+    if ($app instanceof BaseObject && $app->canGetProperty($field)) {
+        return $app->{$field};
+    }
+    if (is_object($app) && property_exists($app, $field)) {
+        return $app->{$field};
+    }
+    if (is_object($app) && method_exists($app, '__isset') && isset($app->{$field})) {
+        return $app->{$field};
+    }
+
+    return null;
+};
+
+$countValidApps = static function (array $apps) use ($readAppField): int {
+    $count = 0;
+
+    foreach ($apps as $app) {
+        $appIdValue = $readAppField($app, 'app_id');
+        $moduleValue = $readAppField($app, 'module');
+        $appId = is_scalar($appIdValue) ? (int)$appIdValue : 0;
+        $module = is_scalar($moduleValue) || (is_object($moduleValue) && method_exists($moduleValue, '__toString'))
+            ? trim((string)$moduleValue)
+            : '';
+        if ($appId <= 0 || $module === '') {
+            continue;
+        }
+
+        $count++;
+    }
+
+    return $count;
+};
+
+$availableApps = $readIdentityArrayField($identity, 'available_apps');
+if ($availableApps === null && $staffAuth !== null && method_exists($staffAuth, 'getApps')) {
+    try {
+        $apps = $staffAuth->getApps();
+        $availableApps = is_array($apps) ? $apps : [];
+    } catch (Throwable $e) {
+        $availableApps = [];
+    }
+}
+$showApplicationSwitch = $countValidApps($availableApps ?? []) > 1;
+
 $displayName = null;
 foreach (['nickname', 'login_name', 'username', 'name', 'displayName', 'realname'] as $field) {
     $displayName = $readIdentityField($identity, $field);
@@ -99,6 +176,12 @@ $displayName = $displayName ?: '员工';
                 <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
                     <i class="fas fa-cog mr-2"></i>账号设置
                 </a>
+                <?php if ($showApplicationSwitch): ?>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Html::encode(Url::to($applicationSwitchUrl)) ?>">
+                        <i class="fas fa-exchange-alt mr-2"></i>切换应用
+                    </a>
+                <?php endif; ?>
                 <div class="dropdown-divider"></div>
                 <a class="dropdown-item" href="<?= Html::encode(Url::to($logoutUrl)) ?>">
                     <i class="fas fa-sign-out-alt mr-2"></i>退出
