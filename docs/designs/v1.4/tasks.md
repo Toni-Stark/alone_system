@@ -1,7 +1,7 @@
 # Tasks - v1.4
 
 ## task-01 · 迁移应用注册与本地环境参数
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/web.php
@@ -25,7 +25,7 @@
   3. `! grep -n -E "'beian' =>|app\\\\\\\\modules\\\\\\\\beian|'/beian'|\\bbeian\\b" config/web.php config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php` → 无命中
 
 ## task-02 · 新建 ISP 占位模块
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/isp/Module.php (新建)
