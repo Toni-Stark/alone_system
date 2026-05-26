@@ -73,7 +73,6 @@ class StaffController extends BaseController
     {
         $model = new Staff([
             'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-            'app_id' => RbacDefaults::DEFAULT_APP_ID,
             'type' => Staff::TYPE_NORMAL,
             'status' => RbacDefaults::STATUS_ACTIVE,
             'dept_id' => (int)Yii::$app->request->get('dept_id', 0),
@@ -161,7 +160,6 @@ class StaffController extends BaseController
         return Staff::find()
             ->andWhere([
                 'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
-                'app_id' => RbacDefaults::DEFAULT_APP_ID,
             ]);
     }
 
@@ -321,7 +319,7 @@ class StaffController extends BaseController
     private function superiorOptions(Staff $model): array
     {
         $options = [0 => '无直属上级'];
-        $staffList = Staff::findActive(RbacDefaults::DEFAULT_MERCHANT_ID, RbacDefaults::DEFAULT_APP_ID)
+        $staffList = Staff::findActive(RbacDefaults::DEFAULT_MERCHANT_ID)
             ->orderBy(['dept_id' => SORT_ASC, 'uid' => SORT_ASC])
             ->all();
 

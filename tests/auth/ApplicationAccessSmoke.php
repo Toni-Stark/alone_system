@@ -94,7 +94,6 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
 $staff = new class extends Staff {
     public $uid = 2001;
     public $merchant_id = 0;
-    public $app_id = 1;
     public $type = Staff::TYPE_NORMAL;
     public $status = RbacDefaults::STATUS_ACTIVE;
     public $login_name = 'access_smoke';
@@ -182,13 +181,11 @@ $renderApplication = static function (Staff $staff) use ($staffAuth, $resetRespo
 
 $staff->status = RbacDefaults::STATUS_ACTIVE;
 $staff->type = Staff::TYPE_NORMAL;
-$staff->app_id = 0;
 $staff->app_ids = '';
 $noAppHtml = $renderApplication($staff);
 $assertSame(403, Yii::$app->response->statusCode, 'Application action should return HTTP 403 when no app is authorized.');
 $assertTrue(is_string($noAppHtml) && strpos($noAppHtml, '当前账号没有可用应用权限') !== false, 'No-app branch should render the independent forbidden page.');
 
-$staff->app_id = 1;
 $staff->app_ids = '1';
 $singleAppResponse = $renderApplication($staff);
 $assertTrue($singleAppResponse instanceof Response, 'Single application branch should return a redirect response.');

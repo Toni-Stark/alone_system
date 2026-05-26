@@ -8,17 +8,18 @@
 
 - 修改 `migrations/m260522_000300_create_rbac_tables.php`
   - 在初始 RBAC 表结构中为 `staff` 表补充 `app_ids` 字段定义，便于新环境直接具备员工多应用授权能力。
-  - 初始化种子员工时同步写入 `app_ids`，默认值与现有 `app_id` 保持一致。
+  - 初始 RBAC 表结构不再创建 `staff.app_id`，初始化种子员工直接写入 `app_ids`。
 
 - 新建 `migrations/m260526_000400_add_staff_app_ids.php`
   - 为已有环境的 `staff` 表新增 `app_ids` 字段。
   - 数据迁移时将历史 `staff.app_id` 写入 `app_ids`，确保升级后原有员工至少保留原应用访问入口。
+  - 回填完成后删除历史 `staff.app_id` 字段，并将员工手机号唯一约束调整为 `merchant_id + mobile`。
   - 迁移只处理员工应用授权字段，不改 `staff_role`、`role`、`action` 的应用上下文字段。
 
 - 修改 `common/models/rbac/Staff.php`
   - 增加 `app_ids` 属性说明、校验规则和字段标签。
   - 增加标准化授权应用列表的方法，例如 `getAuthorizedAppIds()`、`setAuthorizedAppIds()`、`hasAuthorizedApp()`。
-  - `app_ids` 为空时仅在兼容路径中回退到单个 `app_id`；新保存的数据必须写入标准化后的多应用列表。
+  - `app_ids` 是员工应用授权的唯一来源；模型不再读取或回退 `staff.app_id`。
   - 部门、直属上级等仍按当前后台默认应用上下文处理，不把 `app_ids` 当作部门或角色范围。
 
 - 修改 `common/services/auth/ApplicationAccessService.php`
@@ -162,7 +163,15 @@ DDL：
 
 ```sql
 ALTER TABLE `staff`
-  ADD COLUMN `app_ids` varchar(255) NOT NULL DEFAULT '' COMMENT '授权应用ID列表，逗号分隔' AFTER `app_id`;
+  ADD COLUMN `app_ids` varchar(500) NOT NULL DEFAULT '' COMMENT '授权应用ID列表，英文逗号分隔' AFTER `app_id`;
+
+UPDATE `staff`
+SET `app_ids` = CAST(`app_id` AS CHAR)
+WHERE `app_ids` = '' AND `app_id` > 0;
+
+ALTER TABLE `staff` DROP INDEX `uk_staff_mobile_scope`;
+ALTER TABLE `staff` DROP COLUMN `app_id`;
+ALTER TABLE `staff` ADD UNIQUE INDEX `uk_staff_mobile_scope` (`merchant_id`, `mobile`);
 ```
 
 字段说明：
@@ -170,13 +179,13 @@ ALTER TABLE `staff`
 - `staff.app_ids`
   - 员工可访问应用的唯一授权来源。
   - 存储格式为升序、去重后的正整数 ID，使用英文逗号分隔，例如 `1`、`1,2`。
-  - 空字符串表示未授权任何应用；只有迁移兼容读取时可回退到历史 `staff.app_id`。
+  - 空字符串表示未授权任何应用；运行时代码不再回退或读取历史 `staff.app_id`。
   - 写入时必须经过模型方法标准化，过滤非正整数、重复值和未注册应用 ID。
 
 - `staff.app_id`
-  - 保留为历史兼容、默认应用上下文和现有部门/员工唯一索引的一部分。
-  - 不再作为应用访问列表的主要读取来源。
-  - 新增或编辑员工时可将其设为 `app_ids` 中的第一个应用或当前 RBAC 默认应用，避免旧逻辑读取到空上下文。
+  - 本版本删除该字段。
+  - 仅在迁移阶段作为历史数据回填来源，回填到 `staff.app_ids` 后立即移除。
+  - 后续员工应用授权、员工查询和模型校验都不能再依赖该字段。
 
 - `staff_role.app_id`
   - 不变更表结构。
@@ -187,7 +196,7 @@ ALTER TABLE `staff`
 
 - 本版本不新增 `app_ids` 索引。
 - 理由是应用选择按登录员工单行读取后在 PHP 内解析，典型查询不会按 `app_ids` 反向检索员工集合；给逗号分隔字段加普通索引也无法可靠服务包含查询。
-- 现有 `uk_staff_mobile_scope (merchant_id, app_id, mobile)` 保持不变，用于兼容当前员工管理数据约束；本版本不扩大唯一索引改造范围。
+- 删除 `staff.app_id` 后，`uk_staff_mobile_scope` 调整为 `(merchant_id, mobile)`；登录名唯一约束保持不变。
 
 迁移方案：
 
@@ -200,9 +209,10 @@ SET `app_ids` = CAST(`app_id` AS CHAR)
 WHERE `app_ids` = '' AND `app_id` > 0;
 ```
 
-3. 对测试种子和初始迁移补写 `app_ids`，确保新库和升级库行为一致。
-4. 部署顺序为先迁移数据库，再发布代码；代码读取阶段兼容 `app_ids` 为空的历史记录，写入阶段统一保存标准化列表。
-5. 回滚迁移只删除 `app_ids` 字段；回滚后多应用授权信息会丢失，因此生产回滚前需先导出员工授权列表。
+3. 删除旧 `uk_staff_mobile_scope (merchant_id, app_id, mobile)`，删除 `staff.app_id`，重建 `uk_staff_mobile_scope (merchant_id, mobile)`。
+4. 对测试种子和初始迁移补写 `app_ids`，确保新库和升级库行为一致。
+5. 部署顺序为先迁移数据库，再发布代码；代码读取阶段不兼容缺失 `app_ids` 的旧表结构。
+6. 回滚迁移会用 `app_ids` 的第一个应用恢复 `app_id`，再删除 `app_ids`；多应用授权信息会丢失，因此生产回滚前需先导出员工授权列表。
 
 ## 4. 接口设计
 
@@ -263,9 +273,10 @@ WHERE `app_ids` = '' AND `app_id` > 0;
   - 应用授权读取是单员工、低频、小集合场景，标准化字符串足够，且对旧 MySQL/MariaDB 兼容性更好。
   - 所有读写必须集中在 `Staff` 模型方法，避免业务代码散落字符串解析。
 
-- 保留 `staff.app_id`，但不再把它作为应用访问列表
-  - 直接删除或重定义 `app_id` 会牵动员工唯一索引、部门校验、历史查询和种子数据，超出本版本必要范围。
-  - 保留字段可以降低迁移风险；新的授权语义由 `app_ids` 明确承担。
+- 删除 `staff.app_id`，只保留 `staff.app_ids` 作为员工应用授权来源
+  - 本版本目标就是解决员工单应用字段造成的授权表达混乱，因此不能继续保留旧字段作为兼容路径。
+  - `staff_role.app_id`、`role.app_id`、`action.app_id`、`department.app_id` 仍保留，它们表示应用内 RBAC 上下文，不表示员工能访问哪些应用。
+  - 删除旧字段后，员工查询、直属上级、部门校验和角色绑定都必须显式区分“员工是否存在”和“员工是否授权当前应用”。
 
 - 应用选择页使用直链而不是隐藏提交切换接口
   - 服务端渲染前已经过滤出可访问应用，前端不需要再次提交 `app_id`。
@@ -289,7 +300,7 @@ WHERE `app_ids` = '' AND `app_id` > 0;
 
 - `ApplicationAccessService` 目前显式引用 `StaffRole` 推导应用列表，这是最关键的越权风险点；实现时必须删除该依赖，并用测试防止回归。
 
-- `StaffRole::validateStaff()` 当前按 `Staff::findActive(null, app_id)` 校验员工，改为多应用授权后如果不调整，会导致员工已授权某应用但 `staff.app_id` 不是该应用时无法绑定角色。
+- `StaffRole::validateStaff()` 必须按员工启用状态和 `staff.app_ids` 授权校验，不能再通过 `staff.app_id` 判断是否属于当前应用。
 
 - `RbacService::bindStaffRole()` 和 `getRoleIdsByStaffId()` 必须继续按当前应用查询角色绑定；不能因为员工有多个 `app_ids` 就跨应用绑定或读取所有角色。
 
@@ -305,7 +316,7 @@ WHERE `app_ids` = '' AND `app_id` > 0;
 
 - `staff.app_ids` 使用逗号分隔字段时，不能在业务查询里写 `LIKE '%1%'` 之类包含判断；授权判断必须读取员工记录后通过模型方法解析精确整数列表。
 
-- 历史员工如果依赖 `staff_role.app_id` 获得额外应用入口，迁移后这些入口会消失；上线前需要用查询脚本对比 `staff.app_id` 与 `staff_role.app_id` 差异，确认是否需要人工补写 `staff.app_ids`。
+- 历史员工如果依赖 `staff_role.app_id` 获得额外应用入口，迁移后这些入口会消失；上线前需要用查询脚本对比 `staff.app_ids` 与 `staff_role.app_id` 差异，确认是否需要人工补写 `staff.app_ids`。
 
 - `type=99` 用例要覆盖“授权应用内放行动作权限”和“未授权应用拒绝”两条路径，防止实现时把超级管理员重新变成跨应用身份。
 

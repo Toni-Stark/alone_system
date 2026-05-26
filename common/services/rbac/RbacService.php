@@ -348,11 +348,19 @@ class RbacService
             return [];
         }
 
-        return Staff::findActive($merchantId, $appId)
+        $staffList = Staff::findActive($merchantId)
             ->andWhere(['dept_id' => $departmentId])
             ->orderBy(['uid' => SORT_ASC])
-            ->asArray()
             ->all();
+
+        $rows = [];
+        foreach ($staffList as $staff) {
+            if ($staff->hasAuthorizedApp($appId)) {
+                $rows[] = $staff->toArray();
+            }
+        }
+
+        return $rows;
     }
 
     private function roleExists(int $roleId, int $appId, int $merchantId): bool

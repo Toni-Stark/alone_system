@@ -8,16 +8,17 @@
   - migrations/m260526_000400_add_staff_app_ids.php (新建)
   - common/models/rbac/Staff.php
 - 关键约束:
-  - 不能删除或重定义 `staff.app_id`，现有 `uk_staff_mobile_scope (merchant_id, app_id, mobile)` 必须保持不变。
+  - 必须删除 `staff.app_id`，员工应用授权只能由 `staff.app_ids` 表达。
+  - 删除旧字段后，`uk_staff_mobile_scope` 必须调整为 `(merchant_id, mobile)`。
   - 必须把 `app_ids` 保存为升序、去重后的正整数英文逗号列表。
   - 不能新增 `app_ids` 普通索引，也不能在业务查询里用 `LIKE '%1%'` 判断授权。
 - 任务目的: 对应 design 中“员工多应用授权来源改为 staff 表自身表达”和数据迁移目标。
 - 实现入口: migrations/m260522_000300_create_rbac_tables.php:127 createStaffTable(), migrations/m260522_000300_create_rbac_tables.php:205 insertSeedData(), common/models/rbac/Staff.php:54 rules()
-- 期望行为: 新库和升级库都具备 `staff.app_ids` 字段；历史员工回填现有 `app_id`；`Staff` 模型提供 `getAuthorizedAppIds()`、`setAuthorizedAppIds()`、`hasAuthorizedApp()` 并在保存时标准化新数据。
+- 期望行为: 新库和升级库都具备 `staff.app_ids` 字段；升级库用历史 `app_id` 回填后删除 `staff.app_id`；`Staff` 模型提供 `getAuthorizedAppIds()`、`setAuthorizedAppIds()`、`hasAuthorizedApp()` 并在保存时标准化新数据。
 - 范围边界:
-  - 必须: 初始迁移和新增迁移都写入 `app_ids`，回滚新增迁移时删除该字段。
+  - 必须: 初始迁移和新增迁移都写入 `app_ids`；新增迁移负责回填、删旧字段和替换手机号唯一索引。
   - 不能: 修改 `staff_role`、`role`、`action` 的表结构或应用上下文字段。
-  - 不做: 不改造员工唯一索引，不做反向按 `app_ids` 查询员工集合。
+  - 不做: 不做反向按 `app_ids` 查询员工集合。
 - 验收标准:
   1. `grep -n "app_ids" migrations/m260522_000300_create_rbac_tables.php migrations/m260526_000400_add_staff_app_ids.php common/models/rbac/Staff.php` → 至少命中表字段、种子写入、模型规则和模型方法。
   2. `php -l migrations/m260522_000300_create_rbac_tables.php && php -l migrations/m260526_000400_add_staff_app_ids.php && php -l common/models/rbac/Staff.php` → 均输出 `No syntax errors detected`。

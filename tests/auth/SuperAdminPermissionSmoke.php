@@ -95,7 +95,6 @@ $staff = static function (int $staffType, string $appIds): Staff {
     $staff = new class extends Staff {
         public $uid = 4001;
         public $merchant_id = 0;
-        public $app_id = 1;
         public $type = Staff::TYPE_NORMAL;
         public $status = RbacDefaults::STATUS_ACTIVE;
         public $login_name = 'super_admin_permission_smoke';
