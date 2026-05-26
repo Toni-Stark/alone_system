@@ -94,7 +94,7 @@
   3. `php -l modules/home/controllers/DefaultController.php && php -l modules/home/views/default/application.php && php -l modules/home/views/default/forbidden.php && php -l config/web.php` → 均输出 `No syntax errors detected`。
 
 ## task-05 · 员工管理表单支持授权应用多选
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - modules/home/controllers/rbac/StaffController.php

@@ -78,6 +78,7 @@ class StaffController extends BaseController
             'status' => RbacDefaults::STATUS_ACTIVE,
             'dept_id' => (int)Yii::$app->request->get('dept_id', 0),
         ]);
+        $model->setAuthorizedAppIds($this->defaultAuthorizedAppIds());
         $roleIds = [];
 
         if ($this->loadStaffForm($model, $roleIds) && $this->saveStaff($model, $roleIds)) {
@@ -130,6 +131,7 @@ class StaffController extends BaseController
             'model' => $model,
             'roleIds' => $roleIds,
             'departmentOptions' => $this->departmentOptions(false),
+            'applicationOptions' => $this->applicationOptions(),
             'roleOptions' => $this->roleOptions(),
             'superiorOptions' => $this->superiorOptions($model),
             'sexOptions' => [
@@ -178,6 +180,7 @@ class StaffController extends BaseController
         $model->dept_id = (int)($data['dept_id'] ?? $model->dept_id);
         $model->superior_id = (int)($data['superior_id'] ?? $model->superior_id);
         $model->password = (string)($data['password'] ?? '');
+        $model->setAuthorizedAppIds($this->normalizeAuthorizedAppIds((array)($data['app_ids'] ?? [])));
         $roleIds = $this->normalizeIds((array)Yii::$app->request->post('role_id', []));
 
         return true;
@@ -252,6 +255,67 @@ class StaffController extends BaseController
         }
 
         return $options;
+    }
+
+    private function applicationOptions(): array
+    {
+        $configured = Yii::$app->params['applications'] ?? [];
+        if (!is_array($configured)) {
+            $configured = [];
+        }
+
+        $options = [];
+        foreach ($configured as $key => $config) {
+            if (!is_array($config)) {
+                continue;
+            }
+
+            $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
+            if ($appId <= 0) {
+                continue;
+            }
+
+            $label = trim((string)($config['label'] ?? ''));
+            if ($label === '') {
+                $label = trim((string)($config['brand'] ?? ''));
+            }
+            if ($label === '') {
+                $label = trim((string)($config['module'] ?? ''));
+            }
+
+            $options[$appId] = $label === '' ? '应用 #' . $appId : $label;
+        }
+
+        if ($options === []) {
+            $options[RbacDefaults::DEFAULT_APP_ID] = '当前 RBAC 应用';
+        }
+
+        ksort($options);
+
+        return $options;
+    }
+
+    private function defaultAuthorizedAppIds(): array
+    {
+        $applicationIds = array_map('intval', array_keys($this->applicationOptions()));
+        if (in_array(RbacDefaults::DEFAULT_APP_ID, $applicationIds, true)) {
+            return [RbacDefaults::DEFAULT_APP_ID];
+        }
+
+        return $applicationIds === [] ? [RbacDefaults::DEFAULT_APP_ID] : [(int)$applicationIds[0]];
+    }
+
+    private function normalizeAuthorizedAppIds(array $appIds): array
+    {
+        $allowed = array_fill_keys(array_map('intval', array_keys($this->applicationOptions())), true);
+        $normalized = [];
+        foreach ($this->normalizeIds($appIds) as $appId) {
+            if (isset($allowed[$appId])) {
+                $normalized[$appId] = $appId;
+            }
+        }
+
+        return $normalized === [] ? $this->defaultAuthorizedAppIds() : array_values($normalized);
     }
 
     private function superiorOptions(Staff $model): array
