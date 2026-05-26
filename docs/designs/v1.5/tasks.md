@@ -22,7 +22,7 @@
   3. `grep -n "home/default/application" views/layouts/module-admin/_navbar.php` → 至少命中 1 行
 
 ## task-02 · 扩展登录静态检查覆盖后台 navbar
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - tests/auth/LoginStaticCheck.php
