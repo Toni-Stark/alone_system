@@ -25,7 +25,7 @@
   3. `php -l common/services/auth/StaffIdentity.php && php -l common/services/auth/ApplicationAccessService.php && php -l common/components/StaffAuthComponent.php && php -l common/services/auth/StaffAuthService.php` → 均输出 `No syntax errors detected`
 
 ## task-02 · 覆盖超级管理员不扩张应用范围
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - tests/auth/ApplicationAccessSmoke.php
