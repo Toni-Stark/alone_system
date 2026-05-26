@@ -1,7 +1,7 @@
 # Tasks - v1.2
 
 ## task-01 · 隔离应用选择页控制器渲染
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - modules/home/controllers/DefaultController.php
@@ -16,7 +16,7 @@
   - 不能: 不能从 params['visibleApps'] 或前端传参拼装应用列表。
   - 不做: 不重构 ApplicationAccessService、StaffAuthService 或后台整体菜单体系。
 - 验收标准:
-  1. `grep -n "\\$this->layout = false" modules/home/controllers/DefaultController.php` → 至少输出 1 行且位于 actionApplication() 内。
+  1. `grep -n '\$this->layout = false' modules/home/controllers/DefaultController.php` → 至少输出 1 行且位于 actionApplication() 内。
   2. `grep -n "getAvailableApps" modules/home/controllers/DefaultController.php` → 至少输出 1 行，证明仍由授权服务提供应用列表。
   3. `grep -n "switchApplication" modules/home/controllers/DefaultController.php` → 仍能看到 actionSwitchApplication() 内调用 staffAuth->switchApplication()。
 
@@ -36,9 +36,9 @@
   - 不能: 不能读取菜单、面包屑、模块上下文、visibleApps 或渲染 AdminLTE wrapper 元素。
   - 不做: 不新增独立 layout、asset、CSS 文件或 JS 文件。
 - 验收标准:
-  1. `grep -n "_app-card.php\\|renderFile" modules/home/views/default/application.php` → 无输出。
-  2. `grep -n "<!DOCTYPE html>\\|<html" modules/home/views/default/application.php` → 至少输出 1 行，证明视图输出完整页面骨架。
-  3. `grep -n "switch-application\\|csrfParam\\|csrfToken" modules/home/views/default/application.php` → 能命中切换地址和 CSRF 提交相关代码。
+  1. `! grep -nE '_app-card.php|renderFile' modules/home/views/default/application.php` → 无输出且退出码为 0。
+  2. `grep -nE '<!DOCTYPE html>|<html' modules/home/views/default/application.php` → 至少输出 1 行，证明视图输出完整页面骨架。
+  3. `grep -nE 'switch-application|csrfParam|csrfToken' modules/home/views/default/application.php` → 能命中切换地址和 CSRF 提交相关代码。
 
 ## task-03 · 补充应用选择页静态检查
 - 状态: pending
@@ -58,6 +58,6 @@
   - 不能: 不能让检查依赖浏览器、数据库或外部网络。
   - 不做: 不新增覆盖整个后台布局的端到端测试。
 - 验收标准:
-  1. `grep -n "_app-card.php" scripts/check-auth.sh` → 至少输出 1 行，证明脚本包含旧卡片调用回归检查。
-  2. `grep -n "layout = false\\|layout=false" scripts/check-auth.sh` → 至少输出 1 行，证明脚本包含独立布局回归检查。
+  1. `grep -n '_app-card.php' scripts/check-auth.sh` → 至少输出 1 行，证明脚本包含旧卡片调用回归检查。
+  2. `grep -nE 'layout = false|layout=false' scripts/check-auth.sh` → 至少输出 1 行，证明脚本包含独立布局回归检查。
   3. `bash scripts/check-auth.sh` → 输出 `Auth static checks and smoke tests passed.` 且退出码为 0。
