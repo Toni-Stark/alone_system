@@ -2,7 +2,7 @@
 
 ## 1. 整体方案概述
 
-本版本采用“Yii2 控制器入口 + 服务端验证码缓存 + Staff 账号密码校验 + HMAC Cookie 登录态 + 统一 StaffAuth 组件 + RBAC 服务校验”的方案：登录页复用 `docs/buddy/login-v2.html` 的结构与样式，前端只负责表单提交、加载态、错误展示和验证码刷新；后端通过 `UserController` 提供验证码、登录、退出和应用选择入口，通过 `StaffAuthService` 完成验证码校验、密码兼容验证、登录态签发和当前员工解析，通过 `StaffBaseController` 统一保护后台页面。应用跳转和权限判断复用现有 `staff`、`staff_role`、`role_action`、`action` 数据，不把权限、验证码答案或员工资料下放到前端，从而让 ICP 后台、公共 RBAC 页面和后续模块都能使用同一套登录身份。
+本版本采用“Yii2 全局登录拦截 + 控制器入口 + 服务端验证码缓存 + Staff 账号密码校验 + HMAC Cookie 登录态 + 统一 StaffAuth 组件 + RBAC 服务校验”的方案：登录页复用 `docs/buddy/login-v2.html` 的结构与样式，前端只负责表单提交、加载态、错误展示和验证码刷新；后端通过 `UserController` 提供验证码、登录、退出和应用选择入口，通过 `StaffAuthService` 完成验证码校验、密码兼容验证、登录态签发和当前员工解析，通过 `GlobalLoginGuard` 默认要求所有请求先登录，通过 `StaffBaseController` 统一保护后台页面和动作权限。应用跳转和权限判断复用现有 `staff`、`staff_role`、`role_action`、`action` 数据，不把权限、验证码答案或员工资料下放到前端，从而让 ICP 后台、公共 RBAC 页面和后续模块都能使用同一套登录身份。
 
 ## 2. 涉及模块与改动范围
 
@@ -14,6 +14,11 @@
   - 作为 Yii application component 挂到 `Yii::$app->staffAuth`。
   - 代理 `StaffAuthService`，向控制器和视图暴露 `identity`、`staff`、`appId`、`apps`、`roles`、`permissions` 等只读信息。
   - 不承担业务校验细节，避免组件和 service 各自实现一套 token 逻辑。
+
+- 新建 `common/components/GlobalLoginGuard.php`
+  - 作为 Yii bootstrap component 注册，在 `beforeRequest` 阶段执行全局登录限制。
+  - 默认只放行 `home/user/login`、`home/user/captcha`、`home/user/logout`、`home/default/error` 等明确公开入口；`home/default/forbidden` 也必须先登录后才能访问。
+  - 未登录页面请求跳转 `/home/user/login?redirect=<当前路径>`；Ajax、JSON 和 `/api/*` 请求返回 `UNAUTHENTICATED` JSON。
 
 - 新建 `common/components/StaffBaseController.php`
   - 统一后台登录态和权限校验基类。
@@ -42,12 +47,14 @@
 
 - 修改 `config/web.php`
   - 注册 `staffAuth` 组件。
+  - 注册 `globalLoginGuard` bootstrap 组件，确保未继承后台基类的普通 Controller 也不能匿名访问。
   - 增加认证 Cookie、验证码 Cookie、token 盐、默认过期时间、记住我过期时间等配置读取，优先从环境变量取值，开发环境才允许使用本地默认值。
   - 保留现有 URL rule，并新增清晰的登录相关规则：`home/user/login`、`home/user/captcha`、`home/user/logout`、`home/default/application`、`home/default/forbidden`。
 
 - 修改 `config/params.php`
   - 扩展应用注册配置，例如以 `app_id => module` 维护 ICP、Beian 等后台应用映射。
   - 保留 `visibleApps` 作为展示过滤，但登录后的可访问列表以员工授权数据为准。
+  - 增加 `auth.publicRoutes`，集中维护全局登录限制的公开入口 allow list。
   - 增加 `auth` 配置块的非敏感默认项；服务端盐不得硬编码在仓库中，应通过环境变量覆盖。
 
 - 新建 `modules/home/controllers/UserController.php`
@@ -122,6 +129,7 @@
 
 - 新建或修改测试/检查脚本
   - 增加登录页静态检查：禁止 `login.js` 或登录视图出现固定账号、固定密码、前端验证码答案。
+  - 增加全局登录限制静态检查：确认 `GlobalLoginGuard` 已注册到 bootstrap、公开入口集中配置且 forbidden 不匿名放行。
   - 增加 PHP 语法检查覆盖新建 service、component、controller、asset。
   - 增加认证 service 单元或 smoke 测试，覆盖 token 生成失效、验证码一次性、密码 hash 兼容、应用数量分支。
 

@@ -1,0 +1,54 @@
+<?php
+
+$root = dirname(__DIR__, 2);
+
+$fail = static function (string $message): void {
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+};
+
+$webConfig = file_get_contents($root . '/config/web.php');
+$paramsConfig = require $root . '/config/params.php';
+$guardSource = file_get_contents($root . '/common/components/GlobalLoginGuard.php');
+
+if ($webConfig === false || $guardSource === false) {
+    $fail('Unable to read global login guard files.');
+}
+
+if (strpos($webConfig, "'bootstrap' => ['log', 'globalLoginGuard']") === false) {
+    $fail('globalLoginGuard must be registered in application bootstrap.');
+}
+
+if (strpos($webConfig, "app\\\\common\\\\components\\\\GlobalLoginGuard") === false) {
+    $fail('GlobalLoginGuard component must be configured in config/web.php.');
+}
+
+$publicRoutes = $paramsConfig['auth']['publicRoutes'] ?? null;
+if (!is_array($publicRoutes)) {
+    $fail('auth.publicRoutes must be configured.');
+}
+
+$requiredPublicRoutes = [
+    'home/user/login',
+    'home/user/captcha',
+    'home/user/logout',
+    'home/default/error',
+];
+
+foreach ($requiredPublicRoutes as $route) {
+    if (!in_array($route, $publicRoutes, true)) {
+        $fail('Missing public auth route: ' . $route);
+    }
+}
+
+if (in_array('home/default/forbidden', $publicRoutes, true)) {
+    $fail('home/default/forbidden must require login.');
+}
+
+foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {
+    if (strpos($guardSource, $needle) === false) {
+        $fail('GlobalLoginGuard is missing required behavior: ' . $needle);
+    }
+}
+
+echo "GlobalLoginGuard static check passed.\n";

@@ -17,7 +17,7 @@ $config = [
     'id' => 'icp-platform-web',
     'name' => $params['systemName'],
     'basePath' => dirname(__DIR__),
-    'bootstrap' => ['log'],
+    'bootstrap' => ['log', 'globalLoginGuard'],
     'defaultRoute' => 'home/default/index',
     'timeZone' => 'Asia/Shanghai',
     'aliases' => [
@@ -41,6 +41,10 @@ $config = [
             'tokenExpire' => $params['auth']['tokenExpire'],
             'rememberExpire' => $params['auth']['rememberExpire'],
             'captchaExpire' => $params['auth']['captchaExpire'],
+        ],
+        'globalLoginGuard' => [
+            'class' => 'app\\common\\components\\GlobalLoginGuard',
+            'publicRoutes' => $params['auth']['publicRoutes'],
         ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',

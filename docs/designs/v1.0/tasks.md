@@ -6,19 +6,22 @@
 - 文件范围:
   - config/web.php
   - config/params.php
+  - common/components/GlobalLoginGuard.php (新建)
 - 关键约束:
   - 不能删除现有首页、RBAC、ICP、Beian、API URL rule。
   - 必须让认证 Cookie、验证码 Cookie、token 盐和过期时间优先从环境变量或本地覆盖配置读取。
+  - 必须全站默认要求登录访问，只有登录、验证码、退出和错误页等明确公开入口允许匿名访问。
 - 任务目的: 为 PRD 中登录接口、验证码接口、退出和应用选择入口提供统一 Yii 配置。
 - 实现入口: config/web.php:27, config/params.php:3
-- 期望行为: Web 配置注册 `staffAuth` 组件、登录相关 URL rule 和非敏感 auth 参数；生产环境不会依赖仓库内硬编码 token 盐。
+- 期望行为: Web 配置注册 `staffAuth` 组件、`globalLoginGuard` bootstrap 组件、登录相关 URL rule 和非敏感 auth 参数；生产环境不会依赖仓库内硬编码 token 盐，未登录访问非公开入口会被统一拦截。
 - 范围边界:
   - 必须: 增加 `home/user/login`、`home/user/captcha`、`home/user/logout`、`home/default/application`、`home/default/switch-application`、`home/default/forbidden` 路由。
+  - 必须: 增加 `auth.publicRoutes`，并确保 `home/default/forbidden` 不匿名放行。
   - 不能: 不能把线上 token 盐、Cookie validation key 或数据库密码写入仓库。
   - 不做: 不实现具体登录业务、验证码生成或权限判断。
 - 验收标准:
-  1. `php -l config/web.php && php -l config/params.php` -> 两个文件均输出 `No syntax errors detected`
-  2. `grep -n "staffAuth\\|home/user/login\\|home/user/captcha\\|home/default/application" config/web.php` -> 均能命中
+  1. `php -l config/web.php && php -l config/params.php && php -l common/components/GlobalLoginGuard.php` -> 三个文件均输出 `No syntax errors detected`
+  2. `grep -n "staffAuth\\|globalLoginGuard\\|home/user/login\\|home/user/captcha\\|home/default/application" config/web.php` -> 均能命中
   3. `grep -RInE "(authTokenSalt|tokenSalt).*['\\\"][A-Za-z0-9+/=]{24,}['\\\"]" config/web.php config/params.php` -> 无输出
 
 ## task-02 · 建立员工身份、密码兼容和应用访问服务
@@ -217,19 +220,21 @@
   - scripts/check-auth.sh (新建)
   - tests/auth/AuthServiceSmoke.php (新建)
   - tests/auth/LoginStaticCheck.php (新建)
+  - tests/auth/GlobalLoginGuardStaticCheck.php (新建)
   - tests/auth/ApplicationAccessSmoke.php (新建)
   - tests/auth/RbacPermissionSmoke.php (新建)
 - 关键约束:
   - 不能让测试依赖真实线上数据库、真实 Cookie 盐或外部网络。
   - 必须能机械检查登录页和 JS 中没有固定账号、固定密码或前端验证码答案。
+  - 必须能机械检查全局登录限制已经注册，且公开入口 allow list 不包含 forbidden。
 - 任务目的: 满足设计中认证 service、登录页静态检查、PHP 语法检查和权限分支 smoke 测试目标。
 - 实现入口: tests/rbac/ModuleAdminContextResolverSmoke.php:1, scripts/check-rbac.sh:1
-- 期望行为: 认证相关新文件可被脚本统一语法检查；静态检查能阻止原型假校验回归；smoke 测试覆盖 token 失效、验证码一次性、密码 hash 兼容、应用数量分支和 RBAC route 规范化。
+- 期望行为: 认证相关新文件可被脚本统一语法检查；静态检查能阻止原型假校验和匿名访问回归；smoke 测试覆盖 token 失效、验证码一次性、密码 hash 兼容、应用数量分支和 RBAC route 规范化。
 - 范围边界:
   - 必须: 检查命令可在本地开发环境直接运行并输出明确失败原因。
   - 不能: 不能在测试中打印明文密码、完整 token 或验证码答案。
   - 不做: 不建设完整浏览器端 E2E 自动化。
 - 验收标准:
   1. `bash scripts/check-auth.sh` -> 退出码为 0
-  2. `php tests/auth/LoginStaticCheck.php` -> 退出码为 0，且固定账号/前端验证码答案检查通过
+  2. `php tests/auth/LoginStaticCheck.php && php tests/auth/GlobalLoginGuardStaticCheck.php` -> 退出码为 0，且固定账号/前端验证码答案、全局登录限制检查通过
   3. `php tests/auth/AuthServiceSmoke.php && php tests/auth/ApplicationAccessSmoke.php && php tests/auth/RbacPermissionSmoke.php` -> 三个 smoke 测试退出码均为 0

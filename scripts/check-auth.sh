@@ -6,6 +6,7 @@ cd "$ROOT_DIR"
 
 required_files=(
   assets/LoginAsset.php
+  common/components/GlobalLoginGuard.php
   common/components/StaffAuthComponent.php
   common/components/StaffBaseController.php
   common/helpers/rbac/RouteContextHelper.php
@@ -22,6 +23,7 @@ required_files=(
   modules/home/views/user/login.php
   web/js/auth/login.js
   tests/auth/LoginStaticCheck.php
+  tests/auth/GlobalLoginGuardStaticCheck.php
   tests/auth/AuthServiceSmoke.php
   tests/auth/ApplicationAccessSmoke.php
   tests/auth/RbacPermissionSmoke.php
@@ -43,6 +45,7 @@ for file in "${php_files[@]}"; do
 done
 
 php tests/auth/LoginStaticCheck.php
+php tests/auth/GlobalLoginGuardStaticCheck.php
 php tests/auth/AuthServiceSmoke.php
 php tests/auth/ApplicationAccessSmoke.php
 php tests/auth/RbacPermissionSmoke.php

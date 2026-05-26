@@ -47,5 +47,11 @@ return [
         'captchaWidth' => $envInt('ICP_PLATFORM_CAPTCHA_WIDTH', 100),
         'captchaHeight' => $envInt('ICP_PLATFORM_CAPTCHA_HEIGHT', 37),
         'captchaFontFile' => getenv('ICP_PLATFORM_CAPTCHA_FONT_FILE') ?: '',
+        'publicRoutes' => [
+            'home/user/login',
+            'home/user/captcha',
+            'home/user/logout',
+            'home/default/error',
+        ],
     ],
 ];
