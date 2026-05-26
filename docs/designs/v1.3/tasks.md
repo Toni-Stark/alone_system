@@ -24,7 +24,7 @@
   3. `grep -RIn "app_ids.*LIKE\\|LIKE.*app_ids" common modules migrations` → 无输出。
 
 ## task-02 · 收敛应用授权计算到 Staff.app_ids
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/auth/ApplicationAccessService.php
