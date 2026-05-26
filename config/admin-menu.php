@@ -80,156 +80,6 @@ return [
                     ],
                 ],
                 [
-                    'label' => '核验管理',
-                    'icon' => 'fas fa-clipboard-check',
-                    'items' => [
-                        [
-                            'label' => '基础核验管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/basic/*',
-                            ],
-                        ],
-                        [
-                            'label' => '出口带宽核验管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/bandwidth/*',
-                            ],
-                        ],
-                        [
-                            'label' => 'APP 核验',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/app/*',
-                            ],
-                        ],
-                        [
-                            'label' => '核验统计',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/statistics/*',
-                            ],
-                        ],
-                        [
-                            'label' => '报告管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/report/*',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'label' => '核验设置',
-                    'icon' => 'fas fa-cogs',
-                    'items' => [
-                        [
-                            'label' => '基础核验设置',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/setting/basic/*',
-                            ],
-                        ],
-                        [
-                            'label' => '出口带宽核验设置',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/verification/setting/bandwidth/*',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'label' => '违规管理',
-                    'icon' => 'fas fa-exclamation-triangle',
-                    'items' => [
-                        [
-                            'label' => '基础违规管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/violation/basic/*',
-                            ],
-                        ],
-                        [
-                            'label' => '出口带宽违规管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/violation/bandwidth/*',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'label' => '数据管理',
-                    'icon' => 'fas fa-database',
-                    'items' => [
-                        [
-                            'label' => '基础数据管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/data/basic/*',
-                            ],
-                        ],
-                        [
-                            'label' => '域名数据管理',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/data/domain/*',
-                            ],
-                        ],
-                        [
-                            'label' => '核验信息查询',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/data/query/*',
-                            ],
-                        ],
-                        [
-                            'label' => '核验数据导出',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/data/export/*',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'label' => '未备案管理',
-                    'icon' => 'fas fa-search-minus',
-                    'items' => [
-                        [
-                            'label' => '未备案网站',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/unregistered/site/*',
-                            ],
-                        ],
-                        [
-                            'label' => '未备案域名',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/unregistered/domain/*',
-                            ],
-                        ],
-                    ],
-                ],
-                [
                     'label' => '信安漏覆盖',
                     'icon' => 'fas fa-shield-alt',
                     'items' => [
@@ -314,24 +164,24 @@ return [
                 ],
             ],
         ],
-        'beian' => [
-            'moduleName' => 'beian',
-            'label' => '备案',
-            'defaultRoute' => ['/beian/default/index'],
+        'isp' => [
+            'moduleName' => 'isp',
+            'label' => 'ISP',
+            'defaultRoute' => ['/isp/default/index'],
             'brand' => [
-                'label' => '备案管理后台',
-                'shortLabel' => '备案',
-                'url' => ['/beian/default/index'],
+                'label' => 'ISP 管理后台',
+                'shortLabel' => 'ISP',
+                'url' => ['/isp/default/index'],
             ],
             'items' => [
                 [
                     'label' => '仪表盘',
                     'icon' => 'fas fa-th-large',
-                    'route' => ['/beian/default/index'],
+                    'route' => ['/isp/default/index'],
                     'activeRoutes' => [
-                        'beian',
-                        'beian/default',
-                        'beian/default/index',
+                        'isp',
+                        'isp/default',
+                        'isp/default/index',
                     ],
                 ],
                 [

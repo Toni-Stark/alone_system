@@ -92,6 +92,33 @@ if ! grep -Eq 'homeUrl' "$application_view"; then
   exit 1
 fi
 
+legacy_entry_url="/beian"
+legacy_url_helper_pattern="Url::to\\(\\['${legacy_entry_url}'\\]\\)"
+legacy_href_pattern="href=\"${legacy_entry_url}\""
+legacy_app_entry_pattern="Beian|备案管理后台|备案模块占位入口|${legacy_url_helper_pattern}|${legacy_href_pattern}"
+
+fail_if_grep \
+  "Application selection page and access smoke must not reintroduce the old Beian application entry or legacy /beian link." \
+  "$legacy_app_entry_pattern" \
+  "$application_view" tests/auth/ApplicationAccessSmoke.php
+
+required_isp_access_patterns=(
+  "tests/auth/ApplicationAccessSmoke.php:app\\\\modules\\\\isp\\\\Module"
+  "tests/auth/ApplicationAccessSmoke.php:'homeUrl'[[:space:]]*=>[[:space:]]*'/isp'"
+  "tests/auth/ApplicationAccessSmoke.php:接入商信息核查系统"
+  "tests/auth/ApplicationAccessSmoke.php:href=\"/isp\""
+  "modules/home/views/default/application.php:homeUrl"
+)
+
+for entry in "${required_isp_access_patterns[@]}"; do
+  file="${entry%%:*}"
+  pattern="${entry#*:}"
+  if ! grep -n -E "$pattern" "$file" >/dev/null; then
+    echo "missing required ISP application access smoke or selection-page assertion in $file: $pattern" >&2
+    exit 1
+  fi
+done
+
 action_application_body="$(
   awk '
     /^[[:space:]]*public[[:space:]]+function[[:space:]]+actionApplication[[:space:]]*\(/ { in_method = 1 }

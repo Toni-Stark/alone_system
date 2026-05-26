@@ -4,25 +4,25 @@ use yii\helpers\Html;
 
 /** @var yii\web\View $this */
 
-$this->title = '备案占位';
+$this->title = '接入商信息核查系统';
 $this->params['breadcrumbs'][] = $this->title;
 
 $futureItems = [
     [
-        'title' => '备案主体',
-        'summary' => '后续恢复主体档案、主体资质、负责人信息等业务管理能力。',
+        'title' => 'ISP 主体信息',
+        'summary' => '后续提供接入商主体档案、资质状态和联系人信息核查能力。',
     ],
     [
-        'title' => '备案网站',
-        'summary' => '后续恢复网站备案信息、域名归属、网站状态等查询与维护入口。',
+        'title' => 'ISP 接入资源',
+        'summary' => '后续提供接入资源、服务范围和资源归属关系的核验入口。',
     ],
     [
-        'title' => '地区管理',
-        'summary' => '后续恢复省市区地区字典、归属关系和备案地区维护能力。',
+        'title' => '核查任务',
+        'summary' => '后续提供接入商信息核查任务、处理进度和结果确认流程。',
     ],
     [
-        'title' => '导入任务',
-        'summary' => '后续恢复备案数据导入、任务进度、结果核验和异常处理流程。',
+        'title' => '数据校验',
+        'summary' => '后续提供接入商数据导入校验、异常提示和修正记录能力。',
     ],
 ];
 ?>
@@ -42,14 +42,14 @@ $futureItems = [
             <div class="col-lg-9">
                 <div class="card">
                     <div class="card-header">
-                        <h3 class="card-title">备案业务入口</h3>
+                        <h3 class="card-title">ISP 信息核查入口</h3>
                     </div>
                     <div class="card-body">
                         <p class="lead mb-3">
-                            当前版本只提供备案应用占位首页，用于验证模块路由、首页入口、侧边栏入口和统一 AdminLTE 布局。
+                            当前版本提供接入商信息核查系统占位首页，用于验证 ISP 模块路由、首页入口、侧边栏入口和统一 AdminLTE 布局。
                         </p>
                         <p class="text-muted mb-4">
-                            备案主体、备案网站、地区管理、导入任务等真实业务会在后续版本按边界逐步恢复；当前不提供业务查询、编辑、导入或状态处理。
+                            接入商主体信息、接入资源、核查任务和数据校验等真实业务会在后续版本按边界逐步接入；当前不提供业务查询、编辑、导入或状态处理。
                         </p>
 
                         <div class="row">

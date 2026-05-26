@@ -115,7 +115,7 @@ $superAdminIdentity = new StaffIdentity([
 ]);
 
 $assertSame('home/rbac/staff/index', RouteContextHelper::normalizePermissionRoute('home/icp/rbac/staff/index'), 'Context RBAC route normalization failed.');
-$assertSame('home/rbac/auth/save', $service->normalizePermissionRoute('/home/beian/rbac/auth/save'), 'RbacService permission normalization failed.');
+$assertSame('home/rbac/auth/save', $service->normalizePermissionRoute('/home/isp/rbac/auth/save'), 'RbacService permission normalization failed.');
 
 $assertTrue($service->canAccess($identity, 'home/icp/rbac/staff/index', 1), 'Context RBAC route should match normalized action permission.');
 $assertTrue($service->canAccess($identity, 'home/rbac/role/index', 1), 'Legacy internal RBAC route should match action permission.');

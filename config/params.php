@@ -17,7 +17,7 @@ return [
     ],
     'visibleApps' => [
         'icp',
-        'beian',
+        'isp',
     ],
     'applications' => [
         1 => [
@@ -25,12 +25,14 @@ return [
             'label' => 'ICP',
             'brand' => 'ICP Platform',
             'homeUrl' => '/icp',
+            'description' => '工信数据核查系统',
         ],
         2 => [
-            'module' => 'beian',
-            'label' => 'Beian',
-            'brand' => 'Beian Platform',
-            'homeUrl' => '/beian',
+            'module' => 'isp',
+            'label' => 'ISP',
+            'brand' => 'ISP Platform',
+            'homeUrl' => '/isp',
+            'description' => '接入商信息核查系统',
         ],
     ],
     'defaultMerchantId' => 'default-merchant',

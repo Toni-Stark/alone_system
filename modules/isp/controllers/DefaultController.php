@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\beian\controllers;
+namespace app\modules\isp\controllers;
 
 use app\common\components\StaffBaseController;
 

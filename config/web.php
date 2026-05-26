@@ -73,7 +73,7 @@ $config = [
                 'home/default/forbidden' => 'home/default/forbidden',
                 'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
                 'icp' => 'icp/default/index',
-                'beian' => 'beian/default/index',
+                'isp' => 'isp/default/index',
                 'api' => 'api/default/index',
             ],
         ],
@@ -89,8 +89,8 @@ $config = [
         'icp' => [
             'class' => 'app\\modules\\icp\\Module',
         ],
-        'beian' => [
-            'class' => 'app\\modules\\beian\\Module',
+        'isp' => [
+            'class' => 'app\modules\isp\Module',
         ],
         'api' => [
             'class' => 'app\\modules\\api\\Module',

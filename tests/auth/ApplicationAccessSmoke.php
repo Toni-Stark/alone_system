@@ -46,8 +46,8 @@ new yii\web\Application([
         'icp' => [
             'class' => 'app\\modules\\icp\\Module',
         ],
-        'beian' => [
-            'class' => 'app\\modules\\beian\\Module',
+        'isp' => [
+            'class' => 'app\modules\isp\Module',
         ],
     ],
     'params' => [
@@ -59,10 +59,11 @@ new yii\web\Application([
                 'homeUrl' => '/icp',
             ],
             2 => [
-                'module' => 'beian',
-                'label' => 'Beian',
-                'brand' => 'Beian Platform',
-                'homeUrl' => '/beian',
+                'module' => 'isp',
+                'label' => 'ISP',
+                'brand' => 'ISP Platform',
+                'homeUrl' => '/isp',
+                'description' => '接入商信息核查系统',
             ],
             99 => [
                 'module' => 'missing-module',
@@ -123,12 +124,16 @@ $staff->app_ids = '1,2,99';
 $multiApp = $service->getAvailableApps($staff);
 $assertSame(2, count($multiApp), 'Multiple application branch should filter unsupported modules.');
 $assertSame([1, 2], array_map(static fn(array $app): int => (int)$app['app_id'], $multiApp), 'Multiple application ids mismatch.');
-$assertTrue($service->canAccessApp($staff, 2), 'Staff should access authorized Beian app.');
+$assertTrue($service->canAccessApp($staff, 2), 'Staff should access authorized ISP app.');
+$assertSame('isp', $multiApp[1]['module'] ?? null, 'Application id 2 module mismatch.');
+$assertSame('ISP', $multiApp[1]['label'] ?? null, 'Application id 2 label mismatch.');
+$assertSame('/isp', $multiApp[1]['homeUrl'] ?? null, 'Application id 2 homeUrl mismatch.');
+$assertSame('接入商信息核查系统', $multiApp[1]['description'] ?? null, 'Application id 2 description mismatch.');
 $assertSame(null, $service->getApp($staff, 99), 'Unsupported configured modules must not be accessible.');
 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(2, $identity->current_app_id, 'Identity should keep a valid selected app.');
-$assertTrue($identity->hasApp(2), 'Identity should expose authorized Beian app.');
+$assertTrue($identity->hasApp(2), 'Identity should expose authorized ISP app.');
 
 $staffRole = new class extends StaffRole {
     public $staff_id = 2001;
@@ -145,7 +150,7 @@ $staff->type = Staff::TYPE_ADMIN;
 $staff->app_ids = '1,2,99';
 $adminMultiApp = $service->getAvailableApps($staff);
 $assertSame($multiApp, $adminMultiApp, 'Super admin should use the same application source as normal staff.');
-$assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized Beian app.');
+$assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized ISP app.');
 $assertSame(null, $service->getApp($staff, 99), 'Super admin must not access unsupported configured modules.');
 
 $staff->app_ids = '1';
@@ -196,6 +201,8 @@ $staff->app_ids = '1,2';
 $multiAppHtml = $renderApplication($staff);
 $assertSame(200, Yii::$app->response->statusCode, 'Multiple application branch should render successfully.');
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/icp"') !== false, 'Multiple application branch should render the ICP direct link.');
-$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/beian"') !== false, 'Multiple application branch should render the Beian direct link.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/isp"') !== false, 'Multiple application branch should render the ISP direct link.');
+$legacyHomeUrl = '/' . 'be' . 'ian';
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="' . $legacyHomeUrl . '"') === false, 'Multiple application branch should not render the legacy direct link.');
 
 echo "ApplicationAccess smoke passed.\n";

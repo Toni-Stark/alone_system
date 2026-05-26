@@ -8,7 +8,7 @@ return [
     ],
     'visibleApps' => [
         'icp',
-        'beian',
+        'isp',
     ],
     'defaultMerchantId' => 'local-merchant',
 ];
