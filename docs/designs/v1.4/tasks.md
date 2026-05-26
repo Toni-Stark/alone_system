@@ -93,7 +93,7 @@
   3. `! grep -R -n -E "Url::to\\(\\['/beian'\\]\\)|href=\"/beian\"|Beian|备案模块占位入口|备案管理后台" modules/home common/services/auth common/components config/params.php` → 无旧应用入口文案或链接命中
 
 ## task-05 · 收敛 ICP 菜单并迁移模块后台菜单为 ISP
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - config/admin-menu.php
