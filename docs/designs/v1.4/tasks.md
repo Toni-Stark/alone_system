@@ -47,7 +47,7 @@
   3. `! grep -R -n -E "app\\\\\\\\modules\\\\\\\\beian|Beian|备案管理后台|备案模块占位入口" modules/isp` → 无命中
 
 ## task-03 · 移除旧 Beian 模块入口
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/beian/Module.php
