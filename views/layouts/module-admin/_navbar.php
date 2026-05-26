@@ -22,14 +22,14 @@ $userMenu = $moduleAdmin['userMenu'] ?? [];
 $userMenu = is_array($userMenu) ? $userMenu : [];
 $profileUrl = $userMenu['profileUrl'] ?? $placeholderUrl;
 $settingsUrl = $userMenu['settingsUrl'] ?? $placeholderUrl;
-$logoutUrl = $userMenu['logoutUrl'] ?? $placeholderUrl;
+$logoutUrl = Url::to(['/home/user/logout']);
 $identity = null;
 
-if (Yii::$app->has('user', true)) {
+if (Yii::$app->has('staffAuth')) {
     try {
-        $user = Yii::$app->get('user', false);
-        if ($user !== null && $user !== false) {
-            $identity = $user->identity ?? null;
+        $staffAuth = Yii::$app->get('staffAuth', false);
+        if ($staffAuth !== null && $staffAuth !== false) {
+            $identity = $staffAuth->identity ?? null;
         }
     } catch (Throwable $e) {
         $identity = null;
@@ -53,6 +53,8 @@ $readIdentityField = static function ($identity, string $field): ?string {
         $value = $identity->{$field};
     } elseif (is_object($identity) && method_exists($identity, '__isset') && isset($identity->{$field})) {
         $value = $identity->{$field};
+    } elseif (is_object($identity) && method_exists($identity, $field)) {
+        $value = $identity->{$field}();
     }
 
     if (is_scalar($value)) {
@@ -64,13 +66,13 @@ $readIdentityField = static function ($identity, string $field): ?string {
 };
 
 $displayName = null;
-foreach (['username', 'name', 'nickname', 'displayName', 'realname'] as $field) {
+foreach (['nickname', 'login_name', 'username', 'name', 'displayName', 'realname'] as $field) {
     $displayName = $readIdentityField($identity, $field);
     if ($displayName !== null) {
         break;
     }
 }
-$displayName = $displayName ?: '未登录用户';
+$displayName = $displayName ?: '员工';
 ?>
 <nav class="main-header navbar navbar-expand navbar-white navbar-light module-admin-navbar">
     <ul class="navbar-nav">
@@ -97,7 +99,7 @@ $displayName = $displayName ?: '未登录用户';
                     <i class="fas fa-cog mr-2"></i>账号设置
                 </a>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item disabled" href="<?= Html::encode($logoutUrl) ?>" aria-disabled="true" title="暂未接入认证路由">
+                <a class="dropdown-item" href="<?= Html::encode($logoutUrl) ?>">
                     <i class="fas fa-sign-out-alt mr-2"></i>退出
                 </a>
             </div>

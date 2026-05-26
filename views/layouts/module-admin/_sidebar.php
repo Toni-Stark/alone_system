@@ -1,5 +1,6 @@
 <?php
 
+use app\common\services\rbac\ModuleMenuResolver;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -30,6 +31,19 @@ if (is_array($menuSource) && isset($menuSource['items']) && is_array($menuSource
 } else {
     $menuItems = [];
 }
+
+$identity = null;
+if (Yii::$app->has('staffAuth')) {
+    try {
+        $staffAuth = Yii::$app->get('staffAuth', false);
+        if ($staffAuth !== null && $staffAuth !== false) {
+            $identity = $staffAuth->identity ?? null;
+        }
+    } catch (Throwable $e) {
+        $identity = null;
+    }
+}
+$menuItems = ModuleMenuResolver::filter($menuItems, $identity);
 
 $normalizeRoute = static function ($route): string {
     if (is_array($route)) {

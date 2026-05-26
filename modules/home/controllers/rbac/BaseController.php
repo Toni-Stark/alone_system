@@ -2,17 +2,17 @@
 
 namespace app\modules\home\controllers\rbac;
 
+use app\common\components\StaffBaseController;
 use app\common\helpers\rbac\RouteContextHelper;
 use app\common\services\rbac\ModuleAdminContextResolver;
 use Yii;
 use yii\base\Action;
 use yii\filters\VerbFilter;
 use yii\helpers\Url;
-use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
-class BaseController extends Controller
+class BaseController extends StaffBaseController
 {
     private ?string $rbacModuleName = null;
     private array $rbacModuleContext = [];
@@ -45,6 +45,11 @@ class BaseController extends Controller
         $this->exposeRbacContextToView();
 
         return parent::beforeAction($action);
+    }
+
+    protected function authModuleName(): string
+    {
+        return $this->rbacModuleName();
     }
 
     protected function verbs(): array

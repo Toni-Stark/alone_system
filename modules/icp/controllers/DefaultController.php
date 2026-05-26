@@ -2,9 +2,7 @@
 
 namespace app\modules\icp\controllers;
 
-use yii\web\Controller;
-
-class DefaultController extends Controller
+class DefaultController extends BaseController
 {
     public function actionIndex(): string
     {

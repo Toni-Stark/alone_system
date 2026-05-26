@@ -2,6 +2,7 @@
 
 namespace app\common\models\rbac;
 
+use app\common\services\auth\StaffPasswordService;
 use app\common\services\rbac\RbacDefaults;
 use Yii;
 use yii\db\ActiveQuery;
@@ -134,11 +135,7 @@ class Staff extends ActiveRecord
 
     public function validatePassword(string $password): bool
     {
-        if ($this->login_pwd === '') {
-            return false;
-        }
-
-        return Yii::$app->security->validatePassword($password, $this->login_pwd);
+        return StaffPasswordService::validateStaffPassword($this, $password);
     }
 
     public function validateDepartment($attribute, $params): void

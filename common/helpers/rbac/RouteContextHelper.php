@@ -105,6 +105,17 @@ final class RouteContextHelper
         return preg_match(self::LEGACY_PATH_PATTERN, trim((string)$pathInfo, '/')) === 1;
     }
 
+    public static function normalizePermissionRoute(string $route): string
+    {
+        $route = trim($route, "/ \t\n\r\0\x0B");
+
+        if (preg_match('~^home/([^/]+)/rbac/(.+)$~', $route, $matches) === 1) {
+            return 'home/rbac/' . trim((string)($matches[2] ?? ''), '/');
+        }
+
+        return $route;
+    }
+
     private static function normalizeRbacRoute(string $route): string
     {
         $route = '/' . trim($route, '/');
