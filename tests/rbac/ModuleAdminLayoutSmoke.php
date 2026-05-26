@@ -8,6 +8,7 @@ require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
 
 $config = require $root . '/config/web.php';
+$config['components']['request']['cookieValidationKey'] = 'module-admin-layout-smoke-cookie-key';
 $config['components']['request']['scriptFile'] = $root . '/web/index.php';
 $config['components']['request']['scriptUrl'] = '/index.php';
 new yii\web\Application($config);

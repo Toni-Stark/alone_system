@@ -4,6 +4,9 @@ use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
 use app\common\services\rbac\RbacDefaults;
+use app\modules\home\controllers\DefaultController;
+use yii\base\Component;
+use yii\web\Response;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
 defined('YII_ENV') or define('YII_ENV', 'test');
@@ -12,6 +15,15 @@ defined('YII_ENABLE_ERROR_HANDLER') or define('YII_ENABLE_ERROR_HANDLER', false)
 $root = dirname(__DIR__, 2);
 require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
+
+$staffAuth = new class extends Component {
+    public ?Staff $staff = null;
+
+    public function getStaff(): ?Staff
+    {
+        return $this->staff;
+    }
+};
 
 new yii\web\Application([
     'id' => 'application-access-smoke',
@@ -25,6 +37,7 @@ new yii\web\Application([
             'scriptFile' => $root . '/web/index.php',
             'scriptUrl' => '/index.php',
         ],
+        'staffAuth' => $staffAuth,
     ],
     'modules' => [
         'home' => [
@@ -150,5 +163,42 @@ $assertSame([1], array_map(static fn(array $app): int => (int)$app['app_id'], $i
 
 $staff->status = RbacDefaults::STATUS_INACTIVE;
 $assertSame([], $service->getAvailableApps($staff), 'Inactive staff should have no applications.');
+
+$resetResponse = static function (): void {
+    Yii::$app->response->statusCode = 200;
+    Yii::$app->response->headers->removeAll();
+    Yii::$app->response->content = null;
+    Yii::$app->response->data = null;
+};
+
+$renderApplication = static function (Staff $staff) use ($staffAuth, $resetResponse) {
+    $staffAuth->staff = $staff;
+    $resetResponse();
+
+    $controller = new DefaultController('default', Yii::$app->getModule('home'));
+
+    return $controller->actionApplication();
+};
+
+$staff->status = RbacDefaults::STATUS_ACTIVE;
+$staff->type = Staff::TYPE_NORMAL;
+$staff->app_id = 0;
+$staff->app_ids = '';
+$noAppHtml = $renderApplication($staff);
+$assertSame(403, Yii::$app->response->statusCode, 'Application action should return HTTP 403 when no app is authorized.');
+$assertTrue(is_string($noAppHtml) && strpos($noAppHtml, '当前账号没有可用应用权限') !== false, 'No-app branch should render the independent forbidden page.');
+
+$staff->app_id = 1;
+$staff->app_ids = '1';
+$singleAppResponse = $renderApplication($staff);
+$assertTrue($singleAppResponse instanceof Response, 'Single application branch should return a redirect response.');
+$assertSame(302, $singleAppResponse->statusCode, 'Single application branch should redirect.');
+$assertSame('/icp', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized homeUrl.');
+
+$staff->app_ids = '1,2';
+$multiAppHtml = $renderApplication($staff);
+$assertSame(200, Yii::$app->response->statusCode, 'Multiple application branch should render successfully.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/icp"') !== false, 'Multiple application branch should render the ICP direct link.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/beian"') !== false, 'Multiple application branch should render the Beian direct link.');
 
 echo "ApplicationAccess smoke passed.\n";

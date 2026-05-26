@@ -46,7 +46,6 @@ required_files=(
   modules/home/views/rbac/action/form.php
   modules/home/views/rbac/auth/index.php
   modules/icp/components/MenuHelper.php
-  modules/icp/views/layouts/admin.php
   views/layouts/module-admin.php
   views/layouts/module-admin/_navbar.php
   views/layouts/module-admin/_sidebar.php
@@ -57,7 +56,8 @@ required_files=(
   web/js/rbac/action.js
   web/js/rbac/auth.js
   web/css/module-admin.css
-  views/layouts/sidebar.php
+  tests/auth/RbacPermissionSmoke.php
+  tests/rbac/ModuleAdminLayoutSmoke.php
 )
 
 for file in "${required_files[@]}"; do
@@ -110,7 +110,7 @@ for entry in "${required_js_context_patterns[@]}"; do
   fi
 done
 
-if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac|/home/icp/rbac" modules/home/views/rbac views/layouts/sidebar.php; then
+if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac|/home/icp/rbac" modules/home/views/rbac views/layouts/module-admin.php views/layouts/module-admin; then
   echo "old clickable RBAC entry or hardcoded context path found in RBAC views/sidebar." >&2
   exit 1
 fi
@@ -134,5 +134,8 @@ if grep -R -n "config/menu.php" common modules views; then
   echo "admin menus must be maintained in config/admin-menu.php instead of module-level menu files." >&2
   exit 1
 fi
+
+php tests/auth/RbacPermissionSmoke.php
+php tests/rbac/ModuleAdminLayoutSmoke.php
 
 echo "RBAC static checks passed."

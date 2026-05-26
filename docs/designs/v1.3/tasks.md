@@ -260,7 +260,7 @@
   3. `php -l tests/auth/LoginStaticCheck.php && php -l tests/auth/GlobalLoginGuardStaticCheck.php` → 均输出 `No syntax errors detected`。
 
 ## task-12 · 版本级回归验证与引用清理兜底
-- 状态: pending
+- 状态: failed
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07, task-08, task-09, task-10, task-11
 - 文件范围:
   - scripts/check-auth.sh
