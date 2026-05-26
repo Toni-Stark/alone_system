@@ -6,9 +6,9 @@ CMS v2 v0.1 is a Yii2 Basic based initialization baseline for the ICP Platform r
 
 v0.1 是初始化版本，不包含旧业务逻辑。
 
-This version only provides the new project skeleton, basic Web and Console entry points, AdminLTE based layout, and placeholder pages for the ICP and beian application boundaries. The existing `cms_v2/` directory is retained only as reference material for later rebuild work and is not a runtime dependency of this version.
+This version only provides the new project skeleton, basic Web and Console entry points, AdminLTE based layout, and placeholder pages for the ICP and ISP application boundaries. The existing `cms_v2/` directory is retained only as reference material for later rebuild work and is not a runtime dependency of this version.
 
-v0.1 does not restore legacy business flows, database models, data migration, permissions, ICP processing, beian processing, external API processing, or background jobs.
+v0.1 does not restore legacy business flows, database models, data migration, permissions, ICP processing, ISP processing, external API processing, or background jobs.
 
 ## Requirements
 
@@ -73,7 +73,7 @@ With the development server running, open:
 
 - Home: `http://localhost:8080/`
 - ICP placeholder: `http://localhost:8080/icp`
-- Beian placeholder: `http://localhost:8080/beian`
+- ISP placeholder: `http://localhost:8080/isp`
 
 These pages verify the v0.1 application shell, routing, layout, and module boundaries. They are not real business operation pages.
 

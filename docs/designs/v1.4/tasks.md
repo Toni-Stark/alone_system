@@ -159,7 +159,7 @@
   3. `! grep -R -n -E "app\\\\\\\\modules\\\\\\\\beian|home/beian/rbac|href=\"/beian\"|\\bbeian\\b|Beian" tests/auth` → 无旧模块测试命中
 
 ## task-08 · 强化静态检查与用户文档清理
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-05, task-06, task-07
 - 文件范围:
   - scripts/check-rbac.sh

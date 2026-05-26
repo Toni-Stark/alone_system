@@ -130,8 +130,55 @@ if grep -n -E "['\"]home/rbac/" config/admin-menu.php; then
   exit 1
 fi
 
+php <<'PHP'
+<?php
+$menu = require 'config/admin-menu.php';
+$expectedLabels = ['仪表盘', '信安漏覆盖', '工具集合', '系统管理'];
+$items = $menu['modules']['icp']['items'] ?? null;
+
+if (!is_array($items)) {
+    fwrite(STDERR, "config/admin-menu.php icp.items must be an array.\n");
+    exit(1);
+}
+
+$labels = array_map(static function (array $item): string {
+    return (string)($item['label'] ?? '');
+}, $items);
+
+if ($labels !== $expectedLabels) {
+    fwrite(STDERR, "config/admin-menu.php icp.items must contain exactly: " . implode(', ', $expectedLabels) . "\n");
+    fwrite(STDERR, "Actual icp.items labels: " . implode(', ', $labels) . "\n");
+    exit(1);
+}
+PHP
+
 if grep -R -n "config/menu.php" common modules views; then
   echo "admin menus must be maintained in config/admin-menu.php instead of module-level menu files." >&2
+  exit 1
+fi
+
+legacy_module="beian"
+legacy_route="/${legacy_module}"
+legacy_namespace_pattern="app\\\\modules\\\\${legacy_module}"
+legacy_path_pattern="modules/${legacy_module}"
+legacy_url_rule_pattern="'${legacy_route}'[[:space:]]*=>"
+legacy_url_helper_pattern="Url::to\\(\\['${legacy_route}'\\]\\)"
+legacy_href_pattern="href=\"${legacy_route}\""
+legacy_placeholder_pattern="Beian[[:space:]]+placeholder"
+old_beian_entry_pattern="${legacy_namespace_pattern}|${legacy_path_pattern}|${legacy_url_rule_pattern}|${legacy_url_helper_pattern}|${legacy_href_pattern}|${legacy_placeholder_pattern}"
+old_beian_entry_paths=(config modules common tests scripts README.md)
+
+if grep -R -n -E "$old_beian_entry_pattern" \
+  --exclude-dir=vendor \
+  --exclude-dir=runtime \
+  --exclude-dir=web/assets \
+  "${old_beian_entry_paths[@]}"; then
+  echo "old Beian effective entry reference found in current code, config, tests, scripts, or user docs." >&2
+  exit 1
+fi
+
+if grep -R -n -F "$legacy_route" README.md config/web.php config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php 2>/dev/null; then
+  echo "old /beian user-facing or runtime entry found in active config or README." >&2
   exit 1
 fi
 
