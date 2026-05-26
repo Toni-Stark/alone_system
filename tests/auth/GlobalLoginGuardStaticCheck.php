@@ -23,11 +23,15 @@ if (strpos($webConfig, "app\\\\common\\\\components\\\\GlobalLoginGuard") === fa
     $fail('GlobalLoginGuard component must be configured in config/web.php.');
 }
 
+$removedSwitchRoute = implode('/', ['home', 'default', 'switch-application']);
+$legacyMainLayout = implode('/', ['views', 'layouts', 'main.php']);
+$legacyIcpLayout = implode('/', ['modules', 'icp', 'views', 'layouts', 'admin.php']);
+
 $forbiddenWebConfigNeedles = [
-    'home/default/switch-application' => 'removed switch-application route',
+    $removedSwitchRoute => 'removed switch-application route',
     'switch-application' => 'removed switch-application URL rule',
-    'views/layouts/main.php' => 'legacy global layout reference',
-    'modules/icp/views/layouts/admin.php' => 'legacy ICP layout reference',
+    $legacyMainLayout => 'legacy global layout reference',
+    $legacyIcpLayout => 'legacy ICP layout reference',
 ];
 
 foreach ($forbiddenWebConfigNeedles as $needle => $label) {
