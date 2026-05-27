@@ -275,6 +275,15 @@ $assertSame(1, $boundLoginService->binds->checks, 'Wechat bind check should run 
 $assertFalse(Yii::$app->response->cookies->has('icp_staff_auth'), 'Wechat-bound rejected password login must not issue staff auth cookie.');
 $assertFalse(Yii::$app->response->cookies->has('icp_current_app'), 'Wechat-bound rejected password login must not issue current app cookie.');
 
+$boundLoginService->binds->bound = false;
+$resetResponse();
+$unboundAgainResult = $boundLoginService->login('bound_user', $loginPassword, 'K7P2', false);
+$assertTrue($unboundAgainResult['success'], 'Password login should recover after the wechat bind is removed.');
+$assertSame('OK', $unboundAgainResult['code'], 'Unbound-again staff password login should return OK for one app.');
+$assertSame(2, $boundLoginService->binds->checks, 'Wechat bind check should run again after unbind.');
+$assertTrue(Yii::$app->response->cookies->has('icp_staff_auth'), 'Unbound-again password login should issue staff auth cookie.');
+$assertTrue(Yii::$app->response->cookies->has('icp_current_app'), 'Unbound-again password login should issue current app cookie.');
+
 $wrongPasswordService = $makeLoginService($makeLoginStaff('wrong_password_user', $loginPassword), true);
 $resetResponse();
 $wrongPasswordResult = $wrongPasswordService->login('wrong_password_user', 'wrong-password', 'K7P2', false);

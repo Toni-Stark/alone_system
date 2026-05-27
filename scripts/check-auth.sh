@@ -183,6 +183,7 @@ fi
 php tests/auth/LoginStaticCheck.php
 php tests/auth/WechatOpenLoginStaticCheck.php
 php tests/auth/GlobalLoginGuardStaticCheck.php
+php tests/auth/StaffOauthBindServiceSmoke.php
 php tests/auth/AuthServiceSmoke.php
 php tests/auth/SuperAdminPermissionSmoke.php
 php tests/auth/ApplicationAccessSmoke.php

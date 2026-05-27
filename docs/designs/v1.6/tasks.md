@@ -249,7 +249,7 @@
   3. `grep -n "WechatOpenLoginStaticCheck.php" scripts/check-auth.sh` → 命中新增检查脚本调用
 
 ## task-09 · 补充绑定服务和密码禁用 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-06
 - 文件范围:
   - tests/auth/StaffOauthBindServiceSmoke.php (新建)
