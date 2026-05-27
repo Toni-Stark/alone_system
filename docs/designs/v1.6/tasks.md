@@ -48,7 +48,7 @@
   3. `grep -RIn "staff_oauth_bind\\|TYPE_WECHAT_OPEN\\|idx_staff_oauth_bind_identity" migrations/m260527_000500_create_staff_oauth_bind.php common/models/auth/StaffOauthBind.php` → 命中表名、类型常量和身份索引
 
 ## task-02 · 新增微信开放平台配置、state、HTTP 客户端和绑定服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/auth/WechatOpenLoginConfig.php (新建)
