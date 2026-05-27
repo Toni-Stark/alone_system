@@ -76,7 +76,7 @@
   3. `grep -RIn "beginTransaction\\|WECHAT_OPEN_BOUND_BY_OTHER_STAFF\\|WECHAT_OPEN_BOUND_OTHER_IDENTITY\\|hasActiveWechatOpenBind\\|findWechatOpenStaff" common/services/auth/StaffOauthBindService.php` → 命中事务和绑定冲突处理入口
 
 ## task-03 · 抽取可复用员工登录签发链路并禁用已绑定员工密码登录
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - common/services/auth/StaffAuthService.php

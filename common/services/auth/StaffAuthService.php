@@ -35,6 +35,7 @@ class StaffAuthService extends BaseObject
     private bool $resolved = false;
     private ?CaptchaService $captchaService = null;
     private ?ApplicationAccessService $applicationAccessService = null;
+    private ?StaffOauthBindService $staffOauthBindService = null;
 
     public function login(string $loginName, string $password, string $captcha, bool $remember = false, ?int $appId = null): array
     {
@@ -67,7 +68,15 @@ class StaffAuthService extends BaseObject
         if (!$staff->validatePassword($password)) {
             return $this->failure('PASSWORD_INVALID', '账号或密码错误。', ['refresh_captcha' => true]);
         }
+        if ($this->staffOauthBindService()->hasActiveWechatOpenBind($staff)) {
+            return $this->failure('WECHAT_OPEN_PASSWORD_DISABLED', '已绑定微信，请使用微信扫码登录。', ['refresh_captcha' => true]);
+        }
 
+        return $this->loginResolvedStaff($staff, $remember, $appId);
+    }
+
+    public function loginResolvedStaff(Staff $staff, bool $remember = false, ?int $appId = null): array
+    {
         $apps = $this->applicationAccessService()->getAvailableApps($staff);
         if ($apps === []) {
             $this->clearAuthCookie();
@@ -323,7 +332,7 @@ class StaffAuthService extends BaseObject
         return hash_hmac(self::TOKEN_ALGO, $message, $this->tokenSalt());
     }
 
-    private function createIdentity(Staff $staff, ?int $appId): StaffIdentity
+    protected function createIdentity(Staff $staff, ?int $appId): StaffIdentity
     {
         $roleIds = $appId ? $this->queryRoleIds($staff, $appId) : [];
         $permissions = $roleIds === [] ? [] : $this->queryPermissions($roleIds, $staff, (int)$appId);
@@ -423,14 +432,14 @@ class StaffAuthService extends BaseObject
         return array_values($permissions);
     }
 
-    private function findStaffByLoginName(string $loginName): ?Staff
+    protected function findStaffByLoginName(string $loginName): ?Staff
     {
         return Staff::find()
             ->andWhere(['login_name' => $loginName])
             ->one();
     }
 
-    private function isStaffActive(Staff $staff): bool
+    protected function isStaffActive(Staff $staff): bool
     {
         return (int)$staff->status === RbacDefaults::STATUS_ACTIVE;
     }
@@ -562,7 +571,7 @@ class StaffAuthService extends BaseObject
         }, $apps);
     }
 
-    private function captchaService(): CaptchaService
+    protected function captchaService(): CaptchaService
     {
         if ($this->captchaService === null) {
             $this->captchaService = new CaptchaService();
@@ -571,13 +580,22 @@ class StaffAuthService extends BaseObject
         return $this->captchaService;
     }
 
-    private function applicationAccessService(): ApplicationAccessService
+    protected function applicationAccessService(): ApplicationAccessService
     {
         if ($this->applicationAccessService === null) {
             $this->applicationAccessService = new ApplicationAccessService();
         }
 
         return $this->applicationAccessService;
+    }
+
+    protected function staffOauthBindService(): StaffOauthBindService
+    {
+        if ($this->staffOauthBindService === null) {
+            $this->staffOauthBindService = new StaffOauthBindService();
+        }
+
+        return $this->staffOauthBindService;
     }
 
     private function failure(string $code, string $message, array $data = []): array
