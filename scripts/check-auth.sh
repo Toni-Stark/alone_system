@@ -26,6 +26,7 @@ required_files=(
   views/layouts/module-admin/_navbar.php
   web/js/auth/login.js
   tests/auth/LoginStaticCheck.php
+  tests/auth/WechatOpenLoginStaticCheck.php
   tests/auth/GlobalLoginGuardStaticCheck.php
   tests/auth/AuthServiceSmoke.php
   tests/auth/SuperAdminPermissionSmoke.php
@@ -180,6 +181,7 @@ if ((${#super_admin_bypass_matches[@]} > 0)); then
 fi
 
 php tests/auth/LoginStaticCheck.php
+php tests/auth/WechatOpenLoginStaticCheck.php
 php tests/auth/GlobalLoginGuardStaticCheck.php
 php tests/auth/AuthServiceSmoke.php
 php tests/auth/SuperAdminPermissionSmoke.php

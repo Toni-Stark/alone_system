@@ -220,7 +220,7 @@
   3. `grep -RIn "openid\\|unionid" modules/home/views/rbac/staff/index.php || true` → 不应命中完整身份字段输出
 
 ## task-08 · 补充微信扫码登录静态安全检查
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06, task-07
 - 文件范围:
   - tests/auth/LoginStaticCheck.php
