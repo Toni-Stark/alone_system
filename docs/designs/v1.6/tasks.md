@@ -193,7 +193,7 @@
   3. `grep -RIn "home/user/profile" views/layouts/module-admin/_navbar.php config/web.php` → 命中可访问个人资料入口和 URL rule
 
 ## task-07 · 员工列表批量展示微信绑定状态
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/home/controllers/rbac/StaffController.php
