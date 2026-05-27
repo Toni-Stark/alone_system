@@ -22,8 +22,13 @@
     var openQr = document.getElementById('openQr');
     var closeQr = document.getElementById('closeQr');
     var qrOverlay = document.getElementById('qrOverlay');
-    var qrGrid = document.getElementById('qrGrid');
-    var qrTimer = null;
+    var wechatLoginMount = document.getElementById('wechatLoginMount');
+    var qrStatus = document.getElementById('qrStatus');
+    var qrStatusText = qrStatus ? qrStatus.querySelector('span') : null;
+    var wechatScriptUrl = 'https://res.wx.qq.com/connect/zh_CN/htmledition/js/wxLogin.js';
+    var wechatScriptPromise = null;
+    var wechatRequestId = 0;
+    var currentWechatState = '';
 
     function setEyeIcon(isPasswordHidden) {
         if (!eyeIcon) {
@@ -171,37 +176,157 @@
             });
     });
 
-    function buildQR() {
-        if (!qrGrid) {
+    function getWechatConfigUrl() {
+        return (openQr && openQr.getAttribute('data-config-url')) || '/home/user/wechat-open-config';
+    }
+
+    function withRedirectParam(url) {
+        var params = new URLSearchParams(window.location.search);
+        var redirect = params.get('redirect');
+
+        if (!redirect) {
+            return url;
+        }
+
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'redirect=' + encodeURIComponent(redirect);
+    }
+
+    function setQrStatus(message, state) {
+        if (!qrStatus || !qrStatusText) {
             return;
         }
 
-        var size = 21;
-        var seed = Date.now();
-        qrGrid.innerHTML = '';
+        qrStatus.classList.toggle('is-error', state === 'error');
+        qrStatus.classList.toggle('is-loading', state === 'loading');
+        qrStatusText.textContent = message || '等待扫码中...';
+    }
 
-        function isFinder(row, col) {
-            return (row < 7 && col < 7) || (row < 7 && col >= size - 7) || (row >= size - 7 && col < 7);
+    function clearWechatMount() {
+        if (wechatLoginMount) {
+            wechatLoginMount.innerHTML = '';
+        }
+        currentWechatState = '';
+    }
+
+    function showWechatPlaceholder(message) {
+        if (!wechatLoginMount) {
+            return;
         }
 
-        function randomCell(index) {
-            return Math.sin(seed * 0.0001 + index * 9301 + 49297) * 0.5 + 0.5;
+        wechatLoginMount.innerHTML = '';
+        var placeholder = document.createElement('div');
+        placeholder.className = 'wechat-login-placeholder';
+        placeholder.textContent = message;
+        wechatLoginMount.appendChild(placeholder);
+    }
+
+    function loadWechatScript() {
+        if (window.WxLogin) {
+            return Promise.resolve();
         }
 
-        for (var row = 0; row < size; row += 1) {
-            for (var col = 0; col < size; col += 1) {
-                var cell = document.createElement('div');
-                if (isFinder(row, col)) {
-                    var isInner = (row >= 2 && row <= 4 && col >= 2 && col <= 4)
-                        || (row >= 2 && row <= 4 && col >= size - 5 && col <= size - 3)
-                        || (row >= size - 5 && row <= size - 3 && col >= 2 && col <= 4);
-                    cell.className = isInner || row === 0 || row === 6 || col === 0 || col === 6 ? 'qr-px' : 'qr-px empty';
-                } else {
-                    cell.className = randomCell(row * size + col) > 0.5 ? 'qr-px' : 'qr-px empty';
+        if (wechatScriptPromise) {
+            return wechatScriptPromise;
+        }
+
+        wechatScriptPromise = new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = wechatScriptUrl;
+            script.async = true;
+            script.onload = function () {
+                if (window.WxLogin) {
+                    resolve();
+                    return;
                 }
-                qrGrid.appendChild(cell);
-            }
+                reject(new Error('WxLogin unavailable'));
+            };
+            script.onerror = function () {
+                reject(new Error('WxLogin script failed'));
+            };
+            document.head.appendChild(script);
+        }).catch(function (error) {
+            wechatScriptPromise = null;
+            throw error;
+        });
+
+        return wechatScriptPromise;
+    }
+
+    function renderWechatLogin(config) {
+        var data = config && config.data ? config.data : {};
+        var appId = data.appId || data.appid || '';
+        var redirectUri = data.redirectUri || data.redirect_uri || '';
+        var state = data.state || '';
+
+        if (!window.WxLogin || !wechatLoginMount || !appId || !redirectUri || !state) {
+            throw new Error('Invalid WxLogin config');
         }
+
+        clearWechatMount();
+        currentWechatState = state;
+
+        new window.WxLogin({
+            id: 'wechatLoginMount',
+            appid: appId,
+            scope: 'snsapi_login',
+            redirect_uri: redirectUri,
+            state: currentWechatState,
+            style: '',
+            href: ''
+        });
+        setQrStatus('等待扫码中...', '');
+    }
+
+    function openWechatLogin() {
+        if (!qrOverlay || !wechatLoginMount) {
+            return;
+        }
+
+        var requestId = wechatRequestId + 1;
+        wechatRequestId = requestId;
+        clearWechatMount();
+        showWechatPlaceholder('正在加载微信二维码...');
+        setQrStatus('正在获取扫码配置...', 'loading');
+        qrOverlay.classList.add('show');
+        qrOverlay.setAttribute('aria-hidden', 'false');
+
+        fetch(withRedirectParam(getWechatConfigUrl()), {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        })
+            .then(function (response) {
+                return response.json().then(function (payload) {
+                    if (!response.ok || !payload || !payload.success) {
+                        throw new Error((payload && payload.message) || '微信扫码登录暂不可用');
+                    }
+
+                    return payload;
+                });
+            })
+            .then(function (payload) {
+                if (requestId !== wechatRequestId) {
+                    return null;
+                }
+
+                setQrStatus('正在加载微信二维码...', 'loading');
+                return loadWechatScript().then(function () {
+                    if (requestId === wechatRequestId) {
+                        renderWechatLogin(payload);
+                    }
+                });
+            })
+            .catch(function (error) {
+                if (requestId !== wechatRequestId) {
+                    return;
+                }
+
+                clearWechatMount();
+                showWechatPlaceholder(error && error.message ? error.message : '微信扫码登录暂不可用，请稍后重试');
+                setQrStatus('微信扫码登录暂不可用', 'error');
+            });
     }
 
     function closeModal() {
@@ -209,16 +334,14 @@
             qrOverlay.classList.remove('show');
             qrOverlay.setAttribute('aria-hidden', 'true');
         }
-        clearInterval(qrTimer);
+        wechatRequestId += 1;
+        clearWechatMount();
+        setQrStatus('等待扫码中...', '');
     }
 
     if (openQr && qrOverlay) {
         openQr.addEventListener('click', function () {
-            buildQR();
-            qrOverlay.classList.add('show');
-            qrOverlay.setAttribute('aria-hidden', 'false');
-            clearInterval(qrTimer);
-            qrTimer = setInterval(buildQR, 3 * 60 * 1000);
+            openWechatLogin();
         });
     }
 

@@ -134,7 +134,7 @@
   3. `grep -RIn "access_token\\|refresh_token\\|appSecret" modules/home/controllers/UserController.php` → 不能出现向响应或 flash 拼接敏感字段的代码
 
 ## task-05 · 登录页前端改用真实 WxLogin 二维码
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/views/user/login.php
