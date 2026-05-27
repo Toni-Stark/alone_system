@@ -162,7 +162,7 @@
   3. `php -l modules/home/views/user/login.php` → 输出 `No syntax errors detected`
 
 ## task-06 · 实现个人中心微信绑定、解绑和导航入口
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/home/controllers/UserController.php

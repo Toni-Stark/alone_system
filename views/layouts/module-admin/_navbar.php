@@ -21,7 +21,7 @@ $contextLabel = $moduleAdmin['navbarLabel']
 $placeholderUrl = Url::to('#');
 $userMenu = $moduleAdmin['userMenu'] ?? [];
 $userMenu = is_array($userMenu) ? $userMenu : [];
-$profileUrl = $userMenu['profileUrl'] ?? $placeholderUrl;
+$profileUrl = $userMenu['profileUrl'] ?? ['/home/user/profile'];
 $settingsUrl = $userMenu['settingsUrl'] ?? $placeholderUrl;
 $logoutUrl = $userMenu['logoutUrl'] ?? ['/home/user/logout'];
 $applicationSwitchUrl = ['/home/default/application'];
@@ -170,7 +170,7 @@ $displayName = $displayName ?: '员工';
                 <span><?= Html::encode($displayName) ?></span>
             </a>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="moduleAdminUserDropdown">
-                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($profileUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
+                <a class="dropdown-item" href="<?= Html::encode(Url::to($profileUrl)) ?>">
                     <i class="fas fa-id-card mr-2"></i>个人资料
                 </a>
                 <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
