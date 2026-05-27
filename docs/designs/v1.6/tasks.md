@@ -104,7 +104,7 @@
   3. `php tests/auth/AuthServiceSmoke.php` → 输出 smoke 测试通过信息且退出码为 0
 
 ## task-04 · 实现登录页微信扫码配置接口和登录回调
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - modules/home/controllers/UserController.php
