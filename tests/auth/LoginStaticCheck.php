@@ -18,8 +18,9 @@ $applicationSelectionTargets = [
     'config/web.php',
 ];
 
+$navbarTarget = 'views/layouts/module-admin/_navbar.php';
 $applicationAccessService = 'common/services/auth/ApplicationAccessService.php';
-$targets = array_merge($loginTargets, $applicationSelectionTargets, [$applicationAccessService]);
+$targets = array_merge($loginTargets, $applicationSelectionTargets, [$navbarTarget, $applicationAccessService]);
 
 foreach ($targets as $relativePath) {
     $path = $root . '/' . $relativePath;
@@ -60,6 +61,23 @@ $assertNoPattern = static function (string $relativePath, string $pattern, strin
     ));
 };
 
+$assertHasPattern = static function (string $relativePath, string $pattern, string $label) use ($root, $fail): void {
+    $contents = file_get_contents($root . '/' . $relativePath);
+    if (!is_string($contents)) {
+        $fail('Unable to read static check target: ' . $relativePath);
+    }
+
+    if (preg_match($pattern, $contents) === 1) {
+        return;
+    }
+
+    $fail(sprintf(
+        'Required %s missing in %s',
+        $label,
+        $relativePath
+    ));
+};
+
 foreach ($loginTargets as $relativePath) {
     foreach ($forbiddenPatterns as $pattern => $label) {
         $assertNoPattern($relativePath, $pattern, $label);
@@ -80,6 +98,31 @@ $applicationViewPatterns = [
 foreach ($applicationViewPatterns as $pattern => $label) {
     $assertNoPattern('modules/home/views/default/application.php', $pattern, $label);
 }
+
+$navbarForbiddenPatterns = [
+    '/switch-application/i' => 'removed switch-application endpoint in navbar',
+    '/data-app-switch/i' => 'legacy app switch data hook in navbar',
+    '/\bfetch\s*\(/i' => 'front-end fetch submission in navbar',
+    '/\bPOST\b|method\s*=\s*[\'"]?post/i' => 'POST application selection flow in navbar',
+    '/<form\b/i' => 'form submission in navbar',
+    '/staffAuth->switchApplication\s*\(/' => 'staffAuth switchApplication call in navbar',
+    '/params\s*\[\s*[\'"]applications[\'"]\s*\]/' => 'global applications params source in navbar',
+];
+
+foreach ($navbarForbiddenPatterns as $pattern => $label) {
+    $assertNoPattern($navbarTarget, $pattern, $label);
+}
+
+$assertHasPattern(
+    $navbarTarget,
+    '/available_apps|getApps\s*\(/',
+    'server-authorized application source in navbar'
+);
+$assertHasPattern(
+    $navbarTarget,
+    '/[\'"]\/?home\/default\/application[\'"]/',
+    'application selection page link in navbar'
+);
 
 $switchRouteTargets = [
     'modules/home/controllers/DefaultController.php',

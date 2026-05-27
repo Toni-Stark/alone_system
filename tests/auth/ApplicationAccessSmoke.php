@@ -3,9 +3,12 @@
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
+use app\common\services\auth\StaffIdentity;
 use app\common\services\rbac\RbacDefaults;
 use app\modules\home\controllers\DefaultController;
 use yii\base\Component;
+use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\web\Response;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
@@ -18,10 +21,22 @@ require $root . '/vendor/yiisoft/yii2/Yii.php';
 
 $staffAuth = new class extends Component {
     public ?Staff $staff = null;
+    public ?StaffIdentity $identity = null;
+    public array $apps = [];
 
     public function getStaff(): ?Staff
     {
         return $this->staff;
+    }
+
+    public function getIdentity(): ?StaffIdentity
+    {
+        return $this->identity;
+    }
+
+    public function getApps(): array
+    {
+        return $this->apps;
     }
 };
 
@@ -89,6 +104,18 @@ $assertSame = static function ($expected, $actual, string $message) use ($fail):
 $assertTrue = static function ($actual, string $message) use ($fail): void {
     if ($actual !== true) {
         $fail($message . ' Expected true, got ' . var_export($actual, true));
+    }
+};
+
+$assertStringContains = static function (string $needle, string $haystack, string $message) use ($fail): void {
+    if (strpos($haystack, $needle) === false) {
+        $fail($message . ' Missing ' . var_export($needle, true));
+    }
+};
+
+$assertStringNotContains = static function (string $needle, string $haystack, string $message) use ($fail): void {
+    if (strpos($haystack, $needle) !== false) {
+        $fail($message . ' Unexpected ' . var_export($needle, true));
     }
 };
 
@@ -184,6 +211,21 @@ $renderApplication = static function (Staff $staff) use ($staffAuth, $resetRespo
     return $controller->actionApplication();
 };
 
+$renderNavbar = static function (?StaffIdentity $identity) use ($staffAuth, $resetResponse): string {
+    $staffAuth->identity = $identity;
+    $staffAuth->apps = $identity === null ? [] : $identity->available_apps;
+    $resetResponse();
+
+    $view = new yii\web\View();
+    $view->title = 'Navbar Smoke';
+
+    return $view->renderFile(Yii::getAlias('@app/views/layouts/module-admin/_navbar.php'), [
+        'moduleAdmin' => [
+            'label' => '用户中心',
+        ],
+    ]);
+};
+
 $staff->status = RbacDefaults::STATUS_ACTIVE;
 $staff->type = Staff::TYPE_NORMAL;
 $staff->app_ids = '';
@@ -204,5 +246,33 @@ $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/icp"') !==
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/isp"') !== false, 'Multiple application branch should render the ISP direct link.');
 $legacyHomeUrl = '/' . 'be' . 'ian';
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="' . $legacyHomeUrl . '"') === false, 'Multiple application branch should not render the legacy direct link.');
+
+$applicationSwitchHref = Html::encode(Url::to(['/home/default/application']));
+
+$staff->app_ids = '1';
+$singleNavbarIdentity = $service->createIdentity($staff);
+$singleNavbarHtml = $renderNavbar($singleNavbarIdentity);
+$assertStringNotContains('切换应用', $singleNavbarHtml, 'Single application navbar should not show the application switch entry.');
+$assertStringNotContains('href="' . $applicationSwitchHref . '"', $singleNavbarHtml, 'Single application navbar should not link to the application switch page.');
+$assertStringNotContains('href="/icp"', $singleNavbarHtml, 'Navbar must not render the ICP single application direct link.');
+$assertStringNotContains('href="/isp"', $singleNavbarHtml, 'Navbar must not render the ISP single application direct link.');
+
+$staff->app_ids = '1,2';
+$multiNavbarIdentity = $service->createIdentity($staff, 2);
+$multiNavbarHtml = $renderNavbar($multiNavbarIdentity);
+$assertStringContains('切换应用', $multiNavbarHtml, 'Multiple application navbar should show the application switch entry.');
+$assertStringContains('href="' . $applicationSwitchHref . '"', $multiNavbarHtml, 'Multiple application navbar should link to the application switch page.');
+$assertStringNotContains('href="/icp"', $multiNavbarHtml, 'Multiple application navbar must not render the ICP single application direct link.');
+$assertStringNotContains('href="/isp"', $multiNavbarHtml, 'Multiple application navbar must not render the ISP single application direct link.');
+
+$staff->app_ids = '99';
+$invalidNavbarApps = $service->getAvailableApps($staff);
+$assertSame([], $invalidNavbarApps, 'Unsupported authorized applications should be filtered before navbar rendering.');
+$invalidNavbarIdentity = $service->createIdentity($staff);
+$invalidNavbarHtml = $renderNavbar($invalidNavbarIdentity);
+$assertStringNotContains('切换应用', $invalidNavbarHtml, 'Invalid application navbar should not show the application switch entry.');
+$assertStringNotContains('href="' . $applicationSwitchHref . '"', $invalidNavbarHtml, 'Invalid application navbar should not link to the application switch page.');
+$assertStringNotContains('href="/icp"', $invalidNavbarHtml, 'Invalid application navbar must not render the ICP single application direct link.');
+$assertStringNotContains('href="/isp"', $invalidNavbarHtml, 'Invalid application navbar must not render the ISP single application direct link.');
 
 echo "ApplicationAccess smoke passed.\n";

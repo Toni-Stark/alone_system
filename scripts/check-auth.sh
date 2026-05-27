@@ -23,6 +23,7 @@ required_files=(
   modules/home/views/default/application.php
   modules/home/views/default/forbidden.php
   modules/home/views/user/login.php
+  views/layouts/module-admin/_navbar.php
   web/js/auth/login.js
   tests/auth/LoginStaticCheck.php
   tests/auth/GlobalLoginGuardStaticCheck.php
@@ -48,6 +49,7 @@ for file in "${php_files[@]}"; do
 done
 
 application_view="modules/home/views/default/application.php"
+module_admin_navbar="views/layouts/module-admin/_navbar.php"
 default_controller="modules/home/controllers/DefaultController.php"
 web_config="config/web.php"
 application_access_service="common/services/auth/ApplicationAccessService.php"
@@ -73,6 +75,11 @@ fail_if_grep \
   "$application_view"
 
 fail_if_grep \
+  "Module admin navbar must not use the removed switch interface, POST/fetch/form flow, old data hook, or global application source." \
+  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|<form\\b|staffAuth->switchApplication[[:space:]]*\\(|params[[:space:]]*\\[[[:space:]]*[\"']applications[\"'][[:space:]]*\\]" \
+  "$module_admin_navbar"
+
+fail_if_grep \
   "Removed application switch route/action must not reappear." \
   "switch-application|actionSwitchApplication|staffAuth->switchApplication" \
   "$default_controller" "$web_config"
@@ -89,6 +96,16 @@ fail_if_grep \
 
 if ! grep -Eq 'homeUrl' "$application_view"; then
   echo "Application selection page must render server-side filtered homeUrl links." >&2
+  exit 1
+fi
+
+if ! grep -Eq 'available_apps|getApps[[:space:]]*\(' "$module_admin_navbar"; then
+  echo "Module admin navbar must decide whether to show the application switch from authorized apps." >&2
+  exit 1
+fi
+
+if ! grep -Eq "[\"']/?home/default/application[\"']" "$module_admin_navbar"; then
+  echo "Module admin navbar must link application switching to /home/default/application." >&2
   exit 1
 fi
 
