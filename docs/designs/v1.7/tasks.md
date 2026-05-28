@@ -22,7 +22,7 @@
   2. `php -r '$m=require "config/admin-menu.php"; $ip=$m["modules"]["icp"]["items"][2]["items"][1]; if (($ip["route"][0]??null)!=="/icp/tool/ip-query" || !empty($ip["placeholder"])) exit(1);'` → 退出码为 0
 
 ## task-02 · 新增 ICP 工具控制器路由
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/controllers/BaseController.php
