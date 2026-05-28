@@ -46,7 +46,7 @@
   3. `grep -n "/beian/status" common/services/icp/WccOpenApiClient.php` → 至少输出 1 行。
 
 ## task-03 · 实现备案批量查询服务与域名规范化
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - common/services/icp/IcpBeianQueryService.php (新建)
