@@ -35,6 +35,27 @@ $assertFalse = static function ($actual, string $message) use ($fail): void {
     }
 };
 
+$assertHasKey = static function (array $array, string $key, string $message) use ($fail): void {
+    if (!array_key_exists($key, $array)) {
+        $fail($message . ' Missing key ' . $key . '.');
+    }
+};
+
+$assertResponseStructure = static function (array $response, string $message) use ($assertHasKey, $assertTrue): void {
+    foreach (['success', 'code', 'message', 'data'] as $key) {
+        $assertHasKey($response, $key, $message);
+    }
+    $assertTrue(is_array($response['data']), $message . ' data must be an array.');
+    $assertHasKey($response['data'], 'items', $message);
+    $assertTrue(is_array($response['data']['items']), $message . ' data.items must be an array.');
+};
+
+$assertItemStructure = static function (array $item, string $message) use ($assertHasKey): void {
+    foreach (['input', 'domain', 'beianNo', 'error'] as $key) {
+        $assertHasKey($item, $key, $message);
+    }
+};
+
 class IcpBeianQuerySmokeClient extends WccOpenApiClient
 {
     public bool $available = true;
@@ -86,6 +107,7 @@ $service = new IcpBeianQueryService([
 ]);
 
 $empty = $service->query(" \n\t\n");
+$assertResponseStructure($empty, 'Empty input response structure mismatch.');
 $assertFalse($empty['success'], 'Empty input should fail.');
 $assertSame('EMPTY_DOMAIN', $empty['code'], 'Empty input error code mismatch.');
 $assertSame([], $empty['data']['items'], 'Empty input should not return items.');
@@ -96,6 +118,7 @@ $missingClient->available = false;
 $missingConfig = (new IcpBeianQueryService([
     'client' => $missingClient,
 ]))->query('example.com');
+$assertResponseStructure($missingConfig, 'Missing config response structure mismatch.');
 $assertFalse($missingConfig['success'], 'Missing config should fail.');
 $assertSame('CONFIG_MISSING', $missingConfig['code'], 'CONFIG_MISSING code mismatch.');
 $assertSame(1, $missingClient->availabilityChecks, 'Availability should be checked once.');
@@ -142,8 +165,12 @@ $result = (new IcpBeianQueryService([
 
 $assertTrue($result['success'], 'Mixed batch should complete.');
 $assertSame('OK', $result['code'], 'Mixed batch code mismatch.');
+$assertResponseStructure($result, 'Mixed batch response structure mismatch.');
 $items = $result['data']['items'] ?? null;
 $assertSame(5, count($items), 'Cleaned non-empty item count mismatch.');
+foreach ($items as $index => $item) {
+    $assertItemStructure($item, 'Mixed batch item #' . $index . ' structure mismatch.');
+}
 $assertSame(
     ['example.com', '192.0.2.8', 'x.y.gov.cn', 'example.net', 'explode.test'],
     $client->queries,

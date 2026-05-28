@@ -140,7 +140,7 @@
   3. `grep -n "innerHTML\\|insertAdjacentHTML" tests/icp/IcpQueryStaticCheck.php` → 至少输出 1 行安全渲染禁用检查。
 
 ## task-07 · 补充备案查询服务 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - tests/icp/IcpBeianQueryServiceSmoke.php (新建)
