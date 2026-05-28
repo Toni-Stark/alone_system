@@ -111,7 +111,7 @@
   3. `grep -n -E "body\\s|\\.card\\s|\\.btn\\s|linear-gradient|background:[[:space:]]*#" web/css/icp/admin.css` → 无新增的 IP 查询全局覆盖匹配
 
 ## task-06 · 增加 ICP 工具页静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05
 - 文件范围:
   - tests/icp/IpQueryStaticCheck.php (新建)

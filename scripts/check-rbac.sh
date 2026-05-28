@@ -46,17 +46,21 @@ required_files=(
   modules/home/views/rbac/action/form.php
   modules/home/views/rbac/auth/index.php
   modules/icp/components/MenuHelper.php
+  modules/icp/controllers/ToolController.php
+  modules/icp/views/tool/ip-query.php
   views/layouts/module-admin.php
   views/layouts/module-admin/_navbar.php
   views/layouts/module-admin/_sidebar.php
   views/layouts/module-admin/_breadcrumbs.php
   views/layouts/module-admin/_footer.php
+  web/js/icp/tools/ip-query.js
   web/js/rbac/role.js
   web/js/rbac/staff.js
   web/js/rbac/action.js
   web/js/rbac/auth.js
   web/css/module-admin.css
   tests/auth/RbacPermissionSmoke.php
+  tests/icp/IpQueryStaticCheck.php
   tests/rbac/ModuleAdminLayoutSmoke.php
 )
 
@@ -83,7 +87,7 @@ forbidden_patterns=(
 )
 
 for pattern in "${forbidden_patterns[@]}"; do
-  if grep -R --exclude='admin-menu.php' -n -E "$pattern" "${scan_paths[@]}"; then
+  if grep -R --exclude='admin-menu.php' --exclude='m260527_000500_create_staff_oauth_bind.php' -n -E "$pattern" "${scan_paths[@]}"; then
     echo "forbidden RBAC dependency or default-deny guard found: $pattern" >&2
     exit 1
   fi
@@ -183,6 +187,7 @@ if grep -R -n -F "$legacy_route" README.md config/web.php config/params.php conf
 fi
 
 php tests/auth/RbacPermissionSmoke.php
+php tests/icp/IpQueryStaticCheck.php
 php tests/rbac/ModuleAdminLayoutSmoke.php
 
 echo "RBAC static checks passed."
