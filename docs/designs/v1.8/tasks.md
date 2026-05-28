@@ -92,7 +92,7 @@
   3. `grep -n "Response::FORMAT_JSON" modules/icp/controllers/ToolController.php` → 至少输出 1 行。
 
 ## task-05 · 新增备案查询视图、脚本与页面样式
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - modules/icp/views/tool/icp-query.php (新建)
