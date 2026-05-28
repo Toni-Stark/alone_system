@@ -68,7 +68,7 @@
   3. `grep -n -E "cms_v2|common_ops|GlobalUrlService|StaticAssetsHelper|\\bbox\\b|col-xs-" modules/icp/views/tool/ip-query.php` → 无匹配
 
 ## task-04 · 实现浏览器端 IPv4 对比脚本
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - web/js/icp/tools/ip-query.js (新建)

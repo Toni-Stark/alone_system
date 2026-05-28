@@ -6,10 +6,39 @@
         return;
     }
 
+    if (root.__icpIpQueryBound) {
+        return;
+    }
+
     var rangesInput = root.querySelector('[data-role="ranges"]');
     var targetsInput = root.querySelector('[data-role="targets"]');
     var resultInput = root.querySelector('[data-role="result"]');
     var modeButtons = root.querySelectorAll('[data-mode]');
+    var alertBox = root.querySelector('[data-role="alert"]');
+
+    if (!rangesInput || !targetsInput || !resultInput || modeButtons.length === 0) {
+        return;
+    }
+
+    if (!alertBox) {
+        alertBox = document.createElement('div');
+        alertBox.className = 'alert alert-warning d-none';
+        alertBox.setAttribute('role', 'alert');
+        alertBox.setAttribute('data-role', 'alert');
+        root.insertBefore(alertBox, root.firstChild);
+    }
+
+    root.__icpIpQueryBound = true;
+
+    function showAlert(message) {
+        alertBox.textContent = message;
+        alertBox.classList.remove('d-none');
+    }
+
+    function hideAlert() {
+        alertBox.textContent = '';
+        alertBox.classList.add('d-none');
+    }
 
     function ipToNumber(ip) {
         var parts = String(ip).trim().split('.');
@@ -36,32 +65,17 @@
 
     function parseRange(line) {
         var value = String(line).trim();
-        var cidrParts;
         var rangeParts;
         var ip;
-        var prefix;
-        var size;
         var start;
         var end;
 
-        if (value === '') {
+        if (value === '' || value.indexOf(':') !== -1) {
             return null;
         }
 
-        cidrParts = value.split('/');
-        if (cidrParts.length === 2) {
-            ip = ipToNumber(cidrParts[0]);
-            prefix = Number(cidrParts[1]);
-            if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
-                return null;
-            }
-
-            size = Math.pow(2, 32 - prefix);
-            start = Math.floor(ip / size) * size;
-            return {
-                start: start,
-                end: start + size - 1
-            };
+        if (value.indexOf('/') !== -1) {
+            return null;
         }
 
         rangeParts = value.split('-');
@@ -78,6 +92,10 @@
             };
         }
 
+        if (rangeParts.length > 2) {
+            return null;
+        }
+
         ip = ipToNumber(value);
         if (ip === null) {
             return null;
@@ -89,12 +107,40 @@
         };
     }
 
-    function collectRanges() {
-        return rangesInput.value.split(/\r?\n/)
-            .map(parseRange)
-            .filter(function (range) {
-                return range !== null;
+    function collectRanges(value) {
+        var ranges = [];
+        value.split(/\r?\n/).forEach(function (line) {
+            var range = parseRange(line);
+            if (range !== null) {
+                ranges.push(range);
+            }
+        });
+
+        return ranges;
+    }
+
+    function collectTargets(value) {
+        var targets = [];
+        value.split(/\r?\n/).forEach(function (line) {
+            var original = line.trim();
+            var ip;
+
+            if (original === '' || original.indexOf(':') !== -1) {
+                return;
+            }
+
+            ip = ipToNumber(original);
+            if (ip === null) {
+                return;
+            }
+
+            targets.push({
+                original: original,
+                value: ip
             });
+        });
+
+        return targets;
     }
 
     function containsIp(ranges, ip) {
@@ -104,24 +150,50 @@
     }
 
     function run(mode) {
-        var ranges = collectRanges();
-        var selected = targetsInput.value.split(/\r?\n/).filter(function (line) {
-            var value = line.trim();
-            var ip = ipToNumber(value);
+        var rangesRaw = rangesInput.value;
+        var targetsRaw = targetsInput.value;
+        var ranges;
+        var targets;
+        var selected;
+
+        resultInput.value = '';
+
+        if (rangesRaw.trim() === '') {
+            showAlert('请填写 IP 段。');
+            return;
+        }
+
+        if (targetsRaw.trim() === '') {
+            showAlert('请输入需要对比的 IP 列表。');
+            return;
+        }
+
+        ranges = collectRanges(rangesRaw);
+        if (ranges.length === 0) {
+            showAlert('没有可用的有效 IP 段。');
+            return;
+        }
+
+        targets = collectTargets(targetsRaw);
+        if (targets.length === 0) {
+            showAlert('没有可用于对比的有效 IPv4。');
+            return;
+        }
+
+        hideAlert();
+        selected = targets.filter(function (target) {
             var matched;
 
-            if (value === '' || ip === null) {
-                return false;
-            }
-
-            matched = containsIp(ranges, ip);
+            matched = containsIp(ranges, target.value);
             return mode === 'in' ? matched : !matched;
+        }).map(function (target) {
+            return target.original;
         });
 
         resultInput.value = selected.join('\n');
     }
 
-    modeButtons.forEach(function (button) {
+    Array.prototype.forEach.call(modeButtons, function (button) {
         button.addEventListener('click', function () {
             run(button.getAttribute('data-mode'));
         });
