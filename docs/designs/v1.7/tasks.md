@@ -1,7 +1,7 @@
 # Tasks - v1.7
 
 ## task-01 · 打通 IP 查询菜单入口
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/admin-menu.php
@@ -108,7 +108,7 @@
 - 验收标准:
   1. `grep -n ".icp-ip-query-" web/css/icp/admin.css` → 至少 1 行匹配
   2. `grep -n ".icp-ip-query-" modules/icp/views/tool/ip-query.php` → 至少 1 行匹配
-  3. `grep -n -E "body\\s|\\.card\\s|\\.btn\\s|linear-gradient|background:[[:space:]]*#"` web/css/icp/admin.css` → 无新增的 IP 查询全局覆盖匹配
+  3. `grep -n -E "body\\s|\\.card\\s|\\.btn\\s|linear-gradient|background:[[:space:]]*#" web/css/icp/admin.css` → 无新增的 IP 查询全局覆盖匹配
 
 ## task-06 · 增加 ICP 工具页静态检查
 - 状态: pending

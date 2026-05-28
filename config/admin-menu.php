@@ -116,8 +116,9 @@ return [
                         [
                             'label' => 'IP 查询',
                             'icon' => 'far fa-circle',
-                            'placeholder' => true,
+                            'route' => ['/icp/tool/ip-query'],
                             'activeRoutes' => [
+                                'icp/tool/ip-query',
                                 'icp/tool/ip-query/*',
                             ],
                         ],
