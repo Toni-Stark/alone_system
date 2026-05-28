@@ -40,6 +40,13 @@ $forbiddenPatterns = [
     '/\b(captchaCode|captchaAnswer|expectedCaptcha|correctCaptcha)\s*={1,3}\s*[\'"][A-Za-z0-9]{4,6}[\'"]/i' => 'front-end captcha answer assignment/comparison',
     '/captchaVal\s*!==/i' => 'prototype captcha comparison variable',
     '/\bmock(Account|User|Captcha)\b/i' => 'mocked login credential logic',
+    '/\b(appSecret|app_secret|access_token|refresh_token)\b/i' => 'wechat sensitive field output',
+    '/\b(openid|unionid)\b/i' => 'wechat raw identity output',
+    '/\bMath\s*\.\s*random\s*\(/i' => 'fake QR random generator',
+    '/\b(create|draw|render|generate)(Fake|Mock|Local)?Qr(Code)?\b/i' => 'fake QR generator function',
+    '/\b(fake|mock|prototype|local)Qr(Code)?\b/i' => 'fake QR generator naming',
+    '/\bqr-(grid|cell)\b/i' => 'fake QR grid markup',
+    '/<canvas\b/i' => 'local QR canvas renderer',
 ];
 
 $assertNoPattern = static function (string $relativePath, string $pattern, string $label) use ($root, $fail): void {
@@ -83,6 +90,37 @@ foreach ($loginTargets as $relativePath) {
         $assertNoPattern($relativePath, $pattern, $label);
     }
 }
+
+$assertHasPattern(
+    'modules/home/views/user/login.php',
+    '/\$wechatOpenAvailable/',
+    'server-side wechat-open availability gate'
+);
+$assertHasPattern(
+    'modules/home/views/user/login.php',
+    '/data-config-url\s*=\s*["\'][^"\']*wechatOpenConfigAction/',
+    'wechat-open config URL data hook'
+);
+$assertHasPattern(
+    'web/js/auth/login.js',
+    '/\/home\/user\/wechat-open-config|wechat-open-config/',
+    'wechat-open config endpoint usage'
+);
+$assertHasPattern(
+    'web/js/auth/login.js',
+    '/window\s*\.\s*WxLogin|new\s+window\s*\.\s*WxLogin|new\s+WxLogin/',
+    'official WxLogin invocation'
+);
+$assertHasPattern(
+    'web/js/auth/login.js',
+    '/scope\s*:\s*[\'"]snsapi_login[\'"]/',
+    'wechat-open snsapi_login scope'
+);
+$assertHasPattern(
+    'web/js/auth/login.js',
+    '/state\s*:\s*currentWechatState|state\s*:\s*state/',
+    'server generated wechat-open state usage'
+);
 
 $applicationViewPatterns = [
     '/switch-application/i' => 'removed switch-application endpoint',

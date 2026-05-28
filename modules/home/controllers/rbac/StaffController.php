@@ -7,6 +7,7 @@ use app\common\models\rbac\Department;
 use app\common\models\rbac\Role;
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
+use app\common\services\auth\StaffOauthBindService;
 use app\common\services\rbac\RbacDefaults;
 use app\common\services\rbac\RbacService;
 use Throwable;
@@ -56,7 +57,12 @@ class StaffController extends BaseController
         }
 
         $staffList = $query->all();
-        $roleNames = $this->roleNamesByStaff($this->staffIds($staffList));
+        $staffIds = $this->staffIds($staffList);
+        $roleNames = $this->roleNamesByStaff($staffIds);
+        $wechatBindMap = (new StaffOauthBindService())->getWechatOpenBindMap(
+            $staffIds,
+            RbacDefaults::DEFAULT_MERCHANT_ID
+        );
 
         return $this->render('index', [
             'staffList' => $staffList,
@@ -64,6 +70,7 @@ class StaffController extends BaseController
             'departmentOptions' => $this->departmentOptions(true),
             'statusOptions' => ['' => '全部状态'] + RbacDefaults::statusMap(),
             'roleNames' => $roleNames,
+            'wechatBindMap' => $wechatBindMap,
             'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
             'rbacUrl' => fn($route, array $params = [], $scheme = false): string => $this->rbacUrl($route, $params, $scheme),
         ]);

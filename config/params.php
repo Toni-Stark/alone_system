@@ -9,6 +9,15 @@ $envInt = static function (string $name, int $default): int {
     return max(0, (int)$value);
 };
 
+$envBool = static function (string $name, bool $default): bool {
+    $value = getenv($name);
+    if ($value === false || $value === '') {
+        return $default;
+    }
+
+    return in_array(strtolower((string)$value), ['1', 'true', 'yes', 'on'], true);
+};
+
 return [
     'systemName' => 'ICP Platform',
     'version' => 'v0.4',
@@ -49,9 +58,20 @@ return [
         'captchaWidth' => $envInt('ICP_PLATFORM_CAPTCHA_WIDTH', 100),
         'captchaHeight' => $envInt('ICP_PLATFORM_CAPTCHA_HEIGHT', 37),
         'captchaFontFile' => getenv('ICP_PLATFORM_CAPTCHA_FONT_FILE') ?: '',
+        'wechatOpenLogin' => [
+            'enabled' => $envBool('ICP_PLATFORM_WECHAT_OPEN_ENABLED', false),
+            'appId' => getenv('ICP_PLATFORM_WECHAT_OPEN_APP_ID') ?: '',
+            'appSecret' => getenv('ICP_PLATFORM_WECHAT_OPEN_APP_SECRET') ?: '',
+            'loginRedirectUri' => getenv('ICP_PLATFORM_WECHAT_OPEN_LOGIN_REDIRECT_URI') ?: '',
+            'bindRedirectUri' => getenv('ICP_PLATFORM_WECHAT_OPEN_BIND_REDIRECT_URI') ?: '',
+            'stateTtl' => $envInt('ICP_PLATFORM_WECHAT_OPEN_STATE_TTL', 300),
+            'httpTimeout' => $envInt('ICP_PLATFORM_WECHAT_OPEN_HTTP_TIMEOUT', 5),
+        ],
         'publicRoutes' => [
             'home/user/login',
             'home/user/captcha',
+            'home/user/wechat-open-config',
+            'home/user/wechat-open-callback',
             'home/user/logout',
             'home/default/error',
         ],

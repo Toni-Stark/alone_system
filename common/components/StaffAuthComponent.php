@@ -27,6 +27,11 @@ class StaffAuthComponent extends Component
         return $this->service()->login($loginName, $password, $captcha, $remember, $appId);
     }
 
+    public function loginResolvedStaff(Staff $staff, bool $remember = false, ?int $appId = null): array
+    {
+        return $this->service()->loginResolvedStaff($staff, $remember, $appId);
+    }
+
     public function logout(): void
     {
         $this->service()->logout();

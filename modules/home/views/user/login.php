@@ -7,12 +7,18 @@ use yii\helpers\Url;
 /** @var yii\web\View $this */
 /** @var array|string $loginUrl */
 /** @var array|string $captchaUrl */
+/** @var bool $wechatOpenAvailable */
+/** @var array|string $wechatOpenConfigUrl */
+/** @var string $loginError */
 
 LoginAsset::register($this);
 
 $this->title = Yii::$app->name . ' - 登录';
 $loginAction = Url::to($loginUrl);
 $captchaAction = Url::to($captchaUrl);
+$wechatOpenAvailable = !empty($wechatOpenAvailable);
+$wechatOpenConfigAction = $wechatOpenAvailable && isset($wechatOpenConfigUrl) ? Url::to($wechatOpenConfigUrl) : '';
+$loginError = trim((string)($loginError ?? ''));
 ?>
 <?php $this->beginPage() ?>
 <!doctype html>
@@ -45,13 +51,13 @@ $captchaAction = Url::to($captchaUrl);
         <div class="headline">欢迎登录</div>
         <div class="subhead">请输入账号信息以访问系统</div>
 
-        <div class="error-msg" id="errorMsg" role="alert" aria-live="polite">
+        <div class="error-msg<?= $loginError !== '' ? ' show' : '' ?>" id="errorMsg" role="alert" aria-live="polite">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="15" y1="9" x2="9" y2="15"></line>
                 <line x1="9" y1="9" x2="15" y2="15"></line>
             </svg>
-            <span>账号或密码错误，请检查后重试</span>
+            <span><?= Html::encode($loginError !== '' ? $loginError : '账号或密码错误，请检查后重试') ?></span>
         </div>
 
         <form id="loginForm" action="<?= Html::encode($loginAction) ?>" method="post" data-captcha-url="<?= Html::encode($captchaAction) ?>" novalidate>
@@ -115,41 +121,44 @@ $captchaAction = Url::to($captchaUrl);
             </button>
         </form>
 
-        <div class="divider"><hr><span>其他方式</span><hr></div>
+        <?php if ($wechatOpenAvailable): ?>
+            <div class="divider"><hr><span>其他方式</span><hr></div>
 
-        <button class="btn-wechat" type="button" id="openQr">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M9.5 2C5.358 2 2 5.134 2 9c0 2.013.9 3.82 2.34 5.085L3.5 17l3.18-1.59A8.16 8.16 0 0 0 9.5 16c.17 0 .34-.006.508-.017" stroke="#07c160" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
-                <circle cx="7" cy="9" r="1" fill="#07c160"></circle>
-                <circle cx="11.5" cy="9" r="1" fill="#07c160"></circle>
-                <path d="M14.5 10C11.462 10 9 12.238 9 15s2.462 5 5.5 5c.9 0 1.748-.213 2.49-.59L20 21l-.84-2.72A4.9 4.9 0 0 0 20 15c0-2.762-2.462-5-5.5-5z" stroke="#07c160" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
-                <circle cx="13" cy="15" r="0.8" fill="#07c160"></circle>
-                <circle cx="16" cy="15" r="0.8" fill="#07c160"></circle>
-            </svg>
-            微信扫码登录
-        </button>
+            <button class="btn-wechat" type="button" id="openQr" data-config-url="<?= Html::encode($wechatOpenConfigAction) ?>">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9.5 2C5.358 2 2 5.134 2 9c0 2.013.9 3.82 2.34 5.085L3.5 17l3.18-1.59A8.16 8.16 0 0 0 9.5 16c.17 0 .34-.006.508-.017" stroke="#07c160" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                    <circle cx="7" cy="9" r="1" fill="#07c160"></circle>
+                    <circle cx="11.5" cy="9" r="1" fill="#07c160"></circle>
+                    <path d="M14.5 10C11.462 10 9 12.238 9 15s2.462 5 5.5 5c.9 0 1.748-.213 2.49-.59L20 21l-.84-2.72A4.9 4.9 0 0 0 20 15c0-2.762-2.462-5-5.5-5z" stroke="#07c160" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                    <circle cx="13" cy="15" r="0.8" fill="#07c160"></circle>
+                    <circle cx="16" cy="15" r="0.8" fill="#07c160"></circle>
+                </svg>
+                微信扫码登录
+            </button>
+        <?php endif; ?>
     </section>
 </main>
 
-<div class="qr-overlay" id="qrOverlay" aria-hidden="true">
-    <div class="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
-        <button class="qr-close" id="closeQr" type="button" aria-label="关闭微信扫码登录">&times;</button>
-        <div class="qr-title" id="qrTitle">微信扫码登录</div>
-        <div class="qr-sub">打开微信 App，扫描下方二维码</div>
-        <div class="qr-frame" id="qrFrame">
-            <div class="qr-grid" id="qrGrid"></div>
-            <div class="qr-scan"></div>
-        </div>
-        <div class="qr-status">
-            <div class="qr-dot"></div>
-            <span>等待扫码中...</span>
-        </div>
-        <div class="qr-tip">
-            <strong>微信</strong> &gt; 扫一扫 &gt; 扫描二维码<br>
-            二维码有效期 <strong>3 分钟</strong>，过期自动刷新
+<?php if ($wechatOpenAvailable): ?>
+    <div class="qr-overlay" id="qrOverlay" aria-hidden="true">
+        <div class="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+            <button class="qr-close" id="closeQr" type="button" aria-label="关闭微信扫码登录">&times;</button>
+            <div class="qr-title" id="qrTitle">微信扫码登录</div>
+            <div class="qr-sub">打开微信 App，扫描下方二维码</div>
+            <div class="qr-frame">
+                <div class="wechat-login-mount" id="wechatLoginMount" aria-live="polite"></div>
+            </div>
+            <div class="qr-status" id="qrStatus">
+                <div class="qr-dot"></div>
+                <span>等待扫码中...</span>
+            </div>
+            <div class="qr-tip">
+                <strong>微信</strong> &gt; 扫一扫 &gt; 扫描二维码<br>
+                关闭后重新打开会刷新二维码
+            </div>
         </div>
     </div>
-</div>
+<?php endif; ?>
 <?php $this->endBody() ?>
 </body>
 </html>

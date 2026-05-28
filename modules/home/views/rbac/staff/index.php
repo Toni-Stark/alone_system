@@ -10,6 +10,7 @@ use yii\helpers\Html;
 /** @var array $departmentOptions */
 /** @var array $statusOptions */
 /** @var array $roleNames */
+/** @var array $wechatBindMap */
 /** @var callable $rbacRoute */
 /** @var callable $rbacUrl */
 
@@ -60,6 +61,7 @@ $error = Yii::$app->session->getFlash('error');
                             <th>部门</th>
                             <th>角色</th>
                             <th>直属上级</th>
+                            <th style="width: 100px;">微信绑定</th>
                             <th style="width: 90px;">状态</th>
                             <th style="width: 170px;">操作</th>
                         </tr>
@@ -67,7 +69,7 @@ $error = Yii::$app->session->getFlash('error');
                         <tbody>
                         <?php if (!$staffList): ?>
                             <tr>
-                                <td colspan="9" class="text-center text-muted">暂无员工。</td>
+                                <td colspan="10" class="text-center text-muted">暂无员工。</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($staffList as $staff): ?>
@@ -84,6 +86,11 @@ $error = Yii::$app->session->getFlash('error');
                                 <td><?= Html::encode($staff->department ? (string)$staff->department->name : '-') ?></td>
                                 <td><?= Html::encode($roles ? implode('，', $roles) : '-') ?></td>
                                 <td><?= Html::encode($staff->superior ? (string)$staff->superior->nickname : '-') ?></td>
+                                <td>
+                                    <span class="badge <?= !empty($wechatBindMap[$staffId]) ? 'badge-success' : 'badge-secondary' ?>">
+                                        <?= Html::encode(!empty($wechatBindMap[$staffId]) ? '已绑定' : '未绑定') ?>
+                                    </span>
+                                </td>
                                 <td><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
                                 <td>
                                     <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode($rbacUrl('update', ['id' => $staffId])) ?>">
