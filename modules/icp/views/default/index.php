@@ -17,8 +17,9 @@ $toolItems = [
     ],
     [
         'title' => '备案查询',
-        'description' => '后续恢复，当前不提供查询、筛选或状态操作。',
-        'available' => false,
+        'description' => '查询 ICP 备案信息并查看当前状态。',
+        'url' => ['/icp/tool/icp-query'],
+        'available' => true,
     ],
     [
         'title' => '机构查询',
@@ -43,7 +44,7 @@ $toolItems = [
                     ICP 工具按业务边界逐步恢复。
                 </p>
                 <p class="text-muted mb-4">
-                    当前已接入 IP 查询，其余工具会在后续版本继续补齐。
+                    当前已接入 IP 查询和备案查询，其余工具会在后续版本继续补齐。
                 </p>
 
                 <div class="row">

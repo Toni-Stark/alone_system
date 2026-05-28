@@ -108,9 +108,11 @@ return [
                         [
                             'label' => '备案查询',
                             'icon' => 'far fa-circle',
-                            'placeholder' => true,
+                            'route' => ['/icp/tool/icp-query'],
                             'activeRoutes' => [
+                                'icp/tool/icp-query',
                                 'icp/tool/icp-query/*',
+                                'icp/tool/icp-query-search',
                             ],
                         ],
                         [
