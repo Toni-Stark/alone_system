@@ -115,7 +115,7 @@
   3. `! grep -n "innerHTML\\|outerHTML\\|insertAdjacentHTML" web/js/icp/tools/icp-query.js` → 无输出且退出码为 0。
 
 ## task-06 · 补充备案查询静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-04, task-05
 - 文件范围:
   - tests/icp/IcpQueryStaticCheck.php (新建)
