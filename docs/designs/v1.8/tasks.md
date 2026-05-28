@@ -24,7 +24,7 @@
   3. `php tests/rbac/ModuleMenuResolverSmoke.php` → 输出 smoke check 通过信息且退出码为 0。
 
 ## task-02 · 新增 WCC OpenAPI 配置与客户端
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php
