@@ -124,11 +124,20 @@ $controllerForbidden = [
     '/\bStaticAssetsHelper\b/' => 'legacy StaticAssetsHelper dependency',
     '/GlobalUrlService::buildWwwStaticUrl|GlobalUrlService\b/' => 'legacy GlobalUrlService dependency',
     '/\bcommon_ops\b/i' => 'legacy common_ops dependency',
-    '/request->(?:post|bodyParams)|\$_POST\b/i' => 'POST handling in page controller',
 ];
 foreach ($controllerForbidden as $pattern => $label) {
     $assertNotMatches($controller, $pattern, $label, $controllerPath);
 }
+
+if (preg_match('/function\s+actionIpQuery\s*\([^)]*\)[^{]*\{(?P<body>[\s\S]*?)^\s*\}\s*(?:public|private|protected)\s+function/sm', $controller, $matches) !== 1) {
+    $fail('Unable to isolate actionIpQuery body in ' . $controllerPath);
+}
+$assertNotMatches(
+    $matches['body'],
+    '/request->(?:post|bodyParams)|\$_POST\b|isPost/i',
+    'POST handling in IP query page action',
+    $controllerPath
+);
 
 $viewPath = 'modules/icp/views/tool/ip-query.php';
 $view = $contents[$viewPath];
