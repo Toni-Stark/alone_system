@@ -25,3 +25,76 @@ body.icp-admin {
     --brand-900: #132D7A;
     --brand-800: #1A3A94;
 }
+
+.icp-ip-query-layout {
+    align-items: stretch;
+}
+
+.icp-ip-query-column {
+    display: flex;
+    min-width: 0;
+}
+
+.icp-ip-query-card {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.icp-ip-query-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.icp-ip-query-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.icp-ip-query-textarea {
+    min-height: 15rem;
+    resize: vertical;
+}
+
+.icp-ip-query-textarea-ranges {
+    min-height: 29rem;
+}
+
+.icp-ip-query-textarea-workspace {
+    min-height: 12rem;
+}
+
+.icp-ip-query-alert-slot {
+    min-height: 3.5rem;
+}
+
+.icp-ip-query-alert {
+    margin-bottom: 1rem;
+}
+
+.icp-ip-query-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.icp-ip-query-action {
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .icp-ip-query-textarea,
+    .icp-ip-query-textarea-ranges,
+    .icp-ip-query-textarea-workspace {
+        min-height: 12rem;
+    }
+
+    .icp-ip-query-actions {
+        flex-direction: column;
+    }
+
+    .icp-ip-query-action {
+        width: 100%;
+    }
+}

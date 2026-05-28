@@ -89,7 +89,7 @@
   3. `grep -n -E "common_ops|cms_v2|fetch\\(|ajax\\(|innerHTML" web/js/icp/tools/ip-query.js` → 无匹配
 
 ## task-05 · 补充 IP 查询局部样式
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - web/css/icp/admin.css
