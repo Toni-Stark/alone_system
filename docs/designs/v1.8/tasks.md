@@ -69,7 +69,7 @@
   3. `php tests/icp/IcpBeianQueryServiceSmoke.php` → 输出 smoke check 通过信息且退出码为 0。
 
 ## task-04 · 增加备案查询页面与 JSON 查询接口 action
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - modules/icp/controllers/ToolController.php
