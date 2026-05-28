@@ -111,6 +111,38 @@ foreach (['核验管理', '核验设置', '违规管理', '数据管理', '未�
     }
 }
 
+$ipQueryState = ModuleMenuResolver::resolveState(
+    ModuleMenuResolver::load('icp'),
+    null,
+    'icp/tool/ip-query',
+    'icp'
+);
+$ipQueryCurrent = $ipQueryState['current'] ?? null;
+if (!is_array($ipQueryCurrent)) {
+    $fail('ICP IP query menu item was not selected.');
+}
+$assertSame('IP 查询', $ipQueryCurrent['label'] ?? null, 'ICP IP query current menu label mismatch.');
+$assertSame('/icp/tool/ip-query', $ipQueryCurrent['route'][0] ?? null, 'ICP IP query route mismatch.');
+$assertSame('/icp/tool/ip-query', $ipQueryCurrent['url'] ?? null, 'ICP IP query URL mismatch.');
+$assertTrue(empty($ipQueryCurrent['placeholder']), 'ICP IP query current menu should not be placeholder.');
+
+$toolGroup = $findByLabel($ipQueryState['items'] ?? [], '工具集合');
+if ($toolGroup === null) {
+    $fail('ICP tool menu group was not expanded.');
+}
+$assertTrue(!empty($toolGroup['active']), 'ICP tool menu group should be active.');
+$assertTrue(!empty($toolGroup['open']), 'ICP tool menu group should be open.');
+
+$ipQuery = $findByLabel($ipQueryState['items'] ?? [], 'IP 查询');
+if ($ipQuery === null) {
+    $fail('ICP IP query menu item was not expanded.');
+}
+$assertSame('/icp/tool/ip-query', $ipQuery['route'][0] ?? null, 'ICP IP query item route mismatch.');
+$assertSame('/icp/tool/ip-query', $ipQuery['url'] ?? null, 'ICP IP query item URL mismatch.');
+$assertSame(['icp/tool/ip-query', 'icp/tool/ip-query/*'], $ipQuery['activeRoutes'] ?? null, 'ICP IP query activeRoutes mismatch.');
+$assertTrue(!empty($ipQuery['active']), 'ICP IP query menu item should be active.');
+$assertTrue(empty($ipQuery['placeholder']), 'ICP IP query menu item should not be placeholder.');
+
 $filterMenu = [
     [
         'label' => '系统管理',
