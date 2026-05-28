@@ -44,7 +44,7 @@
   3. `grep -n -E "cms_v2|ToolsService|StaticAssetsHelper|GlobalUrlService" modules/icp/controllers/ToolController.php` → 无匹配
 
 ## task-03 · 新建 IP 查询页面视图
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/default/index.php
