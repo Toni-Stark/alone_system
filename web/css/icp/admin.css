@@ -205,3 +205,128 @@ body.icp-admin {
         width: 100%;
     }
 }
+
+.infosec-dns-filter-card,
+.infosec-dns-list-card {
+    min-width: 0;
+}
+
+.infosec-dns-total {
+    border: 1px solid #d0d5dd;
+    color: #344054;
+    font-weight: 600;
+}
+
+.infosec-dns-filter-grid {
+    display: grid;
+    gap: 0.75rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.infosec-dns-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.infosec-dns-batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.infosec-dns-batch-control {
+    width: min(100%, 18rem);
+}
+
+.infosec-dns-alert {
+    border-radius: 0;
+    border-width: 0 0 1px;
+    margin: 0;
+}
+
+.infosec-dns-table-wrap {
+    width: 100%;
+}
+
+.infosec-dns-table {
+    min-width: 76rem;
+}
+
+.infosec-dns-table th {
+    color: #344054;
+    white-space: nowrap;
+}
+
+.infosec-dns-table td {
+    vertical-align: middle;
+}
+
+.infosec-dns-check-cell {
+    text-align: center;
+    width: 3rem;
+}
+
+.infosec-dns-check-label {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    margin: 0;
+}
+
+.infosec-dns-text-cell,
+.infosec-dns-domain-cell,
+.infosec-dns-port-cell {
+    max-width: 18rem;
+    overflow-wrap: anywhere;
+}
+
+.infosec-dns-domain-cell {
+    min-width: 14rem;
+}
+
+.infosec-dns-port-cell {
+    min-width: 10rem;
+}
+
+.infosec-dns-port-cell .badge {
+    margin-right: 0.35rem;
+}
+
+.infosec-dns-empty {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-height: 8rem;
+    padding: 1rem;
+}
+
+.infosec-dns-page-summary,
+.infosec-dns-pager {
+    margin-bottom: 0.25rem;
+    margin-top: 0.25rem;
+}
+
+@media (min-width: 576px) {
+    .infosec-dns-batch-actions {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .infosec-dns-filter-actions .btn,
+    .infosec-dns-batch-control {
+        width: 100%;
+    }
+
+    .infosec-dns-list-card .card-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .infosec-dns-pager {
+        margin-left: 0 !important;
+        width: 100%;
+    }
+}

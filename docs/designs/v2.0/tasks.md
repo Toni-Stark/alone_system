@@ -160,7 +160,7 @@
   3. `grep -n "icp/infosec/dns/<action>\\|icp/infosec-dns/<action>" config/web.php` → 能命中兼容后台 URL rule
 
 ## task-08 · 实现 ICP 后台漏覆盖列表视图、交互脚本和样式
-- 状态: pending
+- 状态: done
 - 依赖: task-07
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php (新建)
