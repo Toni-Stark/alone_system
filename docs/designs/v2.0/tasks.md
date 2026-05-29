@@ -69,7 +69,7 @@
   3. `grep -rn "hash_hmac.*sha256\\|nonce\\|uk_infosec_dns_merchant_third\\|DUPLICATE\\|filterSensitive" common/services/infosec` → 能命中签名、重放防护、幂等和脱敏日志相关实现
 
 ## task-04 · 实现后台和同步共用的查询与结果同步服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - common/services/infosec/InfosecDnsQueryService.php (新建)
