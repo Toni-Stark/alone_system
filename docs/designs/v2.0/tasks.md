@@ -1,7 +1,7 @@
 # Tasks - v2.0
 
 ## task-01 · 建立漏覆盖数据表、模型和状态枚举
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - migrations/m260529_000700_create_infosec_dns_table.php (新建)
