@@ -42,27 +42,20 @@ class InfosecDnsAuditHelperService
                 ]);
             }
 
-            if (!$this->canChange($model)) {
-                return $this->failure('STATUS_NOT_MUTABLE', '当前任务状态不允许变更。', [
+            $decision = $this->auditHelperDecision((string)$model->ip, $realIp, (int)$model->filter_status, (int)$model->status);
+            if (empty($decision['success'])) {
+                return $this->failure($decision['code'], $decision['message'], [
                     'task_id' => (int)$model->id,
                     'filter_status' => (int)$model->filter_status,
                     'status' => (int)$model->status,
                 ]);
             }
 
-            $matched = strcasecmp(trim((string)$model->ip), $realIp) === 0;
             $now = date('Y-m-d H:i:s');
-            if ($matched) {
-                $model->filter_status = InfosecDnsStatus::FILTER_HANDLED;
-                $model->status = InfosecDnsStatus::STATUS_NORMAL;
-                $result = 'handled';
-                $message = '处理成功。';
-            } else {
-                $model->filter_status = InfosecDnsStatus::FILTER_FAILED;
-                $model->status = InfosecDnsStatus::STATUS_DISCARDED;
-                $result = 'ip_mismatch_discarded';
-                $message = 'IP 不一致，已标记处理失败并废弃。';
-            }
+            $model->filter_status = $decision['data']['filter_status'];
+            $model->status = $decision['data']['status'];
+            $result = $decision['data']['result'];
+            $message = $decision['message'];
 
             $model->note = $this->appendNote((string)$model->note, [
                 'source' => 'audit-helper',
@@ -115,6 +108,43 @@ class InfosecDnsAuditHelperService
 
             return $this->failure('SERVER_ERROR', '服务端处理失败。');
         }
+    }
+
+    public function auditHelperDecision(string $taskIp, string $realIp, int $filterStatus, int $status): array
+    {
+        if (!$this->canChangeStatus($filterStatus, $status)) {
+            return $this->failure('STATUS_NOT_MUTABLE', '当前任务状态不允许变更。', [
+                'filter_status' => $filterStatus,
+                'status' => $status,
+            ]);
+        }
+
+        $matched = strcasecmp(trim($taskIp), trim($realIp)) === 0;
+        if ($matched) {
+            return [
+                'success' => true,
+                'code' => 'OK',
+                'message' => '处理成功。',
+                'data' => [
+                    'matched' => true,
+                    'result' => 'handled',
+                    'filter_status' => InfosecDnsStatus::FILTER_HANDLED,
+                    'status' => InfosecDnsStatus::STATUS_NORMAL,
+                ],
+            ];
+        }
+
+        return [
+            'success' => true,
+            'code' => 'OK',
+            'message' => 'IP 不一致，已标记处理失败并废弃。',
+            'data' => [
+                'matched' => false,
+                'result' => 'ip_mismatch_discarded',
+                'filter_status' => InfosecDnsStatus::FILTER_FAILED,
+                'status' => InfosecDnsStatus::STATUS_DISCARDED,
+            ],
+        ];
     }
 
     public function markStatus(array $ids, int $merchantId, int $filterStatus, string $remark = '', array $operator = []): array
@@ -192,11 +222,16 @@ class InfosecDnsAuditHelperService
 
     private function canChange(InfosecDns $model): bool
     {
-        if ((int)$model->status === InfosecDnsStatus::STATUS_DELETED) {
+        return $this->canChangeStatus((int)$model->filter_status, (int)$model->status);
+    }
+
+    private function canChangeStatus(int $filterStatus, int $status): bool
+    {
+        if ($status === InfosecDnsStatus::STATUS_DELETED) {
             return false;
         }
 
-        return in_array((int)$model->filter_status, [
+        return in_array($filterStatus, [
             InfosecDnsStatus::FILTER_PENDING,
             InfosecDnsStatus::FILTER_ROBOT_PENDING,
             InfosecDnsStatus::FILTER_FAILED,

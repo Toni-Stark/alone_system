@@ -226,7 +226,7 @@
   3. `grep -n "cms_db\\|InfosecController\\|InfosecDnsController\\|info-sec-dns-sync\\|漏覆盖数据" tests/infosec/InfosecDnsStaticCheck.php` → 能命中旧库禁用、控制器、兼容路由和菜单检查规则
 
 ## task-11 · 增加 payload、签名、幂等和 audit-helper smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-06
 - 文件范围:
   - tests/infosec/InfosecDnsPayloadSmoke.php (新建)
