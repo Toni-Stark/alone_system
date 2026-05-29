@@ -111,7 +111,7 @@
   3. `grep -n "resolveErrorName\\|resolveErrorMessage\\|FORMAT_HTML" modules/home/controllers/DefaultController.php controllers/SiteController.php` → 原有错误页行为仍有对应代码
 
 ## task-06 · 增加 applog 静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-05
 - 文件范围:
   - tests/applog/AppLogStaticCheck.php (新建)
