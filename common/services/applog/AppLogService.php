@@ -25,6 +25,8 @@ class AppLogService
         'refresh_token',
         'secret',
         'key',
+        'raw_body',
+        'request_body',
         'auth',
         'cookie',
         'captcha',

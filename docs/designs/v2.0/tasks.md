@@ -45,7 +45,7 @@
   3. `grep -n "secret.*[A-Za-z0-9]\\{16,\\}\\|token.*[A-Za-z0-9]\\{16,\\}" config/params.php` → 无生产密钥或长 token 默认值匹配
 
 ## task-03 · 实现接收链路的鉴权、payload 归一化和幂等入库服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - common/services/infosec/InfosecDnsPayloadService.php (新建)
