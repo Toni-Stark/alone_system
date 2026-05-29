@@ -45,6 +45,12 @@ return [
         ],
     ],
     'defaultMerchantId' => 'default-merchant',
+    'wccOpenApi' => [
+        'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_WCC_API_BASE_URL') ?: ''), '/'),
+        'appId' => getenv('ICP_PLATFORM_WCC_API_APP_ID') ?: '',
+        'appKey' => getenv('ICP_PLATFORM_WCC_API_APP_KEY') ?: '',
+        'timeout' => max(1, $envInt('ICP_PLATFORM_WCC_API_TIMEOUT', 5)),
+    ],
     'auth' => [
         'authCookieName' => getenv('ICP_PLATFORM_AUTH_COOKIE_NAME') ?: 'icp_staff_auth',
         'captchaCookieName' => getenv('ICP_PLATFORM_CAPTCHA_COOKIE_NAME') ?: 'icp_captcha_id',

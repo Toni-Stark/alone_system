@@ -143,6 +143,63 @@ $assertSame(['icp/tool/ip-query', 'icp/tool/ip-query/*'], $ipQuery['activeRoutes
 $assertTrue(!empty($ipQuery['active']), 'ICP IP query menu item should be active.');
 $assertTrue(empty($ipQuery['placeholder']), 'ICP IP query menu item should not be placeholder.');
 
+$icpQueryState = ModuleMenuResolver::resolveState(
+    ModuleMenuResolver::load('icp'),
+    null,
+    'icp/tool/icp-query',
+    'icp'
+);
+$icpQueryCurrent = $icpQueryState['current'] ?? null;
+if (!is_array($icpQueryCurrent)) {
+    $fail('ICP record query menu item was not selected.');
+}
+$assertSame('备案查询', $icpQueryCurrent['label'] ?? null, 'ICP record query current menu label mismatch.');
+$assertSame('/icp/tool/icp-query', $icpQueryCurrent['route'][0] ?? null, 'ICP record query route mismatch.');
+$assertSame('/icp/tool/icp-query', $icpQueryCurrent['url'] ?? null, 'ICP record query URL mismatch.');
+$assertTrue(empty($icpQueryCurrent['placeholder']), 'ICP record query current menu should not be placeholder.');
+
+$icpQueryToolGroup = $findByLabel($icpQueryState['items'] ?? [], '工具集合');
+if ($icpQueryToolGroup === null) {
+    $fail('ICP tool menu group was not expanded for record query.');
+}
+$assertTrue(!empty($icpQueryToolGroup['active']), 'ICP tool menu group should be active for record query.');
+$assertTrue(!empty($icpQueryToolGroup['open']), 'ICP tool menu group should be open for record query.');
+
+$icpQuery = $findByLabel($icpQueryState['items'] ?? [], '备案查询');
+if ($icpQuery === null) {
+    $fail('ICP record query menu item was not expanded.');
+}
+$assertSame('/icp/tool/icp-query', $icpQuery['route'][0] ?? null, 'ICP record query item route mismatch.');
+$assertSame('/icp/tool/icp-query', $icpQuery['url'] ?? null, 'ICP record query item URL mismatch.');
+$assertSame(
+    ['icp/tool/icp-query', 'icp/tool/icp-query/*', 'icp/tool/icp-query-search'],
+    $icpQuery['activeRoutes'] ?? null,
+    'ICP record query item activeRoutes mismatch.'
+);
+$assertTrue(!empty($icpQuery['active']), 'ICP record query menu item should be active.');
+$assertTrue(empty($icpQuery['placeholder']), 'ICP record query menu item should not be placeholder.');
+
+$icpQuerySearchState = ModuleMenuResolver::resolveState(
+    ModuleMenuResolver::load('icp'),
+    null,
+    'icp/tool/icp-query-search',
+    'icp'
+);
+$icpQuerySearchCurrent = $icpQuerySearchState['current'] ?? null;
+if (!is_array($icpQuerySearchCurrent)) {
+    $fail('ICP record query search route did not select the menu item.');
+}
+$assertSame('备案查询', $icpQuerySearchCurrent['label'] ?? null, 'ICP record query search current menu label mismatch.');
+$assertSame('/icp/tool/icp-query', $icpQuerySearchCurrent['route'][0] ?? null, 'ICP record query search route should use page entry.');
+$assertTrue(empty($icpQuerySearchCurrent['placeholder']), 'ICP record query search current menu should not be placeholder.');
+
+$icpQuerySearchToolGroup = $findByLabel($icpQuerySearchState['items'] ?? [], '工具集合');
+if ($icpQuerySearchToolGroup === null) {
+    $fail('ICP tool menu group was not expanded for record query search.');
+}
+$assertTrue(!empty($icpQuerySearchToolGroup['active']), 'ICP tool menu group should be active for record query search.');
+$assertTrue(!empty($icpQuerySearchToolGroup['open']), 'ICP tool menu group should be open for record query search.');
+
 $filterMenu = [
     [
         'label' => '系统管理',
