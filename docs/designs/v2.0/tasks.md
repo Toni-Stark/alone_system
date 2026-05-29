@@ -114,7 +114,7 @@
   3. `grep -n "api/infosec/received\\|api/icp/infosec/result\\|api/icp/violation/info-sec-dns-sync" config/web.php` → 能命中当前和兼容路由
 
 ## task-06 · 实现后台导出和 audit-helper 状态服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-04
 - 文件范围:
   - common/services/infosec/InfosecDnsExportService.php (新建)
