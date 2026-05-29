@@ -1,0 +1,531 @@
+<?php
+
+$root = dirname(__DIR__, 2);
+
+$failures = [];
+
+$fail = static function (string $relativePath, string $message) use (&$failures): void {
+    $failures[] = $relativePath . ' - ' . $message;
+};
+
+$read = static function (string $relativePath) use ($root, $fail): string {
+    $path = $root . '/' . $relativePath;
+    if (!is_file($path)) {
+        $fail($relativePath, 'file is missing');
+        return '';
+    }
+
+    $contents = file_get_contents($path);
+    if (!is_string($contents)) {
+        $fail($relativePath, 'file cannot be read');
+        return '';
+    }
+
+    return $contents;
+};
+
+$lineOf = static function (string $contents, int $offset): int {
+    return substr_count(substr($contents, 0, $offset), "\n") + 1;
+};
+
+$assertMatches = static function (string $relativePath, string $contents, string $pattern, string $label) use ($fail): void {
+    if ($contents !== '' && preg_match($pattern, $contents) === 1) {
+        return;
+    }
+
+    $fail($relativePath, 'missing ' . $label);
+};
+
+$assertNotMatches = static function (string $relativePath, string $contents, string $pattern, string $label) use ($fail, $lineOf): void {
+    if ($contents === '' || preg_match($pattern, $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
+        return;
+    }
+
+    $fail($relativePath, 'forbidden ' . $label . ' at line ' . $lineOf($contents, (int)$matches[0][1]));
+};
+
+$assertContainsInOrder = static function (string $relativePath, string $contents, array $needles, string $label) use ($fail): void {
+    $offset = 0;
+    foreach ($needles as $needle) {
+        $nextOffset = strpos($contents, $needle, $offset);
+        if ($contents === '' || $nextOffset === false) {
+            $fail($relativePath, 'missing ordered sequence for ' . $label . ': ' . $needle);
+            return;
+        }
+
+        $offset = $nextOffset + strlen($needle);
+    }
+};
+
+$assertArrayContains = static function (string $relativePath, array $haystack, string $needle, string $label) use ($fail): void {
+    if (in_array($needle, $haystack, true)) {
+        return;
+    }
+
+    $fail($relativePath, 'missing ' . $label . ': ' . $needle);
+};
+
+$extractBalancedBlock = static function (string $relativePath, string $contents, int $openOffset, string $open, string $close) use ($fail): string {
+    $length = strlen($contents);
+    $depth = 0;
+    $quote = null;
+    $escape = false;
+
+    for ($i = $openOffset; $i < $length; $i++) {
+        $char = $contents[$i];
+
+        if ($quote !== null) {
+            if ($escape) {
+                $escape = false;
+                continue;
+            }
+            if ($char === '\\') {
+                $escape = true;
+                continue;
+            }
+            if ($char === $quote) {
+                $quote = null;
+            }
+            continue;
+        }
+
+        if ($char === '"' || $char === "'") {
+            $quote = $char;
+            continue;
+        }
+
+        if ($char === $open) {
+            $depth++;
+            continue;
+        }
+
+        if ($char === $close) {
+            $depth--;
+            if ($depth === 0) {
+                return substr($contents, $openOffset, $i - $openOffset + 1);
+            }
+        }
+    }
+
+    $fail($relativePath, 'unable to extract balanced block');
+    return '';
+};
+
+$extractMethod = static function (string $relativePath, string $contents, string $methodName) use ($extractBalancedBlock, $fail): string {
+    if ($contents === '' || preg_match('/function\s+' . preg_quote($methodName, '/') . '\s*\(/', $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
+        $fail($relativePath, 'missing method ' . $methodName);
+        return '';
+    }
+
+    $openOffset = strpos($contents, '{', (int)$matches[0][1]);
+    if ($openOffset === false) {
+        $fail($relativePath, 'missing method body for ' . $methodName);
+        return '';
+    }
+
+    return $extractBalancedBlock($relativePath, $contents, $openOffset, '{', '}');
+};
+
+$findByLabel = static function (array $items, string $label) use (&$findByLabel): ?array {
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        if (($item['label'] ?? null) === $label) {
+            return $item;
+        }
+        if (isset($item['items']) && is_array($item['items'])) {
+            $found = $findByLabel($item['items'], $label);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+    }
+
+    return null;
+};
+
+$targets = [
+    'migrations/m260529_000700_create_infosec_dns_table.php',
+    'common/models/infosec/InfosecDns.php',
+    'common/services/infosec/InfosecDnsStatus.php',
+    'common/services/infosec/InfosecDnsPayloadService.php',
+    'common/services/infosec/InfosecDnsApiAuthService.php',
+    'common/services/infosec/InfosecDnsReceiveService.php',
+    'common/services/infosec/InfosecDnsQueryService.php',
+    'common/services/infosec/InfosecDnsResultSyncService.php',
+    'common/services/infosec/InfosecDnsExportService.php',
+    'common/services/infosec/InfosecDnsAuditHelperService.php',
+    'modules/api/controllers/InfosecController.php',
+    'modules/icp/controllers/InfosecDnsController.php',
+    'modules/icp/views/infosec-dns/index.php',
+    'web/js/icp/infosec-dns/index.js',
+    'web/css/icp/admin.css',
+    'config/web.php',
+    'config/params.php',
+    'config/admin-menu.php',
+    'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
+];
+
+$contents = [];
+foreach ($targets as $target) {
+    $contents[$target] = $read($target);
+}
+
+$forbiddenLegacyPatterns = [
+    '/cms_v2/i' => 'legacy cms_v2 runtime dependency',
+    '/cms_db/i' => 'legacy cms_db connection reference',
+    '/Yii::\$app->get\s*\(\s*[\'"]cms_db[\'"]\s*\)/i' => 'Yii cms_db lookup',
+];
+foreach ($contents as $path => $body) {
+    if ($path === 'tests/infosec/InfosecDnsStaticCheck.php') {
+        continue;
+    }
+    foreach ($forbiddenLegacyPatterns as $pattern => $label) {
+        $assertNotMatches($path, $body, $pattern, $label);
+    }
+}
+
+$migrationPath = 'migrations/m260529_000700_create_infosec_dns_table.php';
+$migration = $contents[$migrationPath];
+$migrationRules = [
+    '/class\s+m260529_000700_create_infosec_dns_table\s+extends\s+Migration/' => 'infosec DNS migration class',
+    '/createTable\s*\(\s*\$this->tableName\s*,/' => 'infosec_dns table creation',
+    '/\{\{%infosec_dns\}\}/' => 'current project infosec_dns table name',
+    '/tableExists\s*\(\s*\$this->tableName\s*\)/' => 'safeUp table existence guard',
+    '/isInfosecDnsTableOwnedByMigration\s*\(\s*\)/' => 'safeDown ownership guard',
+    '/dropTable\s*\(\s*\$this->tableName\s*\)/' => 'guarded safeDown drop',
+    '/merchant_id[\s\S]*third_id[\s\S]*batch_no[\s\S]*filter_status[\s\S]*image_status/' => 'core infosec DNS fields',
+    '/uk_infosec_dns_merchant_third/' => 'merchant scoped third_id unique index',
+    '/idx_infosec_dns_status/' => 'status sync index',
+    '/idx_infosec_dns_filter_export/' => 'filter/export list index',
+    '/idx_infosec_dns_batch/' => 'batch filter index',
+    '/utf8mb4_unicode_ci/' => 'utf8mb4 table option',
+    '/getTableSchema\s*\(/' => 'schema based ownership check',
+];
+foreach ($migrationRules as $pattern => $label) {
+    $assertMatches($migrationPath, $migration, $pattern, $label);
+}
+
+$modelPath = 'common/models/infosec/InfosecDns.php';
+$model = $contents[$modelPath];
+$modelRules = [
+    '/namespace\s+app\\\\common\\\\models\\\\infosec\s*;/' => 'infosec model namespace',
+    '/class\s+InfosecDns\s+extends\s+ActiveRecord/' => 'InfosecDns ActiveRecord class',
+    '/return\s+[\'"]\{\{%infosec_dns\}\}[\'"]\s*;/' => 'default db tableName',
+    '/InfosecDnsStatus::FILTER_PENDING/' => 'default pending filter status',
+    '/InfosecDnsStatus::IMAGE_PENDING/' => 'default pending image status',
+    '/InfosecDnsStatus::STATUS_NORMAL/' => 'default normal business status',
+    '/unique[\s\S]*targetAttribute[\s\S]*merchant_id[\s\S]*third_id/' => 'merchant scoped third_id uniqueness rule',
+    '/findByMerchantThirdId\s*\(/' => 'merchant scoped duplicate lookup',
+    '/findNormalByMerchant\s*\(/' => 'merchant scoped normal query helper',
+    '/validateIpOrDomain\s*\(/' => 'IP or domain validation',
+];
+foreach ($modelRules as $pattern => $label) {
+    $assertMatches($modelPath, $model, $pattern, $label);
+}
+$assertNotMatches($modelPath, $model, '/function\s+getDb\s*\(/i', 'custom getDb override');
+
+$statusPath = 'common/services/infosec/InfosecDnsStatus.php';
+$status = $contents[$statusPath];
+$statusRules = [
+    '/class\s+InfosecDnsStatus\b/' => 'InfosecDnsStatus class',
+    '/FILTER_PENDING\s*=\s*-20/' => 'legacy pending filter status value',
+    '/FILTER_ROBOT_PENDING\s*=\s*-10/' => 'legacy robot pending status value',
+    '/FILTER_FAILED\s*=\s*0/' => 'failed filter status value',
+    '/FILTER_HANDLED\s*=\s*1/' => 'handled filter status value',
+    '/IMAGE_SUCCESS\s*=\s*1/' => 'successful image status value',
+    '/STATUS_NORMAL\s*=\s*1/' => 'normal business status value',
+    '/filterStatusMap\s*\(/' => 'filter status map',
+    '/exportStatusMap\s*\(/' => 'export status map',
+    '/statusOptions\s*\(/' => 'status options',
+];
+foreach ($statusRules as $pattern => $label) {
+    $assertMatches($statusPath, $status, $pattern, $label);
+}
+
+$payloadPath = 'common/services/infosec/InfosecDnsPayloadService.php';
+$payload = $contents[$payloadPath];
+$payloadRules = [
+    '/FIELD_ALIASES[\s\S]*third_id[\s\S]*domain_list[\s\S]*note/' => 'payload field whitelist and aliases',
+    '/STRING_LIMITS[\s\S]*batch_no[\s\S]*domain_list[\s\S]*note/' => 'payload length limits',
+    '/normalize\s*\([^)]*\$payload[^)]*\$merchantId/' => 'merchant scoped payload normalization',
+    '/merchantId\s*<=\s*0/' => 'merchant context requirement',
+    '/array_key_exists\s*\(\s*[\'"]data[\'"]/' => 'legacy data parameter support',
+    '/filter_var\s*\([^)]*FILTER_VALIDATE_IP/' => 'IP validation',
+    '/AppLogService::filterSensitive/' => 'payload error sensitive filtering',
+];
+foreach ($payloadRules as $pattern => $label) {
+    $assertMatches($payloadPath, $payload, $pattern, $label);
+}
+$assertNotMatches($payloadPath, $payload, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
+
+$authPath = 'common/services/infosec/InfosecDnsApiAuthService.php';
+$auth = $contents[$authPath];
+$authRules = [
+    '/class\s+InfosecDnsApiAuthService\b/' => 'API auth service class',
+    '/app_key[\s\S]*timestamp[\s\S]*nonce[\s\S]*sign/' => 'signature input fields',
+    '/hash_hmac\s*\(\s*[\'"]sha256[\'"]/' => 'HMAC-SHA256 signature',
+    '/hash_equals\s*\(/' => 'constant time signature comparison',
+    '/NONCE_CACHE_PREFIX|cache->add|localNonces/' => 'nonce replay protection',
+    '/merchant_id/' => 'trusted merchant context from client config',
+    '/secret/' => 'client secret lookup',
+    '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
+    '/baseString\s*\(/' => 'canonical signature base string',
+];
+foreach ($authRules as $pattern => $label) {
+    $assertMatches($authPath, $auth, $pattern, $label);
+}
+
+$receivePath = 'common/services/infosec/InfosecDnsReceiveService.php';
+$receive = $contents[$receivePath];
+$receiveRules = [
+    '/receiveWithAuth\s*\(/' => 'receive with auth context entry',
+    '/findByMerchantThirdId\s*\(/' => 'merchant scoped duplicate lookup',
+    '/DUPLICATE/' => 'duplicate idempotent result code',
+    '/allowedSaveFields\s*\(/' => 'save whitelist method',
+    '/uk_infosec_dns_merchant_third/' => 'unique index conflict context',
+    '/filterSensitive/' => 'sensitive log filtering',
+];
+foreach ($receiveRules as $pattern => $label) {
+    $assertMatches($receivePath, $receive, $pattern, $label);
+}
+$assertNotMatches($receivePath, $receive, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
+
+$queryPath = 'common/services/infosec/InfosecDnsQueryService.php';
+$query = $contents[$queryPath];
+$queryRules = [
+    '/buildBackendQuery\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend query merchant context',
+    '/buildResultSyncQuery\s*\([^)]*\$merchantId/' => 'result sync merchant context',
+    '/merchant_id/' => 'merchant_id isolation',
+    '/BACKEND_DEFAULT_RANGE_DAYS/' => 'default backend date range',
+    '/applyBackendDateRange\s*\(/' => 'backend date range filter',
+    '/cursor_id|third_id_from|max_id|log_id/' => 'sync cursor support',
+    '/filter_status[\s\S]*status/' => 'sync status filters',
+];
+foreach ($queryRules as $pattern => $label) {
+    $assertMatches($queryPath, $query, $pattern, $label);
+}
+
+$resultPath = 'common/services/infosec/InfosecDnsResultSyncService.php';
+$result = $contents[$resultPath];
+$resultRules = [
+    '/syncInfoSecDns\s*\(/' => 'compatible info-sec-dns-sync service entry',
+    '/log_id[\s\S]*cursor_id/' => 'legacy log_id cursor support',
+    '/third_id_from[\s\S]*max_id/' => 'legacy max_id cursor support',
+    '/require_image|image_status/' => 'screenshot success sync filter',
+    '/filter_status[\s\S]*status[\s\S]*image_status/' => 'sync status filter payload',
+    '/limit\s*\(\s*\$limit\s*\+\s*1\s*\)/' => 'limit plus one pagination',
+    '/next_cursor[\s\S]*has_more/' => 'stable cursor response',
+];
+foreach ($resultRules as $pattern => $label) {
+    $assertMatches($resultPath, $result, $pattern, $label);
+}
+
+$exportPath = 'common/services/infosec/InfosecDnsExportService.php';
+$export = $contents[$exportPath];
+$exportRules = [
+    '/exportLimit\s*\(/' => 'export limit',
+    '/text\/csv/' => 'CSV content type',
+    '/is_export/' => 'export status marking',
+    '/updateAll\s*\(/' => 'bulk export mark update',
+    '/addErrLog\s*\(/' => 'export operation log',
+    '/filterSensitive/' => 'export log sensitive filtering',
+];
+foreach ($exportRules as $pattern => $label) {
+    $assertMatches($exportPath, $export, $pattern, $label);
+}
+
+$auditPath = 'common/services/infosec/InfosecDnsAuditHelperService.php';
+$audit = $contents[$auditPath];
+$auditRules = [
+    '/task_id[\s\S]*id/' => 'audit-helper task_id/id compatibility',
+    '/PERMISSION_DENIED/' => 'audit-helper permission guard',
+    '/merchant_id/' => 'audit-helper merchant isolation',
+    '/real_ip/' => 'real IP capture',
+    '/FILTER_HANDLED[\s\S]*FILTER_FAILED/' => 'audit-helper status transitions',
+    '/save\s*\(\s*false\s*,/' => 'targeted status save',
+    '/addErrLog\s*\(/' => 'audit-helper operation log',
+];
+foreach ($auditRules as $pattern => $label) {
+    $assertMatches($auditPath, $audit, $pattern, $label);
+}
+
+$apiPath = 'modules/api/controllers/InfosecController.php';
+$api = $contents[$apiPath];
+$apiRules = [
+    '/namespace\s+app\\\\modules\\\\api\\\\controllers\s*;/' => 'API controller namespace',
+    '/class\s+InfosecController\s+extends\s+Controller\b/' => 'InfosecController web Controller inheritance',
+    '/InfosecDnsApiAuthService/' => 'API auth service dependency',
+    '/InfosecDnsReceiveService/' => 'receive service dependency',
+    '/InfosecDnsResultSyncService/' => 'result sync service dependency',
+    '/enableCsrfValidation\s*=\s*false/' => 'CSRF disabled for signed API',
+    '/VerbFilter::class/' => 'API verb filter',
+    '/[\'"]received[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'received POST verb',
+    '/[\'"]result[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'result GET/POST verbs',
+    '/[\'"]info-sec-dns-sync[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'info-sec-dns-sync GET/POST verbs',
+    '/Response::FORMAT_JSON/' => 'JSON response format',
+];
+foreach ($apiRules as $pattern => $label) {
+    $assertMatches($apiPath, $api, $pattern, $label);
+}
+$assertNotMatches($apiPath, $api, '/StaffBaseController|BaseController|staffAuth|currentStaff/i', 'employee login dependency in external API controller');
+foreach (['actionReceived', 'actionResult', 'actionInfoSecDnsSync'] as $method) {
+    $methodBody = $extractMethod($apiPath, $api, $method);
+    $assertMatches($apiPath, $methodBody, '/authService->authenticate\s*\(/', $method . ' signature authentication');
+}
+$assertMatches($apiPath, $extractMethod($apiPath, $api, 'actionReceived'), '/receiveService->receiveWithAuth\s*\(/', 'received service delegation');
+$assertMatches($apiPath, $extractMethod($apiPath, $api, 'actionResult'), '/resultSyncService->sync\s*\(/', 'result service delegation');
+$assertMatches($apiPath, $extractMethod($apiPath, $api, 'actionInfoSecDnsSync'), '/resultSyncService->syncInfoSecDns\s*\(/', 'compatible sync service delegation');
+
+$backendPath = 'modules/icp/controllers/InfosecDnsController.php';
+$backend = $contents[$backendPath];
+$backendRules = [
+    '/class\s+InfosecDnsController\s+extends\s+BaseController\b/' => 'InfosecDnsController BaseController inheritance',
+    '/VerbFilter::class/' => 'backend verb filter',
+    '/[\'"]export[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'export verb filter',
+    '/[\'"]batch-status[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'batch-status POST verb filter',
+    '/[\'"]audit-helper[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'audit-helper POST verb filter',
+    '/actionIndex\s*\(/' => 'index action',
+    '/actionExport\s*\(/' => 'export action',
+    '/actionBatchStatus\s*\(/' => 'batch-status action',
+    '/actionAuditHelper\s*\(/' => 'audit-helper action',
+    '/InfosecDnsQueryService/' => 'query service dependency',
+    '/InfosecDnsExportService/' => 'export service dependency',
+    '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
+    '/merchantContext\s*\(/' => 'merchant context enforcement',
+    '/Response::FORMAT_JSON/' => 'JSON operation response',
+];
+foreach ($backendRules as $pattern => $label) {
+    $assertMatches($backendPath, $backend, $pattern, $label);
+}
+$assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
+
+$webPath = 'config/web.php';
+$web = $contents[$webPath];
+$webRules = [
+    '/[\'"]POST api\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'current received API route',
+    '/[\'"]GET,POST api\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'current result API route',
+    '/[\'"]POST api\/icp\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'compatible received API route',
+    '/[\'"]GET,POST api\/icp\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'compatible result API route',
+    '/[\'"]GET,POST api\/icp\/violation\/info-sec-dns-sync[\'"]\s*=>\s*[\'"]api\/infosec\/info-sec-dns-sync[\'"]/' => 'compatible info-sec-dns-sync API route',
+    '/[\'"]icp\/infosec\/dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'compatible backend route',
+    '/[\'"]icp\/infosec-dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'current backend route',
+];
+foreach ($webRules as $pattern => $label) {
+    $assertMatches($webPath, $web, $pattern, $label);
+}
+$assertContainsInOrder($webPath, $web, [
+    'POST api/infosec/received',
+    'GET,POST api/icp/violation/info-sec-dns-sync',
+    "'api' => 'api/default/index'",
+], 'specific API routes before generic api route');
+
+$paramsPath = 'config/params.php';
+$params = $contents[$paramsPath];
+$paramsRules = [
+    '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
+    '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
+    '/api\/infosec\/received/' => 'current received API public route',
+    '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
+];
+foreach ($paramsRules as $pattern => $label) {
+    $assertMatches($paramsPath, $params, $pattern, $label);
+}
+$assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+
+$menuPath = 'config/admin-menu.php';
+$menuBody = $contents[$menuPath];
+$assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]信安漏覆盖[\'"]/', 'infosec menu group');
+$assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]漏覆盖数据[\'"]/', '漏覆盖数据 menu label');
+$assertMatches($menuPath, $menuBody, '/\/icp\/infosec-dns\/index/', '漏覆盖数据 current route');
+$assertMatches($menuPath, $menuBody, '/icp\/infosec\/dns\/\*/', 'compatible backend active route');
+
+$menu = $root && is_file($root . '/' . $menuPath) ? require $root . '/' . $menuPath : [];
+$icpItems = is_array($menu) ? ($menu['modules']['icp']['items'] ?? null) : null;
+if (!is_array($icpItems)) {
+    $fail($menuPath, 'modules.icp.items must be an array');
+} else {
+    $infosecGroup = $findByLabel($icpItems, '信安漏覆盖');
+    if ($infosecGroup === null) {
+        $fail($menuPath, 'missing 信安漏覆盖 menu group');
+    } else {
+        $dnsItem = $findByLabel($infosecGroup['items'] ?? [], '漏覆盖数据');
+        if ($dnsItem === null) {
+            $fail($menuPath, 'missing 漏覆盖数据 menu item');
+        } else {
+            if (($dnsItem['route'][0] ?? null) !== '/icp/infosec-dns/index') {
+                $fail($menuPath, '漏覆盖数据 menu route must be /icp/infosec-dns/index');
+            }
+            if (!empty($dnsItem['placeholder'])) {
+                $fail($menuPath, '漏覆盖数据 menu item must not be placeholder');
+            }
+            $activeRoutes = $dnsItem['activeRoutes'] ?? [];
+            if (!is_array($activeRoutes)) {
+                $fail($menuPath, '漏覆盖数据 activeRoutes must be an array');
+            } else {
+                $assertArrayContains($menuPath, $activeRoutes, 'icp/infosec-dns/*', 'current active route');
+                $assertArrayContains($menuPath, $activeRoutes, 'icp/infosec/dns/*', 'compatible active route');
+            }
+        }
+    }
+}
+
+$rbacPath = 'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php';
+$rbac = $contents[$rbacPath];
+$rbacRules = [
+    '/class\s+m260529_000800_seed_infosec_dns_rbac_actions\s+extends\s+Migration/' => 'RBAC migration class',
+    '/icp\/infosec-dns\/index/' => 'list permission URL',
+    '/icp\/infosec-dns\/export/' => 'export permission URL',
+    '/icp\/infosec-dns\/batch-status/' => 'batch status permission URL',
+    '/icp\/infosec-dns\/audit-helper/' => 'audit-helper permission URL',
+    '/actionExistsByUrl\s*\(/' => 'idempotent URL check',
+    '/safeDown\s*\(/' => 'rollback method',
+    '/delete\s*\(\s*[\'"]\{\{%action\}\}[\'"]/' => 'targeted action rollback',
+];
+foreach ($rbacRules as $pattern => $label) {
+    $assertMatches($rbacPath, $rbac, $pattern, $label);
+}
+
+$viewPath = 'modules/icp/views/infosec-dns/index.php';
+$view = $contents[$viewPath];
+$viewRules = [
+    '/registerJsFile\s*\(\s*[\'"]@web\/js\/icp\/infosec-dns\/index\.js[\'"]\s*,\s*\[[\s\S]*?IcpAsset::class/s' => 'view registered page script with IcpAsset',
+    '/table-responsive/' => 'responsive table wrapper',
+    '/\bcard\b/' => 'AdminLTE 3 card layout',
+    '/\bform-control\b/' => 'Bootstrap 4 form controls',
+    '/Html::encode\s*\(/' => 'HTML output encoding',
+    '/漏覆盖数据/' => 'leak coverage data page text',
+    '/data-batch-status-url/' => 'batch status endpoint hook',
+];
+foreach ($viewRules as $pattern => $label) {
+    $assertMatches($viewPath, $view, $pattern, $label);
+}
+
+$frontendForbidden = [
+    $viewPath => $view,
+    'web/js/icp/infosec-dns/index.js' => $contents['web/js/icp/infosec-dns/index.js'],
+    'web/css/icp/admin.css' => $contents['web/css/icp/admin.css'],
+];
+foreach ($frontendForbidden as $path => $body) {
+    $assertNotMatches($path, $body, '/\bbox\b/', 'old AdminLTE 2 box layout');
+    $assertNotMatches($path, $body, '/col-xs-/', 'old Bootstrap 3 col-xs grid');
+    $assertNotMatches($path, $body, '/StaticAssetsHelper|GlobalUrlService|common_ops/i', 'legacy frontend helper dependency');
+}
+$assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
+$assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
+$assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/confirm\s*\(/', 'batch/export confirmation');
+$assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
+$assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
+
+if ($failures !== []) {
+    fwrite(STDERR, "Infosec DNS static checks failed:\n");
+    foreach ($failures as $failure) {
+        fwrite(STDERR, ' - ' . $failure . "\n");
+    }
+    exit(1);
+}
+
+echo "Infosec DNS static checks passed.\n";

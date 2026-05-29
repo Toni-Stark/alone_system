@@ -205,7 +205,7 @@
   3. `grep -n "icp/infosec-dns/index\\|icp/infosec-dns/export\\|icp/infosec-dns/batch-status\\|icp/infosec-dns/audit-helper" migrations/m260529_000800_seed_infosec_dns_rbac_actions.php` → 能命中四类后台权限 URL
 
 ## task-10 · 增加漏覆盖链路静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-07, task-09
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php (新建)
