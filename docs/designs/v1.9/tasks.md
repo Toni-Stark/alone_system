@@ -66,7 +66,7 @@
   3. `grep -n "catch (Throwable\\|save(false)\\|shouldIgnore" common/services/applog/AppLogService.php` → 能命中异常保护、静默保存和忽略路由逻辑
 
 ## task-04 · 接入后台受控访问日志
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - common/components/StaffBaseController.php
