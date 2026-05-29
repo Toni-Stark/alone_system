@@ -44,7 +44,7 @@
   3. `grep -rn "app_access_log\\|app_err_logs\\|5000\\|10000" common/models/applog` → 能命中两张表名和关键长度限制
 
 ## task-03 · 实现 AppLogService 日志格式化与静默写入
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - common/services/applog/AppLogService.php (新建)
