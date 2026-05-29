@@ -137,7 +137,7 @@
   3. `grep -rn "task_id\\|filter_status\\|real_ip\\|PERMISSION_DENIED\\|merchant_id" common/services/infosec/InfosecDnsAuditHelperService.php` → 能命中插件回传字段、状态更新和商户校验
 
 ## task-07 · 接入 ICP 后台漏覆盖控制器和兼容后台路由
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-06
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php (新建)
