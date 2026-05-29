@@ -88,7 +88,7 @@
   3. `grep -n "parent::beforeAction" common/components/StaffBaseController.php` → 能看到 parent 结果被保存或判断后再返回
 
 ## task-05 · 接入 home 与根错误日志入口
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - modules/home/controllers/DefaultController.php

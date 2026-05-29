@@ -3,6 +3,7 @@
 namespace app\modules\home\controllers;
 
 use app\common\models\rbac\Staff;
+use app\common\services\applog\AppLogService;
 use app\common\services\auth\ApplicationAccessService;
 use Throwable;
 use Yii;
@@ -21,6 +22,7 @@ class DefaultController extends Controller
     {
         $this->layout = false;
         $exception = Yii::$app->errorHandler->exception;
+        $this->recordExceptionLog($exception);
 
         return $this->render('error', [
             'name' => $this->resolveErrorName($exception),
@@ -80,6 +82,14 @@ class DefaultController extends Controller
     private function resolveErrorMessage(?Throwable $exception): string
     {
         return $exception === null ? '请求处理失败。' : $exception->getMessage();
+    }
+
+    private function recordExceptionLog(?Throwable $exception): void
+    {
+        try {
+            AppLogService::addExceptionLog($exception, 'home');
+        } catch (Throwable $e) {
+        }
     }
 
     private function currentStaffOrRedirect()
