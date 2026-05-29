@@ -91,7 +91,7 @@
   3. `grep -rn "image_status\\|filter_status\\|status\\|limit" common/services/infosec/InfosecDnsResultSyncService.php` → 能命中同步状态过滤和限量逻辑
 
 ## task-05 · 接入漏覆盖外部 API 控制器和路由
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - modules/api/controllers/InfosecController.php (新建)
