@@ -22,7 +22,7 @@
   3. `grep -n "utf8mb4_unicode_ci\\|getTableSchema" migrations/m260529_000600_create_app_log_tables.php` → 能命中表选项和表存在性检查
 
 ## task-02 · 新增 applog ActiveRecord 模型
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/models/applog/AppAccessLog.php (新建)
