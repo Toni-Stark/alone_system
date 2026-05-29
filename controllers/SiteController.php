@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\common\services\applog\AppLogService;
 use Throwable;
 use Yii;
 use yii\web\Controller;
@@ -19,6 +20,7 @@ class SiteController extends Controller
     public function actionError(): string
     {
         $exception = Yii::$app->errorHandler->exception;
+        $this->recordExceptionLog($exception);
 
         if ($exception instanceof Throwable) {
             $name = $exception->getCode() ? 'Error ' . $exception->getCode() : 'Error';
@@ -35,5 +37,13 @@ class SiteController extends Controller
             'message' => $message,
             'exception' => $exception,
         ]);
+    }
+
+    private function recordExceptionLog(?Throwable $exception): void
+    {
+        try {
+            AppLogService::addExceptionLog($exception, 'site');
+        } catch (Throwable $e) {
+        }
     }
 }

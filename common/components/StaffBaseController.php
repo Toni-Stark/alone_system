@@ -2,6 +2,7 @@
 
 namespace app\common\components;
 
+use app\common\services\applog\AppLogService;
 use app\common\services\auth\StaffIdentity;
 use app\common\services\rbac\ModuleAdminContextResolver;
 use app\common\services\rbac\RbacService;
@@ -37,7 +38,12 @@ class StaffBaseController extends Controller
 
         $this->exposeModuleContextToView();
 
-        return parent::beforeAction($action);
+        $parentAllowed = parent::beforeAction($action);
+        if ($parentAllowed) {
+            AppLogService::addStaffAccessLog($identity, $requiredAppId);
+        }
+
+        return $parentAllowed;
     }
 
     protected function authModuleName(): string
