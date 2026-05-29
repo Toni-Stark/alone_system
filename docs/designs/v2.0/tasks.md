@@ -183,7 +183,7 @@
   3. `grep -rn "innerHTML\\|outerHTML\\|insertAdjacentHTML\\|\\bbox\\b\\|col-xs-" modules/icp/views/infosec-dns/index.php web/js/icp/infosec-dns/index.js` → 无匹配结果
 
 ## task-09 · 接入菜单入口和 RBAC 权限种子
-- 状态: pending
+- 状态: done
 - 依赖: task-07, task-08
 - 文件范围:
   - config/admin-menu.php
