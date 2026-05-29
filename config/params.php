@@ -18,6 +18,8 @@ $envBool = static function (string $name, bool $default): bool {
     return in_array(strtolower((string)$value), ['1', 'true', 'yes', 'on'], true);
 };
 
+$infosecApiClientAppKey = (string)(getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY') ?: '');
+
 return [
     'systemName' => 'ICP Platform',
     'version' => 'v0.4',
@@ -51,6 +53,26 @@ return [
         'appKey' => getenv('ICP_PLATFORM_WCC_API_APP_KEY') ?: '',
         'timeout' => max(1, $envInt('ICP_PLATFORM_WCC_API_TIMEOUT', 5)),
     ],
+    'infosecApi' => [
+        'signatureWindow' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW', 300)),
+        'nonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_NONCE_TTL', 300)),
+        'receiveBatchLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_RECEIVE_BATCH_LIMIT', 100)),
+        'clients' => $infosecApiClientAppKey === '' ? [] : [
+            $infosecApiClientAppKey => [
+                'merchant_id' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID', 0),
+                'secret' => getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET') ?: '',
+                'status' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS', 0),
+            ],
+        ],
+    ],
+    'infosecDns' => [
+        'resultSyncDefaultLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_RESULT_SYNC_DEFAULT_LIMIT', 20)),
+        'resultSyncMaxLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_RESULT_SYNC_MAX_LIMIT', 100)),
+        'legacySyncDefaultLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_LEGACY_SYNC_DEFAULT_LIMIT', 100)),
+        'legacySyncMaxLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_LEGACY_SYNC_MAX_LIMIT', 100)),
+        'backendDefaultDateRangeDays' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_BACKEND_DEFAULT_DATE_RANGE_DAYS', 7)),
+        'exportLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_EXPORT_LIMIT', 5000)),
+    ],
     'auth' => [
         'authCookieName' => getenv('ICP_PLATFORM_AUTH_COOKIE_NAME') ?: 'icp_staff_auth',
         'captchaCookieName' => getenv('ICP_PLATFORM_CAPTCHA_COOKIE_NAME') ?: 'icp_captcha_id',
@@ -80,6 +102,11 @@ return [
             'home/user/wechat-open-callback',
             'home/user/logout',
             'home/default/error',
+            'api/infosec/received',
+            'api/icp/infosec/received',
+            'api/infosec/result',
+            'api/icp/infosec/result',
+            'api/icp/violation/info-sec-dns-sync',
         ],
     ],
 ];

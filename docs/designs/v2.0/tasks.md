@@ -24,7 +24,7 @@
   3. `grep -n "uk_infosec_dns_merchant_third\\|idx_infosec_dns_status\\|filter_status\\|image_status" migrations/m260529_000700_create_infosec_dns_table.php common/services/infosec/InfosecDnsStatus.php` → 能命中唯一索引、同步索引和关键状态字段
 
 ## task-02 · 补充漏覆盖配置和外部 API 免登录白名单
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/params.php
