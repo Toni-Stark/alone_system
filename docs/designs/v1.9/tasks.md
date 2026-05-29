@@ -132,7 +132,7 @@
   3. `grep -n "cms_db\\|AppLogService\\|addStaffAccessLog\\|addExceptionLog" tests/applog/AppLogStaticCheck.php` → 能命中模型连接和接入点检查规则
 
 ## task-07 · 增加 AppLogService smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - tests/applog/AppLogServiceSmoke.php (新建)
