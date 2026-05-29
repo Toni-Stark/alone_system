@@ -1,7 +1,7 @@
 # Tasks - v1.9
 
 ## task-01 · 创建访问日志和错误日志迁移
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - migrations/m260529_000600_create_app_log_tables.php (新建)
