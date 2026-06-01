@@ -92,11 +92,12 @@ return [
                             ],
                         ],
                         [
-                            'label' => '缺口清单',
+                            'label' => '漏覆盖数据',
                             'icon' => 'far fa-circle',
-                            'placeholder' => true,
+                            'route' => ['/icp/infosec-dns/index'],
                             'activeRoutes' => [
-                                'icp/security/gap/*',
+                                'icp/infosec-dns/*',
+                                'icp/infosec/dns/*',
                             ],
                         ],
                     ],
