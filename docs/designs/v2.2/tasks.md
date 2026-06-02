@@ -24,7 +24,7 @@
   3. `grep -n "AppAccessLog\|AppErrLogs\|merchant_id" common/services/applog/AppLogQueryService.php` → 能命中两个日志模型和商户约束
 
 ## task-02 · 新增系统日志控制器
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/controllers/SystemController.php (新建)
