@@ -48,7 +48,7 @@
   3. `grep -n "MAX_PAGE_SIZE = 100\|page_size\|merchantContext\|isSuperAdmin" modules/icp/controllers/SystemController.php` → 能命中分页上限和超级管理员商户选择逻辑
 
 ## task-03 · 新增访问日志列表视图
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/system/access-log.php (新建)
