@@ -94,7 +94,7 @@
   3. `grep -n "date_begin\|date_end\|merchant_id\|app_name\|request_uri\|content\|ip\|page_size" modules/icp/views/system/error-log.php` → 能命中错误日志筛选字段
 
 ## task-05 · 调整系统管理菜单与日志列表样式
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - config/admin-menu.php

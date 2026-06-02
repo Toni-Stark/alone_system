@@ -133,19 +133,19 @@ return [
                     'icon' => 'fas fa-user-shield',
                     'items' => [
                         [
-                            'label' => '操作日志',
+                            'label' => '访问日志',
                             'icon' => 'far fa-circle',
-                            'placeholder' => true,
+                            'route' => ['/icp/system/access-log'],
                             'activeRoutes' => [
-                                'icp/system/operation-log/*',
+                                'icp/system/access-log',
                             ],
                         ],
                         [
-                            'label' => '登录日志',
+                            'label' => '错误日志',
                             'icon' => 'far fa-circle',
-                            'placeholder' => true,
+                            'route' => ['/icp/system/error-log'],
                             'activeRoutes' => [
-                                'icp/system/login-log/*',
+                                'icp/system/error-log',
                             ],
                         ],
                         [
