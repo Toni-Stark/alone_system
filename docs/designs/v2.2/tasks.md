@@ -117,7 +117,7 @@
   3. `grep -n "icp-log-filter-grid\|icp-log-long-cell\|icp-log-empty\|icp-log-page-summary\|overflow-wrap" web/css/icp/admin.css` → 能命中日志列表样式和长文本换行
 
 ## task-06 · 扩展 applog 静态验收检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05
 - 文件范围:
   - tests/applog/AppLogStaticCheck.php
