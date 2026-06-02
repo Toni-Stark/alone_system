@@ -163,7 +163,7 @@ $targets = [
     'web/css/icp/admin.css',
     'config/web.php',
     'config/params.php',
-    'config/admin-menu.php',
+    'common/services/menu/AppMenuService.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
 ];
 
@@ -434,17 +434,17 @@ foreach ($paramsRules as $pattern => $label) {
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
 
-$menuPath = 'config/admin-menu.php';
+$menuPath = 'common/services/menu/AppMenuService.php';
 $menuBody = $contents[$menuPath];
 $assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]信安漏覆盖[\'"]/', 'infosec menu group');
 $assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]漏覆盖数据[\'"]/', '漏覆盖数据 menu label');
 $assertMatches($menuPath, $menuBody, '/\/icp\/infosec-dns\/index/', '漏覆盖数据 current route');
 $assertMatches($menuPath, $menuBody, '/icp\/infosec\/dns\/\*/', 'compatible backend active route');
 
-$menu = $root && is_file($root . '/' . $menuPath) ? require $root . '/' . $menuPath : [];
-$icpItems = is_array($menu) ? ($menu['modules']['icp']['items'] ?? null) : null;
+require_once $root . '/' . $menuPath;
+$icpItems = \app\common\services\menu\AppMenuService::moduleItems('icp');
 if (!is_array($icpItems)) {
-    $fail($menuPath, 'modules.icp.items must be an array');
+    $fail($menuPath, 'AppMenuService::moduleItems("icp") must be an array');
 } else {
     $infosecGroup = $findByLabel($icpItems, '信安漏覆盖');
     if ($infosecGroup === null) {

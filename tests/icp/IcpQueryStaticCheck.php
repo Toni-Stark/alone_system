@@ -82,7 +82,7 @@ $findByLabel = static function (array $items, string $label) use (&$findByLabel)
 };
 
 $targets = [
-    'config/admin-menu.php',
+    'common/services/menu/AppMenuService.php',
     'modules/icp/controllers/ToolController.php',
     'modules/icp/views/tool/icp-query.php',
     'web/js/icp/tools/icp-query.js',
@@ -93,20 +93,20 @@ foreach ($targets as $target) {
     $contents[$target] = $read($target);
 }
 
-$menu = require $root . '/config/admin-menu.php';
-$icpItems = $menu['modules']['icp']['items'] ?? null;
+require_once $root . '/common/services/menu/AppMenuService.php';
+$icpItems = \app\common\services\menu\AppMenuService::moduleItems('icp');
 if (!is_array($icpItems)) {
-    $fail('config/admin-menu.php modules.icp.items must be an array.');
+    $fail('AppMenuService::moduleItems("icp") must be an array.');
 }
 
 $toolGroup = $findByLabel($icpItems, '工具集合');
 if ($toolGroup === null) {
-    $fail('config/admin-menu.php must contain ICP 工具集合 menu group.');
+    $fail('AppMenuService must contain ICP 工具集合 menu group.');
 }
 
 $beianItem = $findByLabel($toolGroup['items'] ?? [], '备案查询');
 if ($beianItem === null) {
-    $fail('config/admin-menu.php must contain ICP 工具集合 / 备案查询 menu item.');
+    $fail('AppMenuService must contain ICP 工具集合 / 备案查询 menu item.');
 }
 
 $assertSame('/icp/tool/icp-query', $beianItem['route'][0] ?? null, 'ICP beian query menu route mismatch.');

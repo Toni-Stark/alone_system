@@ -8,7 +8,7 @@ required_files=(
   config/web.php
   config/console.php
   config/params.php
-  config/admin-menu.php
+  common/services/menu/AppMenuService.php
   assets/ModuleAdminAsset.php
   assets/IcpAsset.php
   migrations/m260522_000300_create_rbac_tables.php
@@ -87,7 +87,7 @@ forbidden_patterns=(
 )
 
 for pattern in "${forbidden_patterns[@]}"; do
-  if grep -R --exclude='admin-menu.php' --exclude='m260527_000500_create_staff_oauth_bind.php' -n -E "$pattern" "${scan_paths[@]}"; then
+  if grep -R --exclude='admin-menu.php' --exclude='AppMenuService.php' --exclude='m260527_000500_create_staff_oauth_bind.php' -n -E "$pattern" "${scan_paths[@]}"; then
     echo "forbidden RBAC dependency or default-deny guard found: $pattern" >&2
     exit 1
   fi
@@ -124,24 +124,34 @@ if grep -R -n "rbacModuleContexts" config/params.php views/layouts/module-admin.
   exit 1
 fi
 
-if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" config/admin-menu.php; then
-  echo "admin menu must generate context RBAC paths from route arrays instead of hardcoding ICP RBAC paths." >&2
+menu_service_file="common/services/menu/AppMenuService.php"
+legacy_admin_menu_path='config/admin-''menu.php'
+
+if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" "$menu_service_file"; then
+  echo "AppMenuService must generate context RBAC paths from route arrays instead of hardcoding ICP RBAC paths." >&2
   exit 1
 fi
 
-if grep -n -E "['\"]home/rbac/" config/admin-menu.php; then
-  echo "admin menu active rules must use module-context RBAC paths." >&2
+if grep -n -E "['\"]home/rbac/" "$menu_service_file"; then
+  echo "AppMenuService active rules must use module-context RBAC paths." >&2
+  exit 1
+fi
+
+if grep -R -n -F "$legacy_admin_menu_path" common modules views config --exclude='admin-menu.php'; then
+  echo "business code must read backend menus through AppMenuService instead of the legacy admin menu entry." >&2
   exit 1
 fi
 
 php <<'PHP'
 <?php
-$menu = require 'config/admin-menu.php';
+require_once 'common/services/menu/AppMenuService.php';
+
+$items = \app\common\services\menu\AppMenuService::moduleItems('icp');
 $expectedLabels = ['仪表盘', '信安漏覆盖', '工具集合', '系统管理'];
-$items = $menu['modules']['icp']['items'] ?? null;
+$expectedRbacLabels = ['部门管理', '员工管理', '岗位管理', '权限管理', '岗位授权'];
 
 if (!is_array($items)) {
-    fwrite(STDERR, "config/admin-menu.php icp.items must be an array.\n");
+    fwrite(STDERR, "AppMenuService icp.items must be an array.\n");
     exit(1);
 }
 
@@ -150,14 +160,81 @@ $labels = array_map(static function (array $item): string {
 }, $items);
 
 if ($labels !== $expectedLabels) {
-    fwrite(STDERR, "config/admin-menu.php icp.items must contain exactly: " . implode(', ', $expectedLabels) . "\n");
+    fwrite(STDERR, "AppMenuService icp.items must contain exactly: " . implode(', ', $expectedLabels) . "\n");
     fwrite(STDERR, "Actual icp.items labels: " . implode(', ', $labels) . "\n");
+    exit(1);
+}
+
+$findByLabel = static function (array $menuItems, string $label) use (&$findByLabel): ?array {
+    foreach ($menuItems as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        if (($item['label'] ?? null) === $label) {
+            return $item;
+        }
+        if (isset($item['items']) && is_array($item['items'])) {
+            $found = $findByLabel($item['items'], $label);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+    }
+
+    return null;
+};
+
+$assertRouteItem = static function (array $item, string $label, string $route, array $activeRoutes): void {
+    if (($item['label'] ?? null) !== $label) {
+        fwrite(STDERR, "menu item label mismatch for {$label}.\n");
+        exit(1);
+    }
+    if (($item['route'][0] ?? null) !== $route) {
+        fwrite(STDERR, "{$label} route must be {$route}.\n");
+        exit(1);
+    }
+    if (!empty($item['placeholder'])) {
+        fwrite(STDERR, "{$label} must not be placeholder.\n");
+        exit(1);
+    }
+    if (($item['activeRoutes'] ?? null) !== $activeRoutes) {
+        fwrite(STDERR, "{$label} activeRoutes mismatch.\n");
+        exit(1);
+    }
+};
+
+$systemGroup = $findByLabel($items, '系统管理');
+if ($systemGroup === null || ($systemGroup['group'] ?? null) !== 'rbac') {
+    fwrite(STDERR, "AppMenuService ICP 系统管理 must use the RBAC group.\n");
+    exit(1);
+}
+$accessLog = $findByLabel($systemGroup['items'] ?? [], '访问日志');
+$errorLog = $findByLabel($systemGroup['items'] ?? [], '错误日志');
+if ($accessLog === null || $errorLog === null) {
+    fwrite(STDERR, "AppMenuService ICP 系统管理 must contain access and error logs.\n");
+    exit(1);
+}
+$assertRouteItem($accessLog, '访问日志', '/icp/system/access-log', ['icp/system/access-log']);
+$assertRouteItem($errorLog, '错误日志', '/icp/system/error-log', ['icp/system/error-log']);
+
+$rbacGroup = \app\common\services\menu\AppMenuService::group('rbac');
+$rbacItems = $rbacGroup['items'] ?? null;
+if (($rbacGroup['activeRoutes'] ?? null) !== ['home/{module}/rbac/*'] || !is_array($rbacItems)) {
+    fwrite(STDERR, "AppMenuService RBAC group activeRoutes or items mismatch.\n");
+    exit(1);
+}
+$rbacLabels = array_map(static function (array $item): string {
+    return (string)($item['label'] ?? '');
+}, $rbacItems);
+if ($rbacLabels !== $expectedRbacLabels) {
+    fwrite(STDERR, "AppMenuService RBAC group must contain exactly: " . implode(', ', $expectedRbacLabels) . "\n");
+    fwrite(STDERR, "Actual RBAC labels: " . implode(', ', $rbacLabels) . "\n");
     exit(1);
 }
 PHP
 
 if grep -R -n "config/menu.php" common modules views; then
-  echo "admin menus must be maintained in config/admin-menu.php instead of module-level menu files." >&2
+  echo "admin menus must be maintained in AppMenuService instead of module-level menu files." >&2
   exit 1
 fi
 
