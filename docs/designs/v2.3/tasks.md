@@ -67,7 +67,7 @@
   3. `! grep -n "Yii::\\$app->params\\[['\\\"]applications['\\\"]\\]" common/services/auth/ApplicationAccessService.php` → 无直接读取应用配置残留
 
 ## task-04 · 迁移后台准入和员工授权表单的应用配置来源
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - common/components/StaffBaseController.php

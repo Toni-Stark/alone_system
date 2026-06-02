@@ -8,6 +8,7 @@ use app\common\models\rbac\Role;
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\StaffOauthBindService;
+use app\common\services\menu\AppMenuService;
 use app\common\services\rbac\RbacDefaults;
 use app\common\services\rbac\RbacService;
 use Throwable;
@@ -264,22 +265,8 @@ class StaffController extends BaseController
 
     private function applicationOptions(): array
     {
-        $configured = Yii::$app->params['applications'] ?? [];
-        if (!is_array($configured)) {
-            $configured = [];
-        }
-
         $options = [];
-        foreach ($configured as $key => $config) {
-            if (!is_array($config)) {
-                continue;
-            }
-
-            $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
-            if ($appId <= 0) {
-                continue;
-            }
-
+        foreach (AppMenuService::applications() as $appId => $config) {
             $label = trim((string)($config['label'] ?? ''));
             if ($label === '') {
                 $label = trim((string)($config['brand'] ?? ''));

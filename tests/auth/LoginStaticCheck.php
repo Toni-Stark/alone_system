@@ -20,7 +20,14 @@ $applicationSelectionTargets = [
 
 $navbarTarget = 'views/layouts/module-admin/_navbar.php';
 $applicationAccessService = 'common/services/auth/ApplicationAccessService.php';
-$targets = array_merge($loginTargets, $applicationSelectionTargets, [$navbarTarget, $applicationAccessService]);
+$staffBaseControllerTarget = 'common/components/StaffBaseController.php';
+$staffControllerTarget = 'modules/home/controllers/rbac/StaffController.php';
+$targets = array_merge($loginTargets, $applicationSelectionTargets, [
+    $navbarTarget,
+    $applicationAccessService,
+    $staffBaseControllerTarget,
+    $staffControllerTarget,
+]);
 
 foreach ($targets as $relativePath) {
     $path = $root . '/' . $relativePath;
@@ -179,6 +186,21 @@ foreach ($switchRouteTargets as $relativePath) {
 }
 
 $assertNoPattern($applicationAccessService, '/\bStaffRole\b/', 'StaffRole dependency in ApplicationAccessService');
+
+$applicationConfigMigrationTargets = [
+    $staffBaseControllerTarget,
+    $staffControllerTarget,
+];
+
+foreach ($applicationConfigMigrationTargets as $relativePath) {
+    $assertHasPattern($relativePath, '/AppMenuService/', 'AppMenuService application source');
+    $assertNoPattern(
+        $relativePath,
+        '/Yii::\$app->params\s*\[\s*[\'"]applications[\'"]\s*\]/',
+        'direct applications params source'
+    );
+    $assertNoPattern($relativePath, '/config\/admin-menu\.php/', 'legacy admin-menu source');
+}
 
 $layoutTargets = [
     'modules/home/views/default/application.php',
