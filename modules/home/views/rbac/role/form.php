@@ -12,7 +12,7 @@ use yii\widgets\ActiveForm;
 /** @var string $byDepartmentUrl */
 /** @var callable $rbacRoute */
 
-$this->title = $model->isNewRecord ? '新增角色' : '编辑角色';
+$this->title = $model->isNewRecord ? '新增岗位' : '编辑岗位';
 $formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->id]);
 $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-role');
 ?>
@@ -28,7 +28,7 @@ $this->registerJsFile('@web/js/rbac/role.js', ['depends' => [\app\assets\AppAsse
             <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
                     <div class="alert alert-info">
-                        同部门同父级下角色名称不能重复；父级角色只能选择同部门有效角色，不能选择自身或自身子角色。
+                        同部门同父级下岗位名称不能重复；父级岗位只能选择同部门有效岗位，不能选择自身或自身子岗位。
                     </div>
 
                     <?= $form->field($model, 'name')->textInput(['maxlength' => true, 'autofocus' => true]) ?>

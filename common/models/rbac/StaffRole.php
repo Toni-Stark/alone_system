@@ -47,8 +47,8 @@ class StaffRole extends ActiveRecord
         return [
             'id' => '主键ID',
             'staff_id' => '员工ID',
-            'role_id' => '角色ID',
-            'app_id' => '角色上下文应用ID',
+            'role_id' => '岗位ID',
+            'app_id' => '岗位上下文应用ID',
             'status' => '状态',
             'created_time' => '创建时间',
             'updated_time' => '更新时间',
@@ -82,13 +82,13 @@ class StaffRole extends ActiveRecord
     {
         $roleId = (int)$this->$attribute;
         if ($roleId <= 0) {
-            $this->addError($attribute, '角色不能为空。');
+            $this->addError($attribute, '岗位不能为空。');
 
             return;
         }
 
         if (!Role::findActive(null, (int)$this->app_id)->andWhere(['id' => $roleId])->exists()) {
-            $this->addError($attribute, '角色不存在或已禁用。');
+            $this->addError($attribute, '岗位不存在或已禁用。');
         }
     }
 

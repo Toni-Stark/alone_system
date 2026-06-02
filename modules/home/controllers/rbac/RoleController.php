@@ -56,7 +56,7 @@ class RoleController extends BaseController
         ]);
 
         if ($this->loadForm($model) && $this->validateRoleForm($model) && $model->save()) {
-            $this->flashSuccess('角色已新增。');
+            $this->flashSuccess('岗位已新增。');
 
             return $this->redirectToRbac('index');
         }
@@ -75,7 +75,7 @@ class RoleController extends BaseController
         $model = $this->findModel((int)$id);
 
         if ($this->loadForm($model) && $this->validateRoleForm($model) && $model->save()) {
-            $this->flashSuccess('角色已更新。');
+            $this->flashSuccess('岗位已更新。');
 
             return $this->redirectToRbac('index');
         }
@@ -95,28 +95,28 @@ class RoleController extends BaseController
         $targetStatus = (int)Yii::$app->request->post('status', Role::STATUS_ACTIVE);
 
         if (!in_array($targetStatus, [Role::STATUS_ACTIVE, Role::STATUS_INACTIVE], true)) {
-            $this->flashFailure('角色状态参数无效。');
+            $this->flashFailure('岗位状态参数无效。');
 
             return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Role::STATUS_INACTIVE && $model->getActiveChildren()->exists()) {
-            $this->flashFailure('该角色下仍有有效子角色，不能停用。');
+            $this->flashFailure('该岗位下仍有有效子岗位，不能停用。');
 
             return $this->redirectToRbac('index');
         }
 
         if ($targetStatus === Role::STATUS_ACTIVE && !$this->canRestore($model)) {
-            $this->flashFailure('父级角色或所属部门无效，不能恢复该角色。');
+            $this->flashFailure('父级岗位或所属部门无效，不能恢复该岗位。');
 
             return $this->redirectToRbac('index');
         }
 
         $model->status = $targetStatus;
         if ($model->save(false, ['status'])) {
-            $this->flashSuccess($targetStatus === Role::STATUS_ACTIVE ? '角色已恢复。' : '角色已停用。');
+            $this->flashSuccess($targetStatus === Role::STATUS_ACTIVE ? '岗位已恢复。' : '岗位已停用。');
         } else {
-            $this->flashFailure('角色状态保存失败。');
+            $this->flashFailure('岗位状态保存失败。');
         }
 
         return $this->redirectToRbac('index');
@@ -155,7 +155,7 @@ class RoleController extends BaseController
             ->one();
 
         if ($model === null) {
-            throw new NotFoundHttpException('角色不存在。');
+            throw new NotFoundHttpException('岗位不存在。');
         }
 
         return $model;
@@ -189,7 +189,7 @@ class RoleController extends BaseController
         $valid = $model->validate();
 
         if (trim((string)$model->name) === '') {
-            $model->addError('name', '角色名称不能为空。');
+            $model->addError('name', '岗位名称不能为空。');
             $valid = false;
         }
 
@@ -217,13 +217,13 @@ class RoleController extends BaseController
         }
 
         if (!$model->isNewRecord && $parentId === (int)$model->id) {
-            $model->addError('pid', '不能把自身设置为父级角色。');
+            $model->addError('pid', '不能把自身设置为父级岗位。');
 
             return false;
         }
 
         if (!$model->isNewRecord && $model->isDescendantId($parentId)) {
-            $model->addError('pid', '不能把自身子角色设置为父级角色。');
+            $model->addError('pid', '不能把自身子岗位设置为父级岗位。');
 
             return false;
         }
@@ -237,7 +237,7 @@ class RoleController extends BaseController
             ->one();
 
         if ($parent === null) {
-            $model->addError('pid', '父级角色不存在、已停用或不属于同一部门。');
+            $model->addError('pid', '父级岗位不存在、已停用或不属于同一部门。');
 
             return false;
         }
@@ -262,7 +262,7 @@ class RoleController extends BaseController
             return true;
         }
 
-        $model->addError('name', '同部门同父级下角色名称不能重复。');
+        $model->addError('name', '同部门同父级下岗位名称不能重复。');
 
         return false;
     }
@@ -321,7 +321,7 @@ class RoleController extends BaseController
 
     private function parentOptions(Role $model): array
     {
-        $options = [0 => '顶级角色'];
+        $options = [0 => '顶级岗位'];
         $departmentId = (int)$model->dept_id;
         if ($departmentId <= 0) {
             return $options;

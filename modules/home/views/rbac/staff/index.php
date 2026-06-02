@@ -75,7 +75,7 @@ $error = Yii::$app->session->getFlash('error');
                             <th>手机号</th>
                             <th>登录名</th>
                             <th>部门</th>
-                            <th>角色</th>
+                            <th>岗位</th>
                             <th>直属上级</th>
                             <th style="width: 100px;">微信绑定</th>
                             <th style="width: 90px;">状态</th>

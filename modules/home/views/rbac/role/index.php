@@ -9,7 +9,7 @@ use yii\helpers\Html;
 /** @var callable $rbacRoute */
 /** @var callable $rbacUrl */
 
-$this->title = '角色管理';
+$this->title = '岗位管理';
 $success = Yii::$app->session->getFlash('success');
 $error = Yii::$app->session->getFlash('error');
 $view = $this;
@@ -33,7 +33,7 @@ CSS, [], 'rbac-tree-narrow-wrap');
 
 $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRoleTree, $rbacRoute, $rbacUrl, $view): string {
     if (empty($nodes)) {
-        return $level === 0 ? '<div class="admin-empty-state">暂无角色。</div>' : '';
+        return $level === 0 ? '<div class="admin-empty-state">暂无岗位。</div>' : '';
     }
 
     $html = '<div class="' . ($level === 0 ? 'rbac-tree ' : '') . 'list-group">';
@@ -51,7 +51,7 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
         $html .= '<span class="ml-2">' . $view->renderFile(__DIR__ . '/../_status.php', ['status' => $status]) . '</span>';
         $html .= '</div>';
         $html .= '<div class="d-flex flex-wrap align-items-center">';
-        $html .= '<a class="btn btn-outline-primary btn-sm mr-1 mb-1" href="' . Html::encode($rbacUrl('create', ['pid' => $id, 'department_id' => (int)$node['dept_id']])) . '">新增子角色</a>';
+        $html .= '<a class="btn btn-outline-primary btn-sm mr-1 mb-1" href="' . Html::encode($rbacUrl('create', ['pid' => $id, 'department_id' => (int)$node['dept_id']])) . '">新增子岗位</a>';
         $html .= '<a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="' . Html::encode($rbacUrl('update', ['id' => $id])) . '">编辑</a>';
         $html .= Html::beginForm($rbacRoute('status', ['id' => $id]), 'post', ['class' => 'd-inline-block mb-1']);
         $html .= Html::hiddenInput('status', $isActive ? Role::STATUS_INACTIVE : Role::STATUS_ACTIVE);
@@ -84,16 +84,16 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
     <div class="col-lg-11">
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
-                <h3 class="card-title mb-0">角色层级</h3>
+                <h3 class="card-title mb-0">岗位层级</h3>
                 <div class="admin-card-actions">
                     <a class="btn btn-primary btn-sm" href="<?= Html::encode($rbacUrl('create')) ?>">
-                        <i class="fas fa-plus mr-1"></i>新增角色
+                        <i class="fas fa-plus mr-1"></i>新增岗位
                     </a>
                 </div>
             </div>
             <div class="card-body">
                 <div class="rbac-tree-node__meta mb-3">
-                    共 <?= Html::encode((string)count($roles)) ?> 个角色。角色停用和恢复只能通过 POST 提交；停用前必须先处理有效子角色。
+                    共 <?= Html::encode((string)count($roles)) ?> 个岗位。岗位停用和恢复只能通过 POST 提交；停用前必须先处理有效子岗位。
                 </div>
                 <?= $renderRoleTree($roleTree) ?>
             </div>

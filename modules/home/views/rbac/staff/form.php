@@ -87,16 +87,16 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                             <?php endforeach; ?>
                         </div>
                         <div class="help-block">
-                            授权应用用于控制员工可登录和切换的应用；不会自动绑定角色。
+                            授权应用用于控制员工可登录和切换的应用；不会自动绑定岗位。
                             <?= Html::error($model, 'app_ids', ['tag' => 'span']) ?>
                         </div>
                     </div>
 
                     <div class="form-group field-staff-role_id">
-                        <label class="control-label">当前应用角色</label>
+                        <label class="control-label">当前应用岗位</label>
                         <div id="staff-role-list" class="admin-form-check-list border rounded p-2">
                             <?php if (!$roleOptions): ?>
-                                <div class="text-muted">暂无可绑定角色。</div>
+                                <div class="text-muted">暂无可绑定岗位。</div>
                             <?php endif; ?>
                             <?php foreach ($roleOptions as $role): ?>
                                 <?php $roleId = (int)$role['id']; ?>
@@ -108,7 +108,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                                 </label>
                             <?php endforeach; ?>
                         </div>
-                        <div class="help-block">仅绑定当前 RBAC 管理应用上下文内的角色，并继续按所属部门过滤。</div>
+                        <div class="help-block">仅绑定当前 RBAC 管理应用上下文内的岗位，并继续按所属部门过滤。</div>
                     </div>
 
                     <div class="form-group">

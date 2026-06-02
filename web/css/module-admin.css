@@ -24,12 +24,8 @@ body.module-admin .content-wrapper {
     background-color: var(--gray-50);
 }
 
-body.module-admin .content-header {
-    padding: 16px 24px 8px;
-}
-
 body.module-admin .content {
-    padding: 0 24px 24px;
+    padding: 16px 24px 24px;
 }
 
 body.module-admin .main-header {
@@ -908,12 +904,8 @@ body.module-admin #staff-role-list input[type="checkbox"] {
 }
 
 @media (max-width: 767.98px) {
-    body.module-admin .content-header {
-        padding: 14px 16px 8px;
-    }
-
     body.module-admin .content {
-        padding: 0 16px 18px;
+        padding: 14px 16px 18px;
     }
 
     body.module-admin .admin-filter-toolbar,

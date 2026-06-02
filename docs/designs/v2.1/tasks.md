@@ -44,7 +44,7 @@
   2. `grep -n "admin-filter-toolbar" modules/home/views/rbac/staff/index.php modules/home/views/rbac/action/index.php` -> 两个文件均有命中。
   3. `grep -n "method.*post\\|beginForm(.*'post'" modules/home/views/rbac/staff/index.php modules/home/views/rbac/action/index.php` -> 状态变更 POST 表单仍有命中。
 
-## task-03 · 统一 RBAC 角色与部门树形页
+## task-03 · 统一 RBAC 岗位与部门树形页
 - 状态: done
 - 依赖: task-01
 - 文件范围:
@@ -53,15 +53,15 @@
   - modules/home/views/rbac/_tree.php
   - modules/home/views/rbac/_status.php
 - 关键约束:
-  - 不能改变角色树和部门树的递归数据结构、节点字段或状态提交方式。
+  - 不能改变岗位树和部门树的递归数据结构、节点字段或状态提交方式。
   - 必须保证深层节点在窄屏下允许内容和操作按钮换行。
-- 任务目的: 对应设计文档中角色管理、部门管理树形层级页面的卡片头、统计说明、状态标签和行内操作统一目标。
+- 任务目的: 对应设计文档中岗位管理、部门管理树形层级页面的卡片头、统计说明、状态标签和行内操作统一目标。
 - 实现入口: modules/home/views/rbac/role/index.php:67; modules/home/views/rbac/department/index.php:22; modules/home/views/rbac/_tree.php:14; modules/home/views/rbac/_status.php:1
-- 期望行为: 角色树和部门树保留原层级与递归渲染，但节点头、缩进、状态 badge、统计说明、空状态和操作按钮使用统一 RBAC 树形样式，窄屏下不横向失控。
+- 期望行为: 岗位树和部门树保留原层级与递归渲染，但节点头、缩进、状态 badge、统计说明、空状态和操作按钮使用统一 RBAC 树形样式，窄屏下不横向失控。
 - 范围边界:
   - 必须: 保留停用/恢复规则说明、原 POST 状态表单和所有节点链接生成逻辑。
   - 不能: 引入前端树插件、改造为 Ajax 树或复制 cms_v2 的 box/label/pull-right 写法。
-  - 不做: 不新增角色、部门业务字段或调整层级计算逻辑。
+  - 不做: 不新增岗位、部门业务字段或调整层级计算逻辑。
 - 验收标准:
   1. `php -l modules/home/views/rbac/role/index.php && php -l modules/home/views/rbac/department/index.php && php -l modules/home/views/rbac/_tree.php` -> 均输出 No syntax errors detected。
   2. `grep -n "rbac-tree" modules/home/views/rbac/role/index.php modules/home/views/rbac/department/index.php modules/home/views/rbac/_tree.php` -> 至少 2 个文件有命中。
@@ -77,13 +77,13 @@
   - modules/home/views/rbac/role/form.php
   - modules/home/views/rbac/department/form.php
 - 关键约束:
-  - 不能改变 role_id、action_ids、部门/角色加载 URL、权限树加载 URL、保存 URL 或表单字段名。
+  - 不能改变 role_id、action_ids、部门/岗位加载 URL、权限树加载 URL、保存 URL 或表单字段名。
   - 必须保留 ActiveForm、验证提示、提交方法和 auth.js 依赖的数据接口。
-- 任务目的: 对应 PRD 中角色授权双栏结构和员工/权限/角色/部门新增编辑表单统一后台视觉的目标。
+- 任务目的: 对应 PRD 中岗位授权双栏结构和员工/权限/岗位/部门新增编辑表单统一后台视觉的目标。
 - 实现入口: modules/home/views/rbac/auth/index.php:13; modules/home/views/rbac/staff/form.php:24; modules/home/views/rbac/action/form.php:23; modules/home/views/rbac/role/form.php:19; modules/home/views/rbac/department/form.php:15
 - 期望行为: 授权页左侧选择与员工影响范围、右侧权限树、保存按钮、提示区和已选数量使用统一授权页布局；五个表单页使用一致卡片、表单行、提示信息和底部按钮区。
 - 范围边界:
-  - 必须: 保留 web/js/rbac/auth.js 现有部门/角色加载、权限树加载、保存请求和已选数量更新机制。
+  - 必须: 保留 web/js/rbac/auth.js 现有部门/岗位加载、权限树加载、保存请求和已选数量更新机制。
   - 不能: 把授权保存改成普通 GET、删除 CSRF 数据、移除字段 HTML 编码或改动控制器行为。
   - 不做: 不重写 auth.js 的业务流程，不新增权限继承或批量授权能力。
 - 验收标准:
@@ -104,7 +104,7 @@
   - 必须继续使用当前 IcpAsset 资源链路，不引入 CDN 或 cms_v2 静态资源。
 - 任务目的: 对应 ICP 工具集合、IP 查询和备案查询页面布局、按钮、告警、加载态、结果区统一目标。
 - 实现入口: web/css/icp/admin.css:29; modules/icp/views/default/index.php:36; modules/icp/views/tool/ip-query.php:13; modules/icp/views/tool/icp-query.php:18
-- 期望行为: ICP 工具集合呈现为后台业务入口卡片；IP 查询和备案查询保留原 DOM 数据角色与 Ajax 行为，输入区、按钮区、告警区、加载态和结果区在桌面与窄屏下布局稳定。
+- 期望行为: ICP 工具集合呈现为后台业务入口卡片；IP 查询和备案查询保留原 DOM `data-role` 标记与 Ajax 行为，输入区、按钮区、告警区、加载态和结果区在桌面与窄屏下布局稳定。
 - 范围边界:
   - 必须: 保留已有工具 URL、不可用工具禁用展示、查询接口、CSRF、错误摘要和结果表格字段。
   - 不能: 新增未接入工具路由、改写 IP 前端筛选算法或改变备案查询请求格式。
@@ -112,7 +112,7 @@
 - 验收标准:
   1. `php -l modules/icp/views/default/index.php && php -l modules/icp/views/tool/ip-query.php && php -l modules/icp/views/tool/icp-query.php` -> 均输出 No syntax errors detected。
   2. `grep -n "icp-tool-entry\\|icp-app-entry" web/css/icp/admin.css modules/icp/views/default/index.php` -> 工具入口样式或类名有命中。
-  3. `grep -n "data-role=\"ranges\"\\|data-role=\"result-wrap\"\\|data-role=\"loading\"" modules/icp/views/tool/ip-query.php modules/icp/views/tool/icp-query.php` -> 原关键数据角色仍有命中。
+  3. `grep -n "data-role=\"ranges\"\\|data-role=\"result-wrap\"\\|data-role=\"loading\"" modules/icp/views/tool/ip-query.php modules/icp/views/tool/icp-query.php` -> 原关键 `data-role` 标记仍有命中。
 
 ## task-06 · 统一信安漏覆盖筛选列表页
 - 状态: done

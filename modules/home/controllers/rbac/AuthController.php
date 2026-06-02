@@ -37,7 +37,7 @@ class AuthController extends BaseController
 
         $roleId = (int)($role_id ?? Yii::$app->request->get('role_id', 0));
         if (!$this->roleIsActive($roleId)) {
-            return $this->apiResponse(1, '角色不存在或已停用。', [
+            return $this->apiResponse(1, '岗位不存在或已停用。', [
                 'checked' => [],
                 'tree' => [],
                 'staff' => [],
@@ -64,12 +64,12 @@ class AuthController extends BaseController
         $actionIds = $this->normalizeIds((array)$request->post('action_ids', []));
 
         if ($roleId <= 0) {
-            return $this->apiResponse(1, '请选择角色。', []);
+            return $this->apiResponse(1, '请选择岗位。', []);
         }
 
         $result = (new RbacService())->saveRoleActions($roleId, $actionIds);
         if (empty($result['success'])) {
-            return $this->apiResponse(1, (string)($result['message'] ?? '角色授权保存失败。'), []);
+            return $this->apiResponse(1, (string)($result['message'] ?? '岗位授权保存失败。'), []);
         }
 
         return $this->apiResponse(0, (string)$result['message'], [

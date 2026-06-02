@@ -26,7 +26,7 @@ return [
                     ],
                 ],
                 [
-                    'label' => '角色管理',
+                    'label' => '岗位管理',
                     'icon' => 'far fa-circle',
                     'route' => ['/home/rbac/role/index'],
                     'activeRoutes' => [
@@ -34,7 +34,7 @@ return [
                     ],
                 ],
                 [
-                    'label' => '资源管理',
+                    'label' => '权限管理',
                     'icon' => 'far fa-circle',
                     'route' => ['/home/rbac/action/index'],
                     'activeRoutes' => [
@@ -42,7 +42,7 @@ return [
                     ],
                 ],
                 [
-                    'label' => '角色授权',
+                    'label' => '岗位授权',
                     'icon' => 'far fa-circle',
                     'route' => ['/home/rbac/auth/index'],
                     'activeRoutes' => [
@@ -123,14 +123,6 @@ return [
                             'activeRoutes' => [
                                 'icp/tool/ip-query',
                                 'icp/tool/ip-query/*',
-                            ],
-                        ],
-                        [
-                            'label' => '机构查询',
-                            'icon' => 'far fa-circle',
-                            'placeholder' => true,
-                            'activeRoutes' => [
-                                'icp/tool/org-query/*',
                             ],
                         ],
                     ],
