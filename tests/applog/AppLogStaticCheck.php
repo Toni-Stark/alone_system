@@ -124,6 +124,12 @@ $targets = [
     'common/components/StaffBaseController.php',
     'modules/home/controllers/DefaultController.php',
     'controllers/SiteController.php',
+    'common/services/applog/AppLogQueryService.php',
+    'modules/icp/controllers/SystemController.php',
+    'modules/icp/views/system/access-log.php',
+    'modules/icp/views/system/error-log.php',
+    'config/admin-menu.php',
+    'web/css/icp/admin.css',
 ];
 
 $contents = [];
@@ -265,6 +271,141 @@ $assertContainsInOrder($sitePath, $siteActionError, [
 ], 'site error logging before HTML rendering');
 $assertMatches($sitePath, $siteRecordExceptionLog, '/AppLogService::addExceptionLog\s*\(\s*\$exception\s*,\s*[\'"]site[\'"]\s*\)/', 'site addExceptionLog call');
 $assertMatches($sitePath, $siteRecordExceptionLog, '/catch\s*\(\s*Throwable\s+\$[a-zA-Z_][a-zA-Z0-9_]*\s*\)/', 'site logging exception guard');
+
+$queryServicePath = 'common/services/applog/AppLogQueryService.php';
+$queryService = $contents[$queryServicePath];
+$queryServiceRules = [
+    '/class\s+AppLogQueryService\b/' => 'AppLogQueryService class',
+    '/use\s+app\\\\common\\\\models\\\\applog\\\\AppAccessLog\s*;/' => 'AppAccessLog query model import',
+    '/use\s+app\\\\common\\\\models\\\\applog\\\\AppErrLogs\s*;/' => 'AppErrLogs query model import',
+    '/public\s+function\s+buildAccessLogQuery\s*\(/' => 'access log query builder',
+    '/public\s+function\s+buildErrorLogQuery\s*\(/' => 'error log query builder',
+    '/AppAccessLog::find\s*\(/' => 'access log model query',
+    '/AppErrLogs::find\s*\(/' => 'error log model query',
+    '/merchant_id/' => 'merchant boundary filter',
+    '/created_time/' => 'created_time range filter',
+    '/orderBy\s*\(\s*\[\s*[\'"]id[\'"]\s*=>\s*SORT_DESC\s*\]\s*\)/' => 'newest first ordering',
+];
+foreach ($queryServiceRules as $pattern => $label) {
+    $assertMatches($queryServicePath, $queryService, $pattern, $label);
+}
+$assertMatches($queryServicePath, $queryService, '/return\s+max\s*\(\s*0\s*,\s*\$merchantId\s*\)\s*;/', 'merchant_id 0 remains queryable');
+$assertNotMatches($queryServicePath, $queryService, '/merchantId\s*>\s*0\s*\?\s*\$merchantId\s*:\s*-1/', 'merchant_id 0 converted to impossible value');
+$assertNotMatches($queryServicePath, $queryService, '/DEFAULT_RANGE_DAYS|defaultDateRange\s*\(/', 'hidden default date range for log lists');
+
+$systemControllerPath = 'modules/icp/controllers/SystemController.php';
+$systemController = $contents[$systemControllerPath];
+$systemControllerRules = [
+    '/class\s+SystemController\s+extends\s+BaseController/' => 'SystemController BaseController inheritance',
+    '/use\s+app\\\\common\\\\services\\\\applog\\\\AppLogQueryService\s*;/' => 'AppLogQueryService import',
+    '/use\s+yii\\\\data\\\\ActiveDataProvider\s*;/' => 'ActiveDataProvider import',
+    '/private\s+const\s+DEFAULT_PAGE_SIZE\s*=\s*20\s*;/' => 'default page_size 20',
+    '/private\s+const\s+MAX_PAGE_SIZE\s*=\s*100\s*;/' => 'MAX_PAGE_SIZE 100',
+    '/function\s+verbs\s*\(/' => 'verbs method',
+    '/[\'"]access-log[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*\]/' => 'access-log GET verb',
+    '/[\'"]error-log[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*\]/' => 'error-log GET verb',
+    '/public\s+function\s+actionAccessLog\s*\(\s*\)\s*:\s*string/' => 'actionAccessLog action',
+    '/public\s+function\s+actionErrorLog\s*\(\s*\)\s*:\s*string/' => 'actionErrorLog action',
+    '/buildAccessLogQuery\s*\(\s*\$filters\s*,\s*\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\)/' => 'access log query service call',
+    '/buildErrorLogQuery\s*\(\s*\$filters\s*,\s*\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\)/' => 'error log query service call',
+    '/new\s+ActiveDataProvider\s*\(/' => 'ActiveDataProvider usage',
+    '/[\'"]pageSizeParam[\'"]\s*=>\s*[\'"]page_size[\'"]/' => 'page_size pagination parameter',
+    '/render\s*\(\s*[\'"]access-log[\'"]/' => 'access log view render',
+    '/render\s*\(\s*[\'"]error-log[\'"]/' => 'error log view render',
+    '/[\'"]dataProvider[\'"]\s*=>\s*\$dataProvider[\s\S]*[\'"]pagination[\'"]\s*=>\s*\$dataProvider->pagination[\s\S]*[\'"]filters[\'"]\s*=>\s*\$filters[\s\S]*[\'"]merchantContext[\'"]\s*=>\s*\$merchantContext[\s\S]*[\'"]pageSizeOptions[\'"]\s*=>\s*\$this->pageSizeOptions\s*\(/' => 'required view parameters',
+    '/isSuperAdmin\s*\(/' => 'super admin merchant selection',
+    '/min\s*\(\s*\$pageSize\s*,\s*self::MAX_PAGE_SIZE\s*\)/' => 'page_size capped at MAX_PAGE_SIZE',
+];
+foreach ($systemControllerRules as $pattern => $label) {
+    $assertMatches($systemControllerPath, $systemController, $pattern, $label);
+}
+
+$accessLogAction = $extractMethod($systemControllerPath, $systemController, 'actionAccessLog');
+$assertContainsInOrder($systemControllerPath, $accessLogAction, [
+    'requestParams',
+    'merchantContext',
+    'pageSize',
+    'buildAccessLogQuery',
+    'render',
+], 'access log action query and render flow');
+
+$errorLogAction = $extractMethod($systemControllerPath, $systemController, 'actionErrorLog');
+$assertContainsInOrder($systemControllerPath, $errorLogAction, [
+    'requestParams',
+    'merchantContext',
+    'pageSize',
+    'buildErrorLogQuery',
+    'render',
+], 'error log action query and render flow');
+
+$adminMenuPath = 'config/admin-menu.php';
+$adminMenu = $contents[$adminMenuPath];
+$adminMenuRules = [
+    '/[\'"]label[\'"]\s*=>\s*[\'"]访问日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/access-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/access-log[\'"]/' => 'access log menu route',
+    '/[\'"]label[\'"]\s*=>\s*[\'"]错误日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/error-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/error-log[\'"]/' => 'error log menu route',
+];
+foreach ($adminMenuRules as $pattern => $label) {
+    $assertMatches($adminMenuPath, $adminMenu, $pattern, $label);
+}
+$assertNotMatches($adminMenuPath, $adminMenu, '/[\'"]label[\'"]\s*=>\s*[\'"]登录日志[\'"]/', 'login log placeholder menu item');
+
+$viewRules = [
+    'modules/icp/views/system/access-log.php' => [
+        '/use\s+app\\\\assets\\\\IcpAsset\s*;/' => 'IcpAsset import',
+        '/use\s+yii\\\\helpers\\\\Html\s*;/' => 'Html helper import',
+        '/use\s+yii\\\\widgets\\\\LinkPager\s*;/' => 'LinkPager import',
+        '/IcpAsset::register\s*\(\s*\$this\s*\)/' => 'IcpAsset registration',
+        '/Url::to\s*\(\s*\[\s*[\'"]\/icp\/system\/access-log[\'"]\s*\]\s*\)/' => 'access log route URL',
+        '/Html::beginForm\s*\(\s*\$indexUrl\s*,\s*[\'"]get[\'"]\s*\)/' => 'GET filter form',
+        '/Html::encode\s*\(/' => 'HTML output encoding',
+        '/table-responsive/' => 'responsive table wrapper',
+        '/LinkPager::widget\s*\(/' => 'pagination widget',
+        '/details/' => 'long text details disclosure',
+        '/date_begin[\s\S]*date_end[\s\S]*app_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
+        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/Html::dropDownList\s*\(\s*[\'"]app_id[\'"][\s\S]*\$applicationOptions/' => 'application label dropdown filter',
+        '/displayApplication/' => 'application label display helper',
+        '/query_params[\s\S]*ua[\s\S]*note/' => 'access log long text fields',
+    ],
+    'modules/icp/views/system/error-log.php' => [
+        '/use\s+app\\\\assets\\\\IcpAsset\s*;/' => 'IcpAsset import',
+        '/use\s+yii\\\\helpers\\\\Html\s*;/' => 'Html helper import',
+        '/use\s+yii\\\\widgets\\\\LinkPager\s*;/' => 'LinkPager import',
+        '/IcpAsset::register\s*\(\s*\$this\s*\)/' => 'IcpAsset registration',
+        '/Url::to\s*\(\s*\[\s*[\'"]\/icp\/system\/error-log[\'"]\s*\]\s*\)/' => 'error log route URL',
+        '/Html::beginForm\s*\(\s*\$indexUrl\s*,\s*[\'"]get[\'"]\s*\)/' => 'GET filter form',
+        '/Html::encode\s*\(/' => 'HTML output encoding',
+        '/table-responsive/' => 'responsive table wrapper',
+        '/LinkPager::widget\s*\(/' => 'pagination widget',
+        '/details/' => 'long text details disclosure',
+        '/date_begin[\s\S]*date_end[\s\S]*app_name[\s\S]*request_uri[\s\S]*content[\s\S]*ip[\s\S]*page_size/' => 'error log filter fields',
+        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/displayApplication/' => 'application label display helper',
+        '/content[\s\S]*ua[\s\S]*cookies/' => 'error log long text fields',
+    ],
+];
+foreach ($viewRules as $path => $rules) {
+    foreach ($rules as $pattern => $label) {
+        $assertMatches($path, $contents[$path], $pattern, $label);
+    }
+    $assertNotMatches($path, $contents[$path], '/access-log-merchant-id|error-log-merchant-id|商户 ID|<th[^>]*>\s*<\?=\s*Html::encode\s*\([\'"]商户[\'"]\)/', 'merchant id filter or table column');
+    $assertNotMatches($path, $contents[$path], '/access-log-staff-id|员工 ID|\$model->staff_id/', 'staff id filter or table value');
+    $assertNotMatches($path, $contents[$path], '/<script\b/i', 'inline script tag');
+    $assertNotMatches($path, $contents[$path], '/style\s*=/i', 'inline style attribute');
+}
+
+$cssPath = 'web/css/icp/admin.css';
+$css = $contents[$cssPath];
+$cssRules = [
+    '/\.icp-log-filter-grid\b/' => 'log filter grid CSS class',
+    '/\.icp-log-long-cell\b/' => 'icp-log-long-cell CSS class',
+    '/\.icp-log-empty\b/' => 'log empty CSS class',
+    '/\.icp-log-page-summary\b/' => 'log page summary CSS class',
+    '/overflow-wrap\s*:\s*anywhere/' => 'long text wrapping',
+];
+foreach ($cssRules as $pattern => $label) {
+    $assertMatches($cssPath, $css, $pattern, $label);
+}
 
 if ($failures !== []) {
     fwrite(STDERR, "App log static check failed:\n");

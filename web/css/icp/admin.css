@@ -511,3 +511,101 @@ body.icp-admin {
         justify-content: flex-start;
     }
 }
+
+.icp-log-filter-grid,
+.icp-access-log-page form > .row {
+    display: grid;
+    gap: 0.75rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.icp-access-log-page form > .row > [class*="col-"] {
+    flex: none;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+    width: auto;
+}
+
+.icp-log-filter-grid .form-group,
+.icp-access-log-page form > .row .form-group {
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+.icp-log-filter-grid label,
+.icp-access-log-page form > .row label {
+    color: #344054;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.icp-access-log-page .table-responsive {
+    width: 100%;
+}
+
+.icp-access-log-page .table {
+    font-size: 0.875rem;
+    min-width: 76rem;
+}
+
+.icp-access-log-page .table th {
+    color: #344054;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.icp-log-long-cell,
+.icp-access-log-page .text-break,
+.icp-access-log-details {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.icp-access-log-details {
+    max-width: 22rem;
+}
+
+.icp-log-empty,
+.icp-access-log-page tbody td[colspan] {
+    min-height: 6rem;
+    padding: 1.25rem;
+    text-align: center;
+}
+
+.icp-log-page-summary,
+.icp-access-log-page .card-footer > .text-muted {
+    margin-bottom: 0.25rem;
+    margin-top: 0.25rem;
+}
+
+.icp-access-log-page .card-footer .pagination {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.25rem;
+}
+
+@media (max-width: 575.98px) {
+    .icp-access-log-page .card-header {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+
+    .icp-access-log-page .card-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .icp-access-log-page .card-footer .ml-auto {
+        margin-left: 0 !important;
+        width: 100%;
+    }
+
+    .icp-access-log-page .card-footer .pagination {
+        justify-content: flex-start;
+    }
+}
