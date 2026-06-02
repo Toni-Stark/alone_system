@@ -68,7 +68,7 @@
   3. `grep -n "beginForm(.*'post'" modules/home/views/rbac/role/index.php modules/home/views/rbac/_tree.php` -> 状态变更 POST 表单仍有命中。
 
 ## task-04 · 统一 RBAC 授权页与表单页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/home/views/rbac/auth/index.php

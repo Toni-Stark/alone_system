@@ -10,8 +10,8 @@ use yii\helpers\Html;
 
 $this->title = '角色授权';
 ?>
-<div class="row">
-    <div class="col-lg-4">
+<div class="rbac-auth-layout">
+    <div>
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title mb-0">选择角色</h3>
@@ -36,7 +36,7 @@ $this->title = '角色授权';
             </div>
         </div>
 
-        <div class="card">
+        <div class="card mb-0">
             <div class="card-header">
                 <h3 class="card-title mb-0">员工影响范围</h3>
             </div>
@@ -48,13 +48,15 @@ $this->title = '角色授权';
         </div>
     </div>
 
-    <div class="col-lg-8">
-        <div class="card">
+    <div>
+        <div class="card mb-0">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">权限授权</h3>
-                <button type="button" id="auth-save-button" class="btn btn-primary btn-sm ml-auto" disabled>
-                    保存授权
-                </button>
+                <div class="admin-card-actions">
+                    <button type="button" id="auth-save-button" class="btn btn-primary btn-sm" disabled>
+                        保存授权
+                    </button>
+                </div>
             </div>
             <div class="card-body">
                 <div id="auth-message" class="alert d-none" role="alert"></div>
@@ -62,7 +64,7 @@ $this->title = '角色授权';
                      data-save-url="<?= Html::encode($saveUrl) ?>"
                      data-role-field="role_id"
                      data-actions-field="action_ids">
-                    <div class="text-muted">请选择部门和角色后加载权限树。</div>
+                    <div class="admin-empty-state mb-0">请选择部门和角色后加载权限树。</div>
                 </div>
                 <div id="auth-checked-count" class="text-muted small mt-3" data-checked="0">
                     已选 0 个权限。

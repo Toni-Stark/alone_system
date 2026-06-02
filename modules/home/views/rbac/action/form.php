@@ -20,15 +20,18 @@ $formAction = $sourceId > 0
     : ($model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->id]));
 $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-action');
 ?>
-<div class="row">
-    <div class="col-lg-8">
+<div class="row admin-form-page">
+    <div class="col-xl-8 col-lg-10">
         <div class="card">
-            <div class="card-header">
-                <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h3 class="card-title mb-0"><?= Html::encode($this->title) ?></h3>
+                <div class="admin-card-actions">
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                </div>
             </div>
             <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
-                    <div class="alert alert-light border">
+                    <div class="alert alert-info">
                         URL 支持多行填写；保存前会 trim、去空行、去重并统一换行。有效权限之间的单条 URL 不能重复。
                     </div>
 
@@ -40,8 +43,14 @@ $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAs
                     <?php endif; ?>
 
                     <?= $form->field($model, 'level1_name')->textInput(['maxlength' => true, 'autofocus' => true]) ?>
-                    <?= $form->field($model, 'level2_name')->textInput(['maxlength' => true]) ?>
-                    <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'level2_name')->textInput(['maxlength' => true]) ?>
+                        </div>
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
+                        </div>
+                    </div>
                     <?= $form->field($model, 'url')->textarea([
                         'rows' => 6,
                         'maxlength' => true,
@@ -64,9 +73,9 @@ $this->registerJsFile('@web/js/rbac/action.js', ['depends' => [\app\assets\AppAs
                         <div><?= $this->render('../_status', ['status' => (int)$model->status]) ?></div>
                     </div>
                 </div>
-                <div class="card-footer">
+                <div class="card-footer d-flex align-items-center">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-secondary ml-2']) ?>
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-link ml-2']) ?>
                 </div>
             <?php ActiveForm::end(); ?>
         </div>

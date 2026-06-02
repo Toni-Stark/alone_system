@@ -21,38 +21,61 @@ $selectedRoles = array_fill_keys(array_map('intval', $roleIds), true);
 $formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->uid]);
 $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-staff');
 ?>
-<div class="row">
-    <div class="col-lg-8">
+<div class="row admin-form-page">
+    <div class="col-xl-8 col-lg-10">
         <div class="card">
-            <div class="card-header">
-                <h3 class="card-title"><?= Html::encode($this->title) ?></h3>
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h3 class="card-title mb-0"><?= Html::encode($this->title) ?></h3>
+                <div class="admin-card-actions">
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                </div>
             </div>
             <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
                 <div class="card-body">
-                    <div class="alert alert-light border">
+                    <div class="alert alert-info">
                         新增员工必须设置密码；编辑员工时密码留空则保持不变。直属上级不能选择当前员工或其下级员工。
                     </div>
 
                     <?= $form->errorSummary($model) ?>
-                    <?= $form->field($model, 'nickname')->textInput(['maxlength' => true, 'autofocus' => true]) ?>
-                    <?= $form->field($model, 'mobile')->textInput(['maxlength' => true]) ?>
-                    <?= $form->field($model, 'login_name')->textInput(['maxlength' => true]) ?>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'nickname')->textInput(['maxlength' => true, 'autofocus' => true]) ?>
+                        </div>
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'mobile')->textInput(['maxlength' => true]) ?>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'login_name')->textInput(['maxlength' => true]) ?>
+                        </div>
+                        <div class="col-md-6">
+                            <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
+                        </div>
+                    </div>
                     <?= $form->field($model, 'password')->passwordInput([
                         'maxlength' => true,
                         'value' => '',
                         'autocomplete' => 'new-password',
                         'placeholder' => $model->isNewRecord ? '请输入至少 6 位密码' : '留空则不修改密码',
                     ]) ?>
-                    <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
-                    <?= $form->field($model, 'sex')->dropDownList($sexOptions) ?>
-                    <?= $form->field($model, 'dept_id')->dropDownList($departmentOptions, [
-                        'id' => 'staff-dept-id',
-                    ]) ?>
-                    <?= $form->field($model, 'superior_id')->dropDownList($superiorOptions) ?>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <?= $form->field($model, 'sex')->dropDownList($sexOptions) ?>
+                        </div>
+                        <div class="col-md-4">
+                            <?= $form->field($model, 'dept_id')->dropDownList($departmentOptions, [
+                                'id' => 'staff-dept-id',
+                            ]) ?>
+                        </div>
+                        <div class="col-md-4">
+                            <?= $form->field($model, 'superior_id')->dropDownList($superiorOptions) ?>
+                        </div>
+                    </div>
 
                     <div class="form-group field-staff-app_ids<?= $model->hasErrors('app_ids') ? ' has-error' : '' ?>">
                         <label class="control-label">授权应用</label>
-                        <div class="border rounded p-2">
+                        <div class="admin-form-check-list border rounded p-2">
                             <?php foreach ($applicationOptions as $appId => $label): ?>
                                 <?php $appId = (int)$appId; ?>
                                 <label class="d-block mb-1">
@@ -71,7 +94,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
 
                     <div class="form-group field-staff-role_id">
                         <label class="control-label">当前应用角色</label>
-                        <div id="staff-role-list" class="border rounded p-2">
+                        <div id="staff-role-list" class="admin-form-check-list border rounded p-2">
                             <?php if (!$roleOptions): ?>
                                 <div class="text-muted">暂无可绑定角色。</div>
                             <?php endif; ?>
@@ -93,9 +116,9 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                         <div><?= $this->render('../_status', ['status' => (int)$model->status]) ?></div>
                     </div>
                 </div>
-                <div class="card-footer">
+                <div class="card-footer d-flex align-items-center">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-secondary ml-2']) ?>
+                    <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-link ml-2']) ?>
                 </div>
             <?php ActiveForm::end(); ?>
         </div>
