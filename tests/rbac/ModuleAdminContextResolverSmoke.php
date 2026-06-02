@@ -37,6 +37,9 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
     }
 };
 
+$assertSame(null, ModuleAdminContextResolver::resolve(''), 'Empty module name must be rejected.');
+$assertSame(false, ModuleAdminContextResolver::canResolve('missing-module'), 'Unknown module must be rejected.');
+
 $icp = ModuleAdminContextResolver::resolve('icp');
 if (!is_array($icp)) {
     $fail('ICP module admin context did not resolve.');

@@ -137,7 +137,7 @@
   3. `bash scripts/check-rbac.sh` → 以 0 退出且不要求 `config/admin-menu.php`
 
 ## task-07 · 补充 AppMenuService 与菜单上下文 smoke 覆盖
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03
 - 文件范围:
   - tests/menu/AppMenuServiceSmoke.php (新建)

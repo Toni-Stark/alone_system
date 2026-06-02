@@ -75,6 +75,7 @@ foreach (['icp', 'isp'] as $moduleName) {
     $assertSame('/home/rbac/staff/index', $current['route'][0] ?? null, $moduleName . ' current RBAC route mismatch.');
     $assertSame($moduleName, $current['route']['module_name'] ?? null, $moduleName . ' current RBAC route missing module_name.');
     $assertSame('/home/' . $moduleName . '/rbac/staff/index', $current['url'] ?? null, $moduleName . ' current RBAC URL mismatch.');
+    $assertSame(['系统管理'], $state['parents'] ?? null, $moduleName . ' current RBAC parents mismatch.');
 
     $systemGroup = $findByLabel($state['items'] ?? [], '系统管理');
     if ($systemGroup === null) {
@@ -125,6 +126,7 @@ $assertSame('IP 查询', $ipQueryCurrent['label'] ?? null, 'ICP IP query current
 $assertSame('/icp/tool/ip-query', $ipQueryCurrent['route'][0] ?? null, 'ICP IP query route mismatch.');
 $assertSame('/icp/tool/ip-query', $ipQueryCurrent['url'] ?? null, 'ICP IP query URL mismatch.');
 $assertTrue(empty($ipQueryCurrent['placeholder']), 'ICP IP query current menu should not be placeholder.');
+$assertSame(['工具集合'], $ipQueryState['parents'] ?? null, 'ICP IP query parents mismatch.');
 
 $toolGroup = $findByLabel($ipQueryState['items'] ?? [], '工具集合');
 if ($toolGroup === null) {
@@ -157,6 +159,7 @@ $assertSame('备案查询', $icpQueryCurrent['label'] ?? null, 'ICP record query
 $assertSame('/icp/tool/icp-query', $icpQueryCurrent['route'][0] ?? null, 'ICP record query route mismatch.');
 $assertSame('/icp/tool/icp-query', $icpQueryCurrent['url'] ?? null, 'ICP record query URL mismatch.');
 $assertTrue(empty($icpQueryCurrent['placeholder']), 'ICP record query current menu should not be placeholder.');
+$assertSame(['工具集合'], $icpQueryState['parents'] ?? null, 'ICP record query parents mismatch.');
 
 $icpQueryToolGroup = $findByLabel($icpQueryState['items'] ?? [], '工具集合');
 if ($icpQueryToolGroup === null) {
@@ -192,6 +195,7 @@ if (!is_array($icpQuerySearchCurrent)) {
 $assertSame('备案查询', $icpQuerySearchCurrent['label'] ?? null, 'ICP record query search current menu label mismatch.');
 $assertSame('/icp/tool/icp-query', $icpQuerySearchCurrent['route'][0] ?? null, 'ICP record query search route should use page entry.');
 $assertTrue(empty($icpQuerySearchCurrent['placeholder']), 'ICP record query search current menu should not be placeholder.');
+$assertSame(['工具集合'], $icpQuerySearchState['parents'] ?? null, 'ICP record query search parents mismatch.');
 
 $icpQuerySearchToolGroup = $findByLabel($icpQuerySearchState['items'] ?? [], '工具集合');
 if ($icpQuerySearchToolGroup === null) {
