@@ -1,7 +1,7 @@
 # Tasks - v2.3
 
 ## task-01 · 新增公共菜单服务并迁移菜单定义
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - common/services/menu/AppMenuService.php (新建)

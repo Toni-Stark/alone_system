@@ -2,7 +2,7 @@
 
 ## 1. 整体方案概述
 
-本版本采用“配置数据内聚到公共服务，既有解析与授权职责保持不变”的迁移方案：新增 `common/services/menu/AppMenuService.php` 作为后台菜单、RBAC 分组、模块后台上下文和应用配置的唯一业务数据读取入口，将当前 `config/admin-menu.php` 的菜单数组迁入服务内部，并让旧兼容入口、菜单解析器、应用访问服务、员工授权和日志页面统一委托该服务。`ModuleMenuResolver` 继续负责菜单分组展开、RBAC route 注入、activeRoutes 展开、URL 生成、当前菜单识别和权限过滤；`ModuleAdminContextResolver` 继续负责模块后台上下文组合；`ApplicationAccessService` 继续负责员工授权应用、启用状态和模块注册状态的交集过滤。这样可以减少读取来源分叉，同时避免重写授权、路由和侧边栏渲染逻辑带来的行为漂移。
+本版本采用“菜单业务定义内聚到公共服务，既有解析与授权职责保持不变”的迁移方案：新增 `common/services/menu/AppMenuService.php` 作为后台菜单、RBAC 分组、模块后台上下文和应用配置的唯一业务数据读取入口，将当前 `config/admin-menu.php` 的菜单数组迁入服务内部，并删除 `config/admin-menu.php`，不保留兼容委托文件。`ModuleMenuResolver` 继续负责菜单分组展开、RBAC route 注入、activeRoutes 展开、URL 生成、当前菜单识别和权限过滤；`ModuleAdminContextResolver` 继续负责模块后台上下文组合；`ApplicationAccessService` 继续负责员工授权应用、启用状态和模块注册状态的交集过滤。这样可以减少读取来源分叉，同时避免重写授权、路由和侧边栏渲染逻辑带来的行为漂移。
 
 ## 2. 涉及模块与改动范围
 
@@ -11,9 +11,9 @@
   - 内部保留单请求静态缓存，缓存完整菜单定义、模块配置和标准化后的应用配置。
   - 模块名统一按现有规则 trim 首尾斜杠和空白；空模块名、未知模块、未知分组、无效应用配置返回空数组或 `null` 等安全默认值。
 
-- 修改 `config/admin-menu.php`
+- 删除 `config/admin-menu.php`
   - 不再维护完整菜单业务数组。
-  - 仅作为历史兼容入口保留，直接返回 `AppMenuService::config()`，避免老代码 require 后拿到不同数据。
+  - 不保留历史兼容入口；所有旧 require 调用点必须迁移到 `AppMenuService`。
 
 - 修改 `common/services/rbac/ModuleMenuResolver.php`
   - 删除直接通过 Yii alias require `config/admin-menu.php` 的读取逻辑。
@@ -48,7 +48,7 @@
   - 保留 ICP/infosec、ISP 的兼容识别规则和未知应用 fallback。
 
 - 修改静态检查脚本
-  - `tests/applog/AppLogStaticCheck.php`、`tests/infosec/InfosecDnsStaticCheck.php`、`tests/icp/IcpQueryStaticCheck.php`、`tests/icp/IpQueryStaticCheck.php` 中关于菜单来源的断言改为通过 `AppMenuService` 或检查 `config/admin-menu.php` 委托服务。
+  - `tests/applog/AppLogStaticCheck.php`、`tests/infosec/InfosecDnsStaticCheck.php`、`tests/icp/IcpQueryStaticCheck.php`、`tests/icp/IpQueryStaticCheck.php` 中关于菜单来源的断言改为通过 `AppMenuService`，并检查不再依赖 `config/admin-menu.php`。
   - 关于日志视图应用名称来源的断言改为要求使用 `AppMenuService`，并禁止新增直接读 `Yii::$app->params['applications']`。
   - 保留菜单文案、route、activeRoutes、placeholder 等行为断言。
 
@@ -69,7 +69,7 @@
 
 - 选择服务层静态读取，不引入容器服务或数据库菜单表。当前项目的菜单和应用定义均为 PHP 数组，调用方也以静态解析器为主；使用静态服务可以最小化接入成本，并保持 Yii alias、资源类常量和数组配置的兼容性。
 - 选择迁移数据来源，而不是重写 `ModuleMenuResolver`。菜单展开、高亮、URL 生成和权限过滤已经由 smoke 测试覆盖，本版本只改变读取入口，避免把授权行为和配置迁移混在一起。
-- `config/admin-menu.php` 只做兼容委托，不继续承载业务数据。这样历史 require 仍可工作，但静态检查和新代码都应把 `AppMenuService` 视为唯一最终来源。
+- `config/admin-menu.php` 直接删除，不做兼容委托。这样可以强制所有业务代码和检查脚本使用 `AppMenuService`，避免旧入口继续存在导致菜单来源分叉。
 - `applications()` 负责把 `params['applications']` 的历史形态标准化为按 app_id 排序的数组，兼容 key 是 app_id 或配置内包含 `app_id` 两种写法；它只返回应用定义，不判断员工是否可见。
 - 授权边界仍在 `ApplicationAccessService`、`StaffBaseController` 和 RBAC 服务中完成。`AppMenuService` 不提供“可访问应用”或“可见菜单”接口，避免公共配置读取服务被误用成授权绕过入口。
 - RBAC 分组展开顺序保持为“分组内 items 在前，模块额外 items 在后”，`home/rbac/*` 到 `home/{module}/rbac/*` 的 activeRoutes 展开和 route `module_name` 注入规则保持不变。

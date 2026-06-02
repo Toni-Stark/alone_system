@@ -2,7 +2,7 @@
 
 ## 功能概述
 
-本版本将后台菜单配置迁移到公共服务层，新增统一的菜单与应用配置读取入口，例如 `AppMenuService`，集中承载当前 `config/admin-menu.php` 中的 RBAC 分组、ICP/ISP 模块菜单、模块后台上下文、品牌、默认路由和菜单项配置。迁移后，现有菜单解析、模块后台上下文、侧边栏过滤、应用选择、员工应用授权、日志页面应用名称映射等调用方应通过公共服务读取配置，减少直接 `require config/admin-menu.php` 和直接读取 `Yii::$app->params['applications']` 的分散入口；本版本不改变现有菜单结构、文案、路由、activeRoutes、RBAC 分组注入、权限过滤结果，不引入数据库菜单表，不重做 RBAC action 授权逻辑。
+本版本将后台菜单从配置文件迁移到业务菜单服务层，新增 `common/services/menu/AppMenuService.php` 作为统一的菜单与应用配置读取入口，集中承载当前 `config/admin-menu.php` 中的 RBAC 分组、ICP/ISP 模块菜单、模块后台上下文、品牌、默认路由和菜单项定义。菜单属于后台业务导航逻辑，不再维护在 `config/admin-menu.php` 这类配置文件中；迁移后删除 `config/admin-menu.php`，现有菜单解析、模块后台上下文、侧边栏过滤、应用选择、员工应用授权、日志页面应用名称映射等调用方都应通过 `AppMenuService` 读取数据。本版本不改变现有菜单结构、文案、路由、activeRoutes、RBAC 分组注入、权限过滤结果，不引入数据库菜单表，不重做 RBAC action 授权逻辑。
 
 ## 用户故事
 
@@ -23,16 +23,16 @@
 
 #### 业务规则
 
-- 新增公共服务作为后台菜单和应用配置的集中读取入口，服务职责至少覆盖：
-  - 读取完整后台菜单配置。
+- 新增 `common/services/menu/AppMenuService.php` 作为后台菜单和应用配置的集中读取入口，服务职责至少覆盖：
+  - 在服务内集中维护完整后台菜单定义。
   - 按模块读取模块配置和菜单项。
   - 读取 RBAC 分组配置。
   - 读取模块后台上下文字段，包括 label、navbarLabel、defaultRoute、layout、brand、breadcrumbs、bodyClass、assetClass、footerText、footerRight 等现有字段。
   - 读取应用配置列表，并对无效 app_id、非数组配置和排序规则保持与现有应用读取逻辑兼容。
-- 公共服务可以继续以现有配置文件作为底层来源，但调用方不应再散落直接 `require config/admin-menu.php`。
-- 公共服务应提供稳定的数组返回值；配置文件不存在、配置格式不是数组、模块名为空或模块配置不存在时，应返回空数组或等价安全默认值，不抛出无意义错误。
-- 公共服务应保留必要缓存，避免同一请求中重复读取同一配置文件。
-- `config/admin-menu.php` 当前承载的菜单数据在本版本不做结构重排；如实现阶段需要移动到服务内常量、服务私有配置方法或保留为兼容配置源，必须保证外部解析结果一致。
+- `AppMenuService` 不做复杂编排，不引入容器注册；允许使用简单静态方法，例如 `config()`、`groups()`、`group($name)`、`modules()`、`module($moduleName)`、`moduleItems($moduleName)`、`applications()`、`application($appId)`。
+- 菜单数组应从 `config/admin-menu.php` 迁入 `AppMenuService` 内部的私有方法或常量；迁移完成后直接删除 `config/admin-menu.php`，不保留兼容委托文件。
+- 公共服务应提供稳定的数组返回值；模块名为空、模块配置不存在、分组不存在或应用配置无效时，应返回空数组或等价安全默认值，不抛出无意义错误。
+- 公共服务应保留必要缓存，避免同一请求中重复构造或重复遍历大型数组。
 
 #### 边界条件
 
@@ -51,7 +51,7 @@
 
 #### 业务规则
 
-- `ModuleMenuResolver` 应逐步从直接读取 `@app/config/admin-menu.php` 改为调用公共菜单服务获取完整菜单配置、模块配置和分组配置。
+- `ModuleMenuResolver` 应从直接读取 `@app/config/admin-menu.php` 改为调用 `AppMenuService` 获取完整菜单定义、模块配置和分组配置。
 - `ModuleAdminContextResolver` 继续负责组合模块后台上下文，但其配置来源应来自公共服务或经由已迁移的 `ModuleMenuResolver`，不得复制菜单配置读取逻辑。
 - `ApplicationAccessService` 获取可访问应用时应通过公共服务读取应用配置，再与员工授权 app_id、启用状态和 `Yii::$app->hasModule()` 取交集，保持现有过滤结果。
 - `StaffBaseController`、`modules/home/controllers/rbac/StaffController.php` 和日志视图等直接读取 `Yii::$app->params['applications']` 的位置应迁移到公共服务或公共应用配置读取入口。
@@ -59,7 +59,7 @@
 
 #### 边界条件
 
-- 如果某些历史代码仍需要兼容旧入口，兼容层只能委托公共服务，不应重新形成第二套读取逻辑。
+- 不保留 `config/admin-menu.php` 旧入口；历史代码和测试中直接 require 该文件的位置必须同步迁移到 `AppMenuService`，不允许形成第二套读取逻辑。
 - 公共服务读取的应用配置必须兼容当前 `params['applications']` 数据形态，包括配置 key 是 app_id 或配置内包含 app_id 的两种情况。
 - 不具备授权应用、停用员工、未注册模块、无效 app_id 等场景应保持现有不可见或不可访问结果。
 
@@ -71,14 +71,14 @@
 
 #### 业务规则
 
-- 现有直接 `require config/admin-menu.php` 的静态检查应改为通过公共服务读取菜单，或保留对旧配置文件存在性的兼容检查但以公共服务结果作为最终菜单断言来源。
+- 现有直接 `require config/admin-menu.php` 的静态检查应改为通过 `AppMenuService` 读取菜单；不再保留旧文件兼容检查。
 - ICP 工具集合、备案查询、IP 查询、访问日志、错误日志、信安漏覆盖菜单和 RBAC 分组覆盖检查必须继续存在。
 - `tests/rbac/ModuleMenuResolverSmoke.php` 等菜单解析测试应继续覆盖 activeRoutes 展开、当前菜单识别、父级展开和权限过滤结果。
-- 检查脚本中关于“后台菜单集中维护”的断言应从“必须维护在 config/admin-menu.php”调整为“必须通过公共菜单服务集中维护或读取”，避免与本次迁移目标冲突。
+- 检查脚本中关于“后台菜单集中维护”的断言应从“必须维护在 config/admin-menu.php”调整为“必须维护在 `common/services/menu/AppMenuService.php` 并通过该服务读取”，避免与本次迁移目标冲突。
 
 #### 边界条件
 
-- 静态检查不应因为底层配置文件保留为服务数据源而误判迁移失败；判断重点应是业务代码是否仍绕过公共服务直接读取菜单配置。
+- 静态检查应能发现业务代码绕过 `AppMenuService` 直接读取 `config/admin-menu.php`、引用已删除文件或重复维护菜单数组的情况。
 - 测试不得放宽菜单文案、路由、activeRoutes 和权限过滤断言，以防迁移过程中出现行为漂移。
 
 ## 非功能需求
@@ -86,28 +86,28 @@
 ### 兼容性
 
 - 必须兼容当前 Yii 应用结构、别名解析、服务命名空间和数组配置方式。
-- 不引入数据库菜单表，不改变现有 `params['applications']` 的数据格式，不要求业务配置迁移到数据库或远端配置中心。
+- 不引入数据库菜单表，不要求业务菜单迁移到远端配置中心；应用配置读取入口迁移到 `AppMenuService` 后，应保持当前 `params['applications']` 兼容或等价输出，不破坏既有应用授权数据。
 - 不改变 ICP/ISP 模块名、默认路由、后台布局、资源包、品牌文案和菜单层级。
 
 ### 安全性
 
 - 菜单可见性必须继续由当前身份权限、超级管理员判断和 RBAC route 权限过滤决定。
 - 应用可访问性必须继续基于启用员工、授权 app_id、可注册模块和当前服务端身份计算结果，不允许通过公共服务展示未授权应用。
-- 配置读取服务只提供配置和解析入口，不新增授权绕过接口。
+- `AppMenuService` 只提供菜单和应用定义读取入口，不新增授权绕过接口。
 
 ### 性能
 
-- 公共服务应在单请求内缓存菜单配置和应用配置解析结果，避免多调用方重复 require 或重复遍历大型数组。
+- 公共服务应在单请求内缓存菜单定义和应用配置解析结果，避免多调用方重复构造或重复遍历大型数组。
 - 菜单解析、分组展开、activeRoutes 展开和权限过滤仍应保持数组级处理，不引入额外外部请求或数据库查询。
 
 ### 可维护性
 
-- 公共服务接口应命名清晰，区分完整菜单配置、模块配置、模块菜单项、分组配置和应用配置，避免调用方自行拼装底层配置结构。
+- `AppMenuService` 接口应命名清晰，区分完整菜单定义、模块配置、模块菜单项、分组配置和应用配置，避免调用方自行拼装底层结构。
 - `ModuleMenuResolver` 保留菜单解析、activeRoutes 展开、URL 生成和权限过滤职责；公共服务负责配置来源和读取入口，避免职责混杂。
-- 对旧入口的兼容应尽量短路径委托公共服务，减少长期维护双写配置或双解析逻辑。
+- 不保留旧入口兼容；所有菜单读取路径统一迁移到 `AppMenuService`，避免长期维护双写菜单或双解析逻辑。
 
 ### 可观测性与验收
 
 - 验收至少覆盖：ICP 后台菜单展示、ISP 后台菜单展示、RBAC 分组展开、当前菜单高亮、普通员工权限过滤、超级管理员菜单可见性、应用选择页可访问应用列表、员工授权应用选项、日志页面应用名称映射和静态检查。
 - 验收应对比迁移前后的关键菜单数组和应用列表结果，确认文案、路由、activeRoutes、默认路由、品牌和可见性没有变化。
-- 配置文件缺失或配置格式异常时，应能通过单元测试或 smoke 测试确认返回安全默认值。
+- 模块名、分组名、应用 ID 非法或不存在时，应能通过单元测试或 smoke 测试确认返回安全默认值。
