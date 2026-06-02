@@ -3,6 +3,7 @@
 namespace app\common\services\rbac;
 
 use app\assets\ModuleAdminAsset;
+use app\common\services\menu\AppMenuService;
 use Yii;
 
 class ModuleAdminContextResolver
@@ -25,7 +26,7 @@ class ModuleAdminContextResolver
             return self::$contextCache[$moduleName];
         }
 
-        $config = ModuleMenuResolver::config($moduleName);
+        $config = AppMenuService::module($moduleName);
         if ($config === []) {
             return self::$contextCache[$moduleName] = null;
         }

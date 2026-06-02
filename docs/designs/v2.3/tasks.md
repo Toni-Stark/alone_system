@@ -23,7 +23,7 @@
   3. `grep -n "信安漏覆盖\\|工具集合\\|访问日志\\|错误日志\\|ISP 管理后台" common/services/menu/AppMenuService.php` → 能命中迁移后的关键菜单文案
 
 ## task-02 · 将模块菜单解析器切换到 AppMenuService
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/rbac/ModuleMenuResolver.php
