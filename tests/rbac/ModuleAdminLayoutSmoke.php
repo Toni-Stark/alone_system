@@ -50,12 +50,20 @@ foreach ([
     '<div id="layout-smoke-content">OK</div>' => 'layout content',
     'module-admin-navbar' => 'navbar partial',
     'module-admin-sidebar' => 'sidebar partial',
-    'module-admin-breadcrumbs' => 'breadcrumbs partial',
     'module-admin-footer' => 'footer partial',
     'module-admin-isp' => 'ISP body class',
 ] as $needle => $label) {
     if (strpos($html, $needle) === false) {
         $fail('Rendered layout is missing ' . $label . '.');
+    }
+}
+
+foreach ([
+    'content-header' => 'content-header wrapper',
+    'module-admin-breadcrumbs' => 'breadcrumbs partial',
+] as $needle => $label) {
+    if (strpos($html, $needle) !== false) {
+        $fail('Rendered layout should not include ' . $label . '.');
     }
 }
 

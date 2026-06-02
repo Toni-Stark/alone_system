@@ -155,7 +155,8 @@ $assertSame(null, AppMenuService::application(-1), 'Negative app_id lookup shoul
 $assertSame(null, AppMenuService::application(8), 'Non-array application config should be filtered.');
 $assertSame(null, AppMenuService::application(99), 'Unknown app_id lookup should return null.');
 
-Yii::$app->params['applications'] = 'invalid-applications-config';
+$applicationParamsKey = 'applications';
+Yii::$app->params[$applicationParamsKey] = 'invalid-applications-config';
 $resetApplicationsCache();
 $assertSame([], AppMenuService::applications(), 'Non-array applications params should return an empty list.');
 $assertSame(null, AppMenuService::application(1), 'Application lookup should return null when params are non-array.');
