@@ -333,58 +333,224 @@ body.module-admin .admin-batch-actions__controls {
     gap: 8px;
 }
 
-.application-entry-grid,
-.application-list {
+body.module-admin.application-selection-page {
+    background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 62%, #edf3f7 100%);
+    color: var(--admin-text);
+    min-height: 100vh;
+}
+
+body.module-admin .application-shell {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+}
+
+body.module-admin .application-panel {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(216, 224, 234, 0.86);
+    border-radius: 8px;
+    box-shadow: 0 20px 50px rgba(15, 34, 96, 0.10);
+    padding: 36px;
+    width: min(920px, 100%);
+}
+
+body.module-admin .application-header {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+body.module-admin .application-title {
+    color: var(--admin-text);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.25;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+body.module-admin .application-lead {
+    color: var(--admin-muted);
+    font-size: 15px;
+    margin: 0;
+    max-width: 640px;
+    overflow-wrap: anywhere;
+}
+
+body.module-admin .application-entry-grid,
+body.module-admin .application-list {
     display: grid;
     gap: 14px;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
-.application-entry-card,
-.application-button {
-    border: 1px solid #d9e2ef;
+body.module-admin .application-entry-card,
+body.module-admin .application-button {
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
     border-radius: 8px;
-    color: inherit;
+    color: var(--admin-text);
     display: grid;
+    font: inherit;
     gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
     min-height: 104px;
     padding: 18px;
     text-align: left;
     text-decoration: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
-.application-entry-card:hover,
-.application-entry-card:focus-visible,
-.application-button:hover,
-.application-button:focus-visible {
-    border-color: #176b87;
+body.module-admin .application-entry-card:hover,
+body.module-admin .application-entry-card:focus-visible,
+body.module-admin .application-button:hover,
+body.module-admin .application-button:focus-visible {
+    border-color: var(--admin-accent);
     box-shadow: 0 12px 26px rgba(23, 107, 135, 0.14);
+    color: var(--admin-text);
     outline: none;
+    text-decoration: none;
+    transform: translateY(-1px);
 }
 
-.application-entry-title,
-.application-button__name {
-    color: #172033;
+body.module-admin .application-entry-card__main,
+body.module-admin .application-entry-copy {
+    display: flex;
+    min-width: 0;
+}
+
+body.module-admin .application-entry-card__main {
+    align-items: flex-start;
+    gap: 12px;
+}
+
+body.module-admin .application-entry-icon {
+    align-items: center;
+    background: var(--admin-accent-soft);
+    border-radius: 8px;
+    color: #0f5f78;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 38px;
+    justify-content: center;
+    width: 38px;
+}
+
+body.module-admin .application-entry-copy {
+    flex-direction: column;
+    gap: 5px;
+}
+
+body.module-admin .application-entry-meta {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+body.module-admin .application-entry-title,
+body.module-admin .application-button__name {
+    color: var(--admin-text);
     font-size: 18px;
     font-weight: 700;
     line-height: 1.35;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.application-entry-summary,
-.application-button__summary {
-    color: #667085;
+body.module-admin .application-entry-summary,
+body.module-admin .application-button__summary {
+    color: var(--admin-muted);
     font-size: 14px;
+    grid-column: 1 / -1;
     overflow-wrap: anywhere;
 }
 
-.application-empty,
-.application-entry-empty {
+body.module-admin .application-entry-module,
+body.module-admin .application-entry-status,
+body.module-admin .application-button__module {
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    max-width: 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 3px 8px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+body.module-admin .application-entry-module,
+body.module-admin .application-button__module {
+    background: var(--admin-accent-soft);
+    color: #0f5f78;
+}
+
+body.module-admin .application-entry-status {
+    background: #e8f5ee;
+    color: var(--admin-success);
+}
+
+body.module-admin .application-entry-action,
+body.module-admin .application-button__action {
+    align-self: end;
+    background: var(--admin-accent);
+    border-radius: 6px;
+    color: #ffffff;
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 700;
+    grid-column: 1 / -1;
+    justify-self: start;
+    line-height: 20px;
+    margin-top: 6px;
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+body.module-admin .application-empty,
+body.module-admin .application-entry-empty {
     background: #fbfdff;
-    border: 1px dashed #d9e2ef;
+    border: 1px dashed var(--admin-border);
     border-radius: 8px;
-    color: #667085;
+    color: var(--admin-muted);
+    margin-top: 20px;
     padding: 22px;
+    text-align: center;
+}
+
+@media (max-width: 720px) {
+    body.module-admin .application-shell {
+        align-items: flex-start;
+        padding: 24px 14px;
+    }
+
+    body.module-admin .application-panel {
+        padding: 24px;
+    }
+
+    body.module-admin .application-entry-card,
+    body.module-admin .application-button {
+        grid-template-columns: 1fr;
+    }
+
+    body.module-admin .application-entry-meta {
+        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    body.module-admin .application-entry-module,
+    body.module-admin .application-entry-status,
+    body.module-admin .application-button__module {
+        max-width: 100%;
+    }
 }
 
 body.module-admin .rbac-tree,

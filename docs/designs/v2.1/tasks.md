@@ -137,7 +137,7 @@
   3. `grep -n "infosec-dns-empty\\|infosec-dns-pager\\|infosec-dns-domain-cell" web/css/icp/admin.css modules/icp/views/infosec-dns/index.php` -> 空状态、分页或长文本约束有命中。
 
 ## task-07 · 统一后台首页与应用选择页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - web/css/module-admin.css
