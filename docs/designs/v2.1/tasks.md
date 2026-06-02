@@ -1,7 +1,7 @@
 # Tasks - v2.1
 
 ## task-01 · 沉淀后台通用样式组件
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - web/css/module-admin.css

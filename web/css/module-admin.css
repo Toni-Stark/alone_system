@@ -121,3 +121,449 @@ body.module-admin-icp {
     --brand-800: #1A3A94;
     --gray-50: #F9FAFB;
 }
+
+body.module-admin {
+    --admin-surface: #ffffff;
+    --admin-surface-muted: #f3f6fb;
+    --admin-border: #d8e0ea;
+    --admin-border-soft: #e8edf3;
+    --admin-text: #1f2937;
+    --admin-muted: #667085;
+    --admin-accent: #176b87;
+    --admin-accent-soft: #e7f4f7;
+    --admin-success: #198754;
+    --admin-warning: #b7791f;
+    --admin-danger: #c2410c;
+    --admin-shadow: 0 10px 24px rgba(15, 34, 96, 0.08);
+}
+
+body.module-admin .card,
+body.module-admin .admin-card {
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 34, 96, 0.04);
+}
+
+body.module-admin .card-header,
+body.module-admin .admin-card-header {
+    align-items: center;
+    background-color: var(--admin-surface);
+    border-bottom-color: var(--admin-border-soft);
+    min-height: 56px;
+    padding: 14px 18px;
+}
+
+body.module-admin .card-title,
+body.module-admin .admin-card-title {
+    color: var(--admin-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+body.module-admin .admin-card-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+body.module-admin .admin-filter-toolbar,
+body.module-admin .card-body > .form-inline:first-child {
+    align-items: flex-end;
+    background: var(--admin-surface-muted);
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 14px;
+}
+
+body.module-admin .admin-filter-toolbar .form-group,
+body.module-admin .card-body > .form-inline:first-child .form-group {
+    margin-bottom: 0;
+}
+
+body.module-admin .admin-filter-toolbar .form-control,
+body.module-admin .card-body > .form-inline:first-child .form-control {
+    min-width: 160px;
+}
+
+body.module-admin .admin-filter-toolbar .btn,
+body.module-admin .card-body > .form-inline:first-child .btn {
+    white-space: nowrap;
+}
+
+body.module-admin .admin-table-container,
+body.module-admin .table-responsive {
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    overflow: auto;
+}
+
+body.module-admin .admin-table-container .table,
+body.module-admin .table-responsive .table {
+    margin-bottom: 0;
+}
+
+body.module-admin .admin-table-container .table thead th,
+body.module-admin .table-responsive .table thead th {
+    background: #f7f9fc;
+    border-bottom-width: 1px;
+    color: #344054;
+    font-size: 13px;
+    font-weight: 600;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+body.module-admin .admin-table-container .table td,
+body.module-admin .table-responsive .table td {
+    color: var(--admin-text);
+    vertical-align: middle;
+}
+
+body.module-admin .admin-table-container code,
+body.module-admin .table-responsive code {
+    color: #0f5f78;
+    white-space: normal;
+    word-break: break-all;
+}
+
+body.module-admin .admin-long-text-cell {
+    max-width: 360px;
+    min-width: 180px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+body.module-admin .admin-nowrap-cell {
+    white-space: nowrap;
+}
+
+body.module-admin .admin-status-badge,
+body.module-admin .badge {
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 5px 9px;
+}
+
+body.module-admin .admin-status-badge.is-active,
+body.module-admin .badge-success {
+    background-color: #e8f5ee;
+    color: var(--admin-success);
+}
+
+body.module-admin .admin-status-badge.is-muted,
+body.module-admin .badge-secondary {
+    background-color: #eef2f6;
+    color: #475467;
+}
+
+body.module-admin .admin-status-badge.is-warning,
+body.module-admin .badge-warning {
+    background-color: #fff4df;
+    color: var(--admin-warning);
+}
+
+body.module-admin .admin-status-badge.is-danger,
+body.module-admin .badge-danger {
+    background-color: #fff1eb;
+    color: var(--admin-danger);
+}
+
+body.module-admin .admin-empty-state {
+    align-items: center;
+    background: #fbfdff;
+    border: 1px dashed var(--admin-border);
+    border-radius: 8px;
+    color: var(--admin-muted);
+    display: flex;
+    justify-content: center;
+    min-height: 128px;
+    padding: 24px;
+    text-align: center;
+}
+
+body.module-admin .table td.admin-empty-state,
+body.module-admin .table td.text-center.text-muted {
+    background: #fbfdff;
+    color: var(--admin-muted);
+    height: 88px;
+}
+
+body.module-admin .admin-pagination {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    margin-top: 16px;
+}
+
+body.module-admin .admin-pagination .pagination {
+    margin-bottom: 0;
+}
+
+body.module-admin .admin-batch-actions {
+    align-items: center;
+    background: #fffdf6;
+    border: 1px solid #f4d38a;
+    border-radius: 8px;
+    color: #7a4b00;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+}
+
+body.module-admin .admin-batch-actions__controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.application-entry-grid,
+.application-list {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.application-entry-card,
+.application-button {
+    border: 1px solid #d9e2ef;
+    border-radius: 8px;
+    color: inherit;
+    display: grid;
+    gap: 8px;
+    min-height: 104px;
+    padding: 18px;
+    text-align: left;
+    text-decoration: none;
+}
+
+.application-entry-card:hover,
+.application-entry-card:focus-visible,
+.application-button:hover,
+.application-button:focus-visible {
+    border-color: #176b87;
+    box-shadow: 0 12px 26px rgba(23, 107, 135, 0.14);
+    outline: none;
+}
+
+.application-entry-title,
+.application-button__name {
+    color: #172033;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.application-entry-summary,
+.application-button__summary {
+    color: #667085;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.application-empty,
+.application-entry-empty {
+    background: #fbfdff;
+    border: 1px dashed #d9e2ef;
+    border-radius: 8px;
+    color: #667085;
+    padding: 22px;
+}
+
+body.module-admin .rbac-tree,
+body.module-admin .card-body > .list-group,
+body.module-admin .card-body > .list-group .list-group {
+    display: grid;
+    gap: 10px;
+}
+
+body.module-admin .rbac-tree .list-group-item,
+body.module-admin .card-body > .list-group .list-group-item {
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    margin-bottom: 0;
+}
+
+body.module-admin .rbac-tree .list-group,
+body.module-admin .card-body > .list-group .list-group {
+    border-left: 2px solid var(--admin-border-soft);
+    margin-left: 18px;
+    padding-left: 14px;
+}
+
+body.module-admin .rbac-tree-node {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+body.module-admin .rbac-tree-node__meta {
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+
+body.module-admin .rbac-auth-layout {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+}
+
+body.module-admin #auth-action-tree,
+body.module-admin .rbac-auth-panel {
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    min-height: 160px;
+    padding: 14px;
+}
+
+body.module-admin #auth-action-tree .auth-level1 {
+    border-color: var(--admin-border-soft) !important;
+    box-shadow: 0 1px 2px rgba(15, 34, 96, 0.04);
+}
+
+body.module-admin #auth-action-tree .auth-level1 > .bg-light {
+    background: var(--admin-surface-muted) !important;
+    border-bottom: 1px solid var(--admin-border-soft);
+    color: var(--admin-text);
+}
+
+body.module-admin #auth-action-tree .auth-level2 {
+    border-bottom: 1px solid var(--admin-border-soft);
+    padding-bottom: 10px;
+}
+
+body.module-admin #auth-action-tree .auth-level2:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+body.module-admin #auth-action-tree .auth-action-item {
+    background: #fbfdff;
+    border-radius: 6px;
+    padding: 6px 8px 6px 28px;
+}
+
+body.module-admin #auth-staff-list .list-group-item {
+    border-color: var(--admin-border-soft);
+    padding: 12px 14px;
+}
+
+body.module-admin #auth-checked-count {
+    background: var(--admin-accent-soft);
+    border-radius: 6px;
+    color: #0f5f78 !important;
+    display: inline-flex;
+    font-weight: 600;
+    padding: 6px 10px;
+}
+
+body.module-admin .admin-form-page .card-body,
+body.module-admin .card form .card-body {
+    padding: 20px;
+}
+
+body.module-admin .admin-form-page .form-group,
+body.module-admin .card form .form-group {
+    margin-bottom: 18px;
+}
+
+body.module-admin .admin-form-page label,
+body.module-admin .card form label {
+    color: #344054;
+    font-weight: 600;
+}
+
+body.module-admin .admin-form-page .help-block,
+body.module-admin .card form .help-block {
+    color: var(--admin-muted);
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+body.module-admin .admin-form-section {
+    background: #fbfdff;
+    border: 1px solid var(--admin-border-soft);
+    border-radius: 8px;
+    padding: 14px;
+}
+
+body.module-admin .admin-form-check-list,
+body.module-admin .field-staff-app_ids .border,
+body.module-admin #staff-role-list {
+    background: #fbfdff;
+    border-color: var(--admin-border-soft) !important;
+    border-radius: 8px !important;
+    max-height: 260px;
+    overflow: auto;
+}
+
+body.module-admin .admin-form-check-list label,
+body.module-admin .field-staff-app_ids label,
+body.module-admin #staff-role-list label {
+    align-items: flex-start;
+    color: var(--admin-text);
+    display: flex;
+    gap: 8px;
+    line-height: 1.4;
+    padding: 4px 0;
+}
+
+body.module-admin .admin-form-check-list input[type="checkbox"],
+body.module-admin .field-staff-app_ids input[type="checkbox"],
+body.module-admin #staff-role-list input[type="checkbox"] {
+    margin-top: 3px;
+}
+
+@media (max-width: 767.98px) {
+    body.module-admin .content-header {
+        padding: 14px 16px 8px;
+    }
+
+    body.module-admin .content {
+        padding: 0 16px 18px;
+    }
+
+    body.module-admin .admin-filter-toolbar,
+    body.module-admin .card-body > .form-inline:first-child {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    body.module-admin .admin-filter-toolbar .form-control,
+    body.module-admin .card-body > .form-inline:first-child .form-control,
+    body.module-admin .admin-filter-toolbar .btn,
+    body.module-admin .card-body > .form-inline:first-child .btn {
+        margin-right: 0 !important;
+        width: 100%;
+    }
+
+    body.module-admin .rbac-auth-layout {
+        grid-template-columns: 1fr;
+    }
+
+    body.module-admin .rbac-tree-node,
+    body.module-admin .card-body > .list-group .d-flex {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+}
