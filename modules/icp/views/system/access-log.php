@@ -132,16 +132,6 @@ foreach ($pageSizeOptions as $value => $label) {
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="form-group">
-                            <label for="access-log-staff-id"><?= Html::encode($labels['staff_id']) ?></label>
-                            <?= Html::textInput('staff_id', $filterValue($filters, 'staff_id'), [
-                                'id' => 'access-log-staff-id',
-                                'class' => 'form-control',
-                                'placeholder' => '员工 ID',
-                            ]) ?>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="form-group">
                             <label for="access-log-staff-name"><?= Html::encode($labels['staff_name']) ?></label>
                             <?= Html::textInput('staff_name', $filterValue($filters, 'staff_name'), [
                                 'id' => 'access-log-staff-name',
@@ -228,8 +218,7 @@ foreach ($pageSizeOptions as $value => $label) {
                             <td><?= Html::encode((string)(int)$model->id) ?></td>
                             <td><?= Html::encode($displayApplication($model->app_id)) ?></td>
                             <td>
-                                <div><?= Html::encode((string)(int)$model->staff_id) ?></div>
-                                <div class="small text-muted text-break"><?= Html::encode($displayText($model->staff_name)) ?></div>
+                                <div class="text-break"><?= Html::encode($displayText($model->staff_name)) ?></div>
                             </td>
                             <td>
                                 <div class="text-break">

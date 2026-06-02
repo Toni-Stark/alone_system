@@ -11,7 +11,7 @@
   - 提供筛选输入归一化：非负整数、日期、标量字符串、每页条数、时间范围。
   - 对 `merchant_id` 使用调用方传入的最终商户上下文强制约束；普通员工即使传入其他商户 ID，也只能查询自身商户。
   - 默认按 `id DESC` 排序；筛选时间范围映射到 `created_time`，未填写日期时不额外限制时间范围，非法日期忽略。
-  - 访问日志内部查询继续按 `merchant_id` 强制隔离，页面筛选支持 `app_id`、`staff_id`、`staff_name`、`target_url`、`ip`、`date_begin`、`date_end`。
+  - 访问日志内部查询继续按 `merchant_id` 强制隔离，页面筛选支持 `app_id`、`staff_name`、`target_url`、`ip`、`date_begin`、`date_end`；`staff_id` 仅保留为内部兼容查询条件，不在页面展示。
   - 错误日志内部查询继续按 `merchant_id` 强制隔离，页面筛选支持 `app_name`、`request_uri`、`content`、`ip`、`date_begin`、`date_end`。
   - 模糊查询仅用于明确填写的文本字段，并结合默认或用户选择的时间窗口控制扫描范围。
 
@@ -26,10 +26,10 @@
 
 - 新建 `modules/icp/views/system/access-log.php`
   - 使用 `IcpAsset` 依赖下的 `module-admin` 样式结构。
-  - 顶部筛选 card 使用 GET 表单，字段为开始日期、结束日期、应用、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数。
+  - 顶部筛选 card 使用 GET 表单，字段为开始日期、结束日期、应用、员工展示名、目标 URL、客户端 IP、每页条数。
   - 商户 ID 只作为后台查询隔离条件，不在页面筛选区或列表中展示。
   - 列表 card 使用 `table-responsive`、`table table-hover table-bordered mb-0` 和 `LinkPager`。
-  - 展示 ID、应用名称、员工 ID、员工展示名、目标 URL、来源 URL、客户端 IP、IP 归属地描述、创建时间，并提供请求参数、User-Agent、备注的长文本摘要；应用名称通过 `Yii::$app->params['applications']` 将 `app_id` 映射为 ICP/ISP。
+  - 展示 ID、应用名称、员工展示名、目标 URL、来源 URL、客户端 IP、IP 归属地描述、创建时间，并提供请求参数、User-Agent、备注的长文本摘要；应用名称通过 `Yii::$app->params['applications']` 将 `app_id` 映射为 ICP/ISP，不展示员工 ID。
   - 空值统一渲染 `-`；所有动态内容使用 `Html::encode()`。
   - 长文本用固定宽度单元格、`overflow-wrap:anywhere`、`<details><summary>` 或等价摘要展开方式展示，不在表格中直接铺满原文。
   - 无数据时在 tbody 中输出 colspan 空状态行。

@@ -60,7 +60,7 @@
   - 必须对 `query_params`、`ua`、`note` 等长文本做摘要或 `<details>` 展开，不能直接铺满表格。
 - 任务目的: 对应 PRD 中“在 ICP 后台系统管理中查看员工访问日志，并支持筛选、分页、空状态和长文本展示”的目标。
 - 实现入口: 新建；字段来源为 common/models/applog/AppAccessLog.php:47 `attributeLabels`
-- 期望行为: 访问日志页面包含开始/结束日期、应用、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数筛选，并展示 ID、应用名称、员工、目标/来源 URL、IP、IP 归属地、创建时间及请求参数/User-Agent/备注摘要；应用名称展示为 ICP/ISP 等业务名称，不直接展示应用 ID。
+- 期望行为: 访问日志页面包含开始/结束日期、应用、员工展示名、目标 URL、客户端 IP、每页条数筛选，并展示 ID、应用名称、员工展示名、目标/来源 URL、IP、IP 归属地、创建时间及请求参数/User-Agent/备注摘要；应用名称展示为 ICP/ISP 等业务名称，不直接展示应用 ID，也不展示员工 ID。
 - 范围边界:
   - 必须: 商户 ID 仅用于后台查询隔离，不在页面筛选区和列表中展示；无数据时输出 `tbody` 空状态行。
   - 不能: 不能新增前端插件、内联脚本或内联样式，不能把访问日志页面误实现为登录日志页面。
@@ -68,7 +68,7 @@
 - 验收标准:
   1. `php -l modules/icp/views/system/access-log.php` → 输出 `No syntax errors detected`
   2. `grep -n "Html::encode\|table-responsive\|LinkPager\|details" modules/icp/views/system/access-log.php` → 能命中安全输出、响应式表格、分页和长文本展开
-  3. `grep -n "date_begin\|date_end\|app_id\|staff_id\|staff_name\|target_url\|page_size" modules/icp/views/system/access-log.php` → 能命中访问日志筛选字段
+  3. `grep -n "date_begin\|date_end\|app_id\|staff_name\|target_url\|page_size" modules/icp/views/system/access-log.php` → 能命中访问日志筛选字段
 
 ## task-04 · 新增错误日志列表视图
 - 状态: done

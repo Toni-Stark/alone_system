@@ -361,7 +361,7 @@ $viewRules = [
         '/table-responsive/' => 'responsive table wrapper',
         '/LinkPager::widget\s*\(/' => 'pagination widget',
         '/details/' => 'long text details disclosure',
-        '/date_begin[\s\S]*date_end[\s\S]*app_id[\s\S]*staff_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
+        '/date_begin[\s\S]*date_end[\s\S]*app_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
         '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
         '/Html::dropDownList\s*\(\s*[\'"]app_id[\'"][\s\S]*\$applicationOptions/' => 'application label dropdown filter',
         '/displayApplication/' => 'application label display helper',
@@ -389,6 +389,7 @@ foreach ($viewRules as $path => $rules) {
         $assertMatches($path, $contents[$path], $pattern, $label);
     }
     $assertNotMatches($path, $contents[$path], '/access-log-merchant-id|error-log-merchant-id|商户 ID|<th[^>]*>\s*<\?=\s*Html::encode\s*\([\'"]商户[\'"]\)/', 'merchant id filter or table column');
+    $assertNotMatches($path, $contents[$path], '/access-log-staff-id|员工 ID|\$model->staff_id/', 'staff id filter or table value');
     $assertNotMatches($path, $contents[$path], '/<script\b/i', 'inline script tag');
     $assertNotMatches($path, $contents[$path], '/style\s*=/i', 'inline style attribute');
 }
