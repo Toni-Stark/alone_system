@@ -8,8 +8,6 @@ use yii\db\ActiveQuery;
 
 class AppLogQueryService
 {
-    private const DEFAULT_RANGE_DAYS = 7;
-
     public function buildAccessLogQuery(array $filters, int $merchantId): ActiveQuery
     {
         $query = AppAccessLog::find()->andWhere([
@@ -72,14 +70,6 @@ class AppLogQueryService
         return $query->orderBy(['id' => SORT_DESC]);
     }
 
-    public function defaultDateRange(): array
-    {
-        $end = date('Y-m-d');
-        $begin = date('Y-m-d', strtotime('-' . (self::DEFAULT_RANGE_DAYS - 1) . ' days'));
-
-        return [$begin, $end];
-    }
-
     public function normalizeNonNegativeInteger($value): ?int
     {
         if ($value === null || $value === '') {
@@ -140,8 +130,10 @@ class AppLogQueryService
         ]);
 
         if ($begin === null && $end === null) {
-            [$begin, $end] = $this->defaultDateRange();
-        } elseif ($begin === null) {
+            return;
+        }
+
+        if ($begin === null) {
             $begin = $end;
         } elseif ($end === null) {
             $end = $begin;
@@ -203,6 +195,6 @@ class AppLogQueryService
 
     private function requireMerchantId(int $merchantId): int
     {
-        return $merchantId > 0 ? $merchantId : -1;
+        return max(0, $merchantId);
     }
 }

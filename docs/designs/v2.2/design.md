@@ -10,9 +10,9 @@
   - 新增访问日志、错误日志两类查询构造方法，例如 `buildAccessLogQuery(array $filters, int $merchantId)`、`buildErrorLogQuery(array $filters, int $merchantId)`。
   - 提供筛选输入归一化：非负整数、日期、标量字符串、每页条数、时间范围。
   - 对 `merchant_id` 使用调用方传入的最终商户上下文强制约束；普通员工即使传入其他商户 ID，也只能查询自身商户。
-  - 默认按 `id DESC` 排序；筛选时间范围映射到 `created_time`，非法日期忽略或回退默认窗口。
-  - 访问日志支持 `merchant_id`、`app_id`、`staff_id`、`staff_name`、`target_url`、`ip`、`date_begin`、`date_end`。
-  - 错误日志支持 `merchant_id`、`app_name`、`request_uri`、`content`、`ip`、`date_begin`、`date_end`。
+  - 默认按 `id DESC` 排序；筛选时间范围映射到 `created_time`，未填写日期时不额外限制时间范围，非法日期忽略。
+  - 访问日志内部查询继续按 `merchant_id` 强制隔离，页面筛选支持 `app_id`、`staff_id`、`staff_name`、`target_url`、`ip`、`date_begin`、`date_end`。
+  - 错误日志内部查询继续按 `merchant_id` 强制隔离，页面筛选支持 `app_name`、`request_uri`、`content`、`ip`、`date_begin`、`date_end`。
   - 模糊查询仅用于明确填写的文本字段，并结合默认或用户选择的时间窗口控制扫描范围。
 
 - 新建 `modules/icp/controllers/SystemController.php`
@@ -26,18 +26,18 @@
 
 - 新建 `modules/icp/views/system/access-log.php`
   - 使用 `IcpAsset` 依赖下的 `module-admin` 样式结构。
-  - 顶部筛选 card 使用 GET 表单，字段为开始日期、结束日期、商户 ID、应用 ID、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数。
-  - 非超级管理员的商户输入框只读并展示最终商户 ID。
+  - 顶部筛选 card 使用 GET 表单，字段为开始日期、结束日期、应用、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数。
+  - 商户 ID 只作为后台查询隔离条件，不在页面筛选区或列表中展示。
   - 列表 card 使用 `table-responsive`、`table table-hover table-bordered mb-0` 和 `LinkPager`。
-  - 展示 ID、商户 ID、应用 ID、员工 ID、员工展示名、目标 URL、来源 URL、客户端 IP、IP 归属地描述、创建时间，并提供请求参数、User-Agent、备注的长文本摘要。
+  - 展示 ID、应用名称、员工 ID、员工展示名、目标 URL、来源 URL、客户端 IP、IP 归属地描述、创建时间，并提供请求参数、User-Agent、备注的长文本摘要；应用名称通过 `Yii::$app->params['applications']` 将 `app_id` 映射为 ICP/ISP。
   - 空值统一渲染 `-`；所有动态内容使用 `Html::encode()`。
   - 长文本用固定宽度单元格、`overflow-wrap:anywhere`、`<details><summary>` 或等价摘要展开方式展示，不在表格中直接铺满原文。
   - 无数据时在 tbody 中输出 colspan 空状态行。
 
 - 新建 `modules/icp/views/system/error-log.php`
   - 与访问日志页保持相同页面骨架、筛选动作、分页和空状态。
-  - 筛选字段为开始日期、结束日期、商户 ID、应用或模块名称、请求 URI、错误摘要、客户端 IP、每页条数。
-  - 展示 ID、应用或模块名称、商户 ID、请求 URI、来源 URL、错误摘要、客户端 IP、User-Agent、Cookie 摘要、创建时间。
+  - 筛选字段为开始日期、结束日期、应用或模块名称、请求 URI、错误摘要、客户端 IP、每页条数。
+  - 展示 ID、应用名称、请求 URI、来源 URL、错误摘要、客户端 IP、User-Agent、Cookie 摘要、创建时间；应用名称优先通过应用配置和请求 URI 归一为 ICP/ISP。
   - `content`、`ua`、`cookies` 使用安全摘要或展开区展示完整已入库内容；不新增 JSON 编辑或格式化组件。
 
 - 修改 `config/admin-menu.php`
@@ -82,11 +82,11 @@
 
 - 使用查询服务承载筛选和商户隔离，而不是把所有查询条件写在视图或控制器里。访问日志和错误日志字段不同，但日期、分页、商户边界、标量清洗和排序规则一致；轻量服务能减少重复，同时不抽象成难理解的通用列表框架。
 
-- 普通员工商户范围由服务调用前的 `merchantContext()` 固定，而不是信任请求里的 `merchant_id`。超级管理员可以带 `merchant_id` 查询指定商户；非超级管理员无论传什么参数，最终查询都加当前身份商户条件，避免通过 URL 参数越权。
+- 普通员工商户范围由服务调用前的 `merchantContext()` 固定，而不是信任请求里的 `merchant_id`。页面不展示商户 ID，也不提供商户筛选控件；内部仍按当前身份商户上下文过滤，避免通过 URL 参数越权。
 
 - 默认按 `id DESC` 排序，必要时同时兼容 `created_time` 过滤。两张日志表已有 `created_time` 相关索引，`id DESC` 对最新记录展示稳定；时间筛选使用 `created_time BETWEEN :begin AND :end`，可以配合现有商户/应用/员工/创建时间索引。
 
-- 关键字筛选只在用户明确输入时启用，并保留默认时间窗口。`target_url`、`request_uri`、`content` 这类字段较长，模糊查询成本高；实现时应默认给日志页一个近期窗口，例如 7 天或沿用项目参数配置，用户填写时间范围时以用户范围为准。
+- 关键字筛选只在用户明确输入时启用。`target_url`、`request_uri`、`content` 这类字段较长，模糊查询成本高；实现时依靠分页和商户边界控制默认列表规模，用户填写时间范围时再按用户范围收窄。
 
 - 页面只展示已入库的脱敏和截断结果，不反查原始请求或 Cookie。`AppLogService` 已负责敏感字段过滤和长度限制；列表页必须保持只读展示，不新增导出、编辑、删除、重写、重新脱敏等能力。
 
@@ -100,9 +100,9 @@
 
 - `AppLogService::shouldIgnore()` 当前包含 `#(^|/)log(/|$)#i`，新增页面路由中含 `access-log`、`error-log`，访问日志页本身会按现有规则被忽略。实现时不要为了记录日志页访问而修改忽略规则。
 
-- 错误日志 `merchant_id` 在非后台或异常场景可能为 `0`。若普通员工商户 ID 大于 0，则查询自身商户时不会看到 `merchant_id=0` 的全局错误；这是商户隔离优先的结果。超级管理员可通过商户筛选或约定空筛选查看更广范围，具体实现需避免普通员工看到其他商户或全局日志。
+- 错误日志 `merchant_id` 在非后台或异常场景可能为 `0`。若普通员工商户 ID 大于 0，则查询自身商户时不会看到 `merchant_id=0` 的全局错误；这是商户隔离优先的结果。页面不展示商户 ID，具体实现需避免普通员工看到其他商户或全局日志。
 
-- 日期参数非法时不要抛异常。查询服务应忽略非法日期并回退默认窗口；开始日期大于结束日期时可交换顺序，保证页面稳定可用。
+- 日期参数非法时不要抛异常。查询服务应忽略非法日期；开始日期大于结束日期时可交换顺序，保证页面稳定可用。
 
 - `content`、`query_params`、`ua`、`cookies` 可能包含 JSON 字符串、URL、长单词或转义字符。视图必须 `Html::encode()` 后再展示，并使用 `overflow-wrap:anywhere` / `word-break` 类样式，避免 XSS 和布局撑破。
 

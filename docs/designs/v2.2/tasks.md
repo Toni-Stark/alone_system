@@ -13,7 +13,7 @@
   - 必须对调用方传入的最终商户 ID 做强制约束，普通员工不能通过 `merchant_id` 参数越权。
 - 任务目的: 对应 design 中“查询逻辑下沉到轻量服务”和 PRD 中“访问日志/错误日志按筛选分页只读展示”的目标。
 - 实现入口: 新建；字段来源为 common/models/applog/AppAccessLog.php:24 `class AppAccessLog` 和 common/models/applog/AppErrLogs.php:21 `class AppErrLogs`
-- 期望行为: `AppLogQueryService` 能分别构造访问日志和错误日志查询，统一归一化非负整数、日期、标量字符串、默认 7 天时间窗口和 `id DESC` 排序。
+- 期望行为: `AppLogQueryService` 能分别构造访问日志和错误日志查询，统一归一化非负整数、日期、标量字符串；未填写日期时不限制时间范围，并按 `id DESC` 排序展示最新记录。
 - 范围边界:
   - 必须: 提供 `buildAccessLogQuery(array $filters, int $merchantId)`、`buildErrorLogQuery(array $filters, int $merchantId)`、日期范围归一化、文本筛选和商户强制过滤。
   - 不能: 不能新增表、迁移、导出逻辑或修改 `AppLogService` 写入/脱敏/忽略规则。
@@ -60,15 +60,15 @@
   - 必须对 `query_params`、`ua`、`note` 等长文本做摘要或 `<details>` 展开，不能直接铺满表格。
 - 任务目的: 对应 PRD 中“在 ICP 后台系统管理中查看员工访问日志，并支持筛选、分页、空状态和长文本展示”的目标。
 - 实现入口: 新建；字段来源为 common/models/applog/AppAccessLog.php:47 `attributeLabels`
-- 期望行为: 访问日志页面包含开始/结束日期、商户 ID、应用 ID、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数筛选，并展示 ID、商户、应用、员工、目标/来源 URL、IP、IP 归属地、创建时间及请求参数/User-Agent/备注摘要。
+- 期望行为: 访问日志页面包含开始/结束日期、应用、员工 ID、员工展示名、目标 URL、客户端 IP、每页条数筛选，并展示 ID、应用名称、员工、目标/来源 URL、IP、IP 归属地、创建时间及请求参数/User-Agent/备注摘要；应用名称展示为 ICP/ISP 等业务名称，不直接展示应用 ID。
 - 范围边界:
-  - 必须: 非超级管理员的商户输入框只读并展示最终商户 ID；无数据时输出 `tbody` 空状态行。
+  - 必须: 商户 ID 仅用于后台查询隔离，不在页面筛选区和列表中展示；无数据时输出 `tbody` 空状态行。
   - 不能: 不能新增前端插件、内联脚本或内联样式，不能把访问日志页面误实现为登录日志页面。
   - 不做: 不实现新增、编辑、删除、导出、JSON 编辑器或弹窗详情组件。
 - 验收标准:
   1. `php -l modules/icp/views/system/access-log.php` → 输出 `No syntax errors detected`
   2. `grep -n "Html::encode\|table-responsive\|LinkPager\|details" modules/icp/views/system/access-log.php` → 能命中安全输出、响应式表格、分页和长文本展开
-  3. `grep -n "date_begin\|date_end\|merchant_id\|app_id\|staff_id\|staff_name\|target_url\|page_size" modules/icp/views/system/access-log.php` → 能命中访问日志筛选字段
+  3. `grep -n "date_begin\|date_end\|app_id\|staff_id\|staff_name\|target_url\|page_size" modules/icp/views/system/access-log.php` → 能命中访问日志筛选字段
 
 ## task-04 · 新增错误日志列表视图
 - 状态: done
@@ -81,17 +81,17 @@
   - 不能在视图中输出未编码的 `content`、`ua`、`cookies`、`request_uri`、`referer` 等动态字段。
   - 必须与访问日志页保持一致的筛选 card、列表 card、分页和空状态骨架。
   - 必须对 `content`、`ua`、`cookies` 使用摘要或 `<details>` 展开，不能新增复杂 JSON 格式化/编辑组件。
-- 任务目的: 对应 PRD 中“在 ICP 后台系统管理中查看错误日志，并支持按应用、商户、请求地址、错误摘要、IP、时间筛选”的目标。
+- 任务目的: 对应 PRD 中“在 ICP 后台系统管理中查看错误日志，并支持按应用、请求地址、错误摘要、IP、时间筛选”的目标。
 - 实现入口: 新建；字段来源为 common/models/applog/AppErrLogs.php:43 `attributeLabels`
-- 期望行为: 错误日志页面包含开始/结束日期、商户 ID、应用或模块名称、请求 URI、错误摘要、客户端 IP、每页条数筛选，并展示 ID、应用名称、商户、请求 URI、来源 URL、错误摘要、IP、User-Agent、Cookie 摘要、创建时间。
+- 期望行为: 错误日志页面包含开始/结束日期、应用或模块名称、请求 URI、错误摘要、客户端 IP、每页条数筛选，并展示 ID、应用名称、请求 URI、来源 URL、错误摘要、IP、User-Agent、Cookie 摘要、创建时间；应用名称优先展示为 ICP/ISP 等业务名称。
 - 范围边界:
-  - 必须: 非超级管理员的商户输入框只读并展示最终商户 ID；空值统一显示 `-`。
+  - 必须: 商户 ID 仅用于后台查询隔离，不在页面筛选区和列表中展示；空值统一显示 `-`。
   - 不能: 不能展示数据库异常堆栈，不能反查或展示未入库的原始敏感值。
   - 不做: 不实现新增、编辑、删除、导出、重新脱敏或错误日志写入改造。
 - 验收标准:
   1. `php -l modules/icp/views/system/error-log.php` → 输出 `No syntax errors detected`
   2. `grep -n "Html::encode\|table-responsive\|LinkPager\|details" modules/icp/views/system/error-log.php` → 能命中安全输出、响应式表格、分页和长文本展开
-  3. `grep -n "date_begin\|date_end\|merchant_id\|app_name\|request_uri\|content\|ip\|page_size" modules/icp/views/system/error-log.php` → 能命中错误日志筛选字段
+  3. `grep -n "date_begin\|date_end\|app_name\|request_uri\|content\|ip\|page_size" modules/icp/views/system/error-log.php` → 能命中错误日志筛选字段
 
 ## task-05 · 调整系统管理菜单与日志列表样式
 - 状态: done

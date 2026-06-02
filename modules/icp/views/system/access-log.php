@@ -25,9 +25,24 @@ $models = $dataProvider->getModels();
 $totalCount = $dataProvider->getTotalCount();
 $pageSize = $pagination->getPageSize();
 $currentPageCount = count($models);
-$canSelectMerchant = !empty($merchantContext['can_select_merchant']);
-$finalMerchantId = (string)($merchantContext['merchant_id'] ?? '');
 $labels = (new AppAccessLog())->attributeLabels();
+$applicationLabels = [];
+foreach ((array)(Yii::$app->params['applications'] ?? []) as $key => $config) {
+    if (!is_array($config)) {
+        continue;
+    }
+
+    $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
+    if ($appId <= 0) {
+        continue;
+    }
+
+    $applicationLabels[$appId] = trim((string)($config['label'] ?? $config['module'] ?? $appId));
+}
+$applicationOptions = ['' => '全部应用'];
+foreach ($applicationLabels as $appId => $label) {
+    $applicationOptions[(string)$appId] = $label !== '' ? $label : (string)$appId;
+}
 
 $filterValue = static function (array $filters, string $key): string {
     $value = $filters[$key] ?? '';
@@ -43,6 +58,15 @@ $displayText = static function ($value, string $fallback = '-'): string {
     $text = trim((string)$value);
 
     return $text === '' ? $fallback : $text;
+};
+
+$displayApplication = static function ($appId) use ($applicationLabels, $displayText): string {
+    $id = (int)$appId;
+    if (isset($applicationLabels[$id]) && $applicationLabels[$id] !== '') {
+        return $applicationLabels[$id];
+    }
+
+    return $id > 0 ? '应用 ' . $id : $displayText('');
 };
 
 $renderLongText = static function ($value, int $summaryLength = 80) use ($displayText): string {
@@ -99,22 +123,10 @@ foreach ($pageSizeOptions as $value => $label) {
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="form-group">
-                            <label for="access-log-merchant-id"><?= Html::encode($labels['merchant_id']) ?></label>
-                            <?= Html::textInput('merchant_id', $canSelectMerchant ? $filterValue($filters, 'merchant_id') : $finalMerchantId, [
-                                'id' => 'access-log-merchant-id',
-                                'class' => 'form-control',
-                                'placeholder' => '商户 ID',
-                                'readonly' => !$canSelectMerchant,
-                            ]) ?>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="form-group">
-                            <label for="access-log-app-id"><?= Html::encode($labels['app_id']) ?></label>
-                            <?= Html::textInput('app_id', $filterValue($filters, 'app_id'), [
+                            <label for="access-log-app-id"><?= Html::encode('应用') ?></label>
+                            <?= Html::dropDownList('app_id', $filterValue($filters, 'app_id'), $applicationOptions, [
                                 'id' => 'access-log-app-id',
                                 'class' => 'form-control',
-                                'placeholder' => '应用 ID',
                             ]) ?>
                         </div>
                     </div>
@@ -189,7 +201,6 @@ foreach ($pageSizeOptions as $value => $label) {
                     <thead>
                     <tr>
                         <th scope="col"><?= Html::encode('ID') ?></th>
-                        <th scope="col"><?= Html::encode('商户') ?></th>
                         <th scope="col"><?= Html::encode('应用') ?></th>
                         <th scope="col"><?= Html::encode('员工') ?></th>
                         <th scope="col"><?= Html::encode('目标/来源 URL') ?></th>
@@ -204,7 +215,7 @@ foreach ($pageSizeOptions as $value => $label) {
                     <tbody>
                     <?php if ($models === []): ?>
                         <tr>
-                            <td colspan="11" class="text-center text-muted">
+                            <td colspan="10" class="text-center text-muted">
                                 <?= Html::encode('暂无符合条件的访问日志。') ?>
                             </td>
                         </tr>
@@ -215,8 +226,7 @@ foreach ($pageSizeOptions as $value => $label) {
                         } ?>
                         <tr>
                             <td><?= Html::encode((string)(int)$model->id) ?></td>
-                            <td><?= Html::encode((string)(int)$model->merchant_id) ?></td>
-                            <td><?= Html::encode((string)(int)$model->app_id) ?></td>
+                            <td><?= Html::encode($displayApplication($model->app_id)) ?></td>
                             <td>
                                 <div><?= Html::encode((string)(int)$model->staff_id) ?></div>
                                 <div class="small text-muted text-break"><?= Html::encode($displayText($model->staff_name)) ?></div>

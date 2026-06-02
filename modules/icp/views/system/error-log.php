@@ -25,9 +25,25 @@ $models = $dataProvider->getModels();
 $totalCount = $dataProvider->getTotalCount();
 $pageSize = $pagination->getPageSize();
 $currentPageCount = count($models);
-$canSelectMerchant = !empty($merchantContext['can_select_merchant']);
-$finalMerchantId = (string)($merchantContext['merchant_id'] ?? '');
 $labels = (new AppErrLogs())->attributeLabels();
+$applicationLabels = [];
+$applicationModules = [];
+foreach ((array)(Yii::$app->params['applications'] ?? []) as $key => $config) {
+    if (!is_array($config)) {
+        continue;
+    }
+
+    $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
+    $module = trim((string)($config['module'] ?? ''));
+    $label = trim((string)($config['label'] ?? $module ?: $appId));
+    if ($appId > 0) {
+        $applicationLabels[(string)$appId] = $label;
+    }
+    if ($module !== '') {
+        $applicationLabels[strtolower($module)] = $label;
+        $applicationModules[strtolower($module)] = $label;
+    }
+}
 
 $filterValue = static function (array $filters, string $key): string {
     $value = $filters[$key] ?? '';
@@ -43,6 +59,33 @@ $displayText = static function ($value, string $fallback = '-'): string {
     $text = trim((string)$value);
 
     return $text === '' ? $fallback : $text;
+};
+
+$displayApplication = static function ($appName, $requestUri = '') use ($applicationLabels, $applicationModules, $displayText): string {
+    $name = trim((string)$appName);
+    $normalizedName = strtolower($name);
+    if ($normalizedName !== '' && isset($applicationLabels[$normalizedName]) && $applicationLabels[$normalizedName] !== '') {
+        return $applicationLabels[$normalizedName];
+    }
+
+    $uri = trim((string)$requestUri);
+    foreach ($applicationModules as $module => $label) {
+        if ($module !== '' && preg_match('#(^|/)' . preg_quote($module, '#') . '(/|$)#i', $uri) === 1) {
+            return $label;
+        }
+    }
+
+    if (preg_match('/(^|[_-])(icp|infosec)([_-]|$)/i', $name) === 1
+        || preg_match('#(^|/)(api/)?(icp|infosec)(/|$)#i', $uri) === 1) {
+        return $applicationLabels['icp'] ?? 'ICP';
+    }
+
+    if (preg_match('/(^|[_-])isp([_-]|$)/i', $name) === 1
+        || preg_match('#(^|/)isp(/|$)#i', $uri) === 1) {
+        return $applicationLabels['isp'] ?? 'ISP';
+    }
+
+    return $displayText($name);
 };
 
 $summaryText = static function ($value, int $summaryLength = 120) use ($displayText): string {
@@ -117,22 +160,11 @@ foreach ($pageSizeOptions as $value => $label) {
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="form-group">
-                            <label for="error-log-merchant-id"><?= Html::encode($labels['merchant_id']) ?></label>
-                            <?= Html::textInput('merchant_id', $canSelectMerchant ? $filterValue($filters, 'merchant_id') : $finalMerchantId, [
-                                'id' => 'error-log-merchant-id',
-                                'class' => 'form-control',
-                                'placeholder' => '商户 ID',
-                                'readonly' => !$canSelectMerchant,
-                            ]) ?>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="form-group">
-                            <label for="error-log-app-name"><?= Html::encode($labels['app_name']) ?></label>
+                            <label for="error-log-app-name"><?= Html::encode('应用') ?></label>
                             <?= Html::textInput('app_name', $filterValue($filters, 'app_name'), [
                                 'id' => 'error-log-app-name',
                                 'class' => 'form-control',
-                                'placeholder' => '应用或模块名称',
+                                'placeholder' => 'ICP / ISP / 模块名',
                             ]) ?>
                         </div>
                     </div>
@@ -197,8 +229,7 @@ foreach ($pageSizeOptions as $value => $label) {
                     <thead>
                     <tr>
                         <th scope="col"><?= Html::encode('ID') ?></th>
-                        <th scope="col"><?= Html::encode('应用名称') ?></th>
-                        <th scope="col"><?= Html::encode('商户') ?></th>
+                        <th scope="col"><?= Html::encode('应用') ?></th>
                         <th scope="col"><?= Html::encode('请求 URI / 来源 URL') ?></th>
                         <th scope="col"><?= Html::encode('错误摘要') ?></th>
                         <th scope="col"><?= Html::encode('IP') ?></th>
@@ -210,7 +241,7 @@ foreach ($pageSizeOptions as $value => $label) {
                     <tbody>
                     <?php if ($models === []): ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted">
+                            <td colspan="8" class="text-center text-muted">
                                 <?= Html::encode('暂无符合条件的错误日志。') ?>
                             </td>
                         </tr>
@@ -221,8 +252,7 @@ foreach ($pageSizeOptions as $value => $label) {
                         } ?>
                         <tr>
                             <td><?= Html::encode((string)(int)$model->id) ?></td>
-                            <td class="text-break"><?= Html::encode($displayText($model->app_name)) ?></td>
-                            <td><?= Html::encode((string)(int)$model->merchant_id) ?></td>
+                            <td class="text-break"><?= Html::encode($displayApplication($model->app_name, $model->request_uri)) ?></td>
                             <td>
                                 <div class="text-break">
                                     <span class="badge badge-primary"><?= Html::encode('请求') ?></span>

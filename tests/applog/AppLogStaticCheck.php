@@ -289,6 +289,9 @@ $queryServiceRules = [
 foreach ($queryServiceRules as $pattern => $label) {
     $assertMatches($queryServicePath, $queryService, $pattern, $label);
 }
+$assertMatches($queryServicePath, $queryService, '/return\s+max\s*\(\s*0\s*,\s*\$merchantId\s*\)\s*;/', 'merchant_id 0 remains queryable');
+$assertNotMatches($queryServicePath, $queryService, '/merchantId\s*>\s*0\s*\?\s*\$merchantId\s*:\s*-1/', 'merchant_id 0 converted to impossible value');
+$assertNotMatches($queryServicePath, $queryService, '/DEFAULT_RANGE_DAYS|defaultDateRange\s*\(/', 'hidden default date range for log lists');
 
 $systemControllerPath = 'modules/icp/controllers/SystemController.php';
 $systemController = $contents[$systemControllerPath];
@@ -358,9 +361,11 @@ $viewRules = [
         '/table-responsive/' => 'responsive table wrapper',
         '/LinkPager::widget\s*\(/' => 'pagination widget',
         '/details/' => 'long text details disclosure',
-        '/date_begin[\s\S]*date_end[\s\S]*merchant_id[\s\S]*app_id[\s\S]*staff_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
+        '/date_begin[\s\S]*date_end[\s\S]*app_id[\s\S]*staff_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
+        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/Html::dropDownList\s*\(\s*[\'"]app_id[\'"][\s\S]*\$applicationOptions/' => 'application label dropdown filter',
+        '/displayApplication/' => 'application label display helper',
         '/query_params[\s\S]*ua[\s\S]*note/' => 'access log long text fields',
-        '/readonly[\s\S]*!\$canSelectMerchant/' => 'non super admin merchant readonly field',
     ],
     'modules/icp/views/system/error-log.php' => [
         '/use\s+app\\\\assets\\\\IcpAsset\s*;/' => 'IcpAsset import',
@@ -373,15 +378,17 @@ $viewRules = [
         '/table-responsive/' => 'responsive table wrapper',
         '/LinkPager::widget\s*\(/' => 'pagination widget',
         '/details/' => 'long text details disclosure',
-        '/date_begin[\s\S]*date_end[\s\S]*merchant_id[\s\S]*app_name[\s\S]*request_uri[\s\S]*content[\s\S]*ip[\s\S]*page_size/' => 'error log filter fields',
+        '/date_begin[\s\S]*date_end[\s\S]*app_name[\s\S]*request_uri[\s\S]*content[\s\S]*ip[\s\S]*page_size/' => 'error log filter fields',
+        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/displayApplication/' => 'application label display helper',
         '/content[\s\S]*ua[\s\S]*cookies/' => 'error log long text fields',
-        '/readonly[\s\S]*!\$canSelectMerchant/' => 'non super admin merchant readonly field',
     ],
 ];
 foreach ($viewRules as $path => $rules) {
     foreach ($rules as $pattern => $label) {
         $assertMatches($path, $contents[$path], $pattern, $label);
     }
+    $assertNotMatches($path, $contents[$path], '/access-log-merchant-id|error-log-merchant-id|商户 ID|<th[^>]*>\s*<\?=\s*Html::encode\s*\([\'"]商户[\'"]\)/', 'merchant id filter or table column');
     $assertNotMatches($path, $contents[$path], '/<script\b/i', 'inline script tag');
     $assertNotMatches($path, $contents[$path], '/style\s*=/i', 'inline style attribute');
 }
