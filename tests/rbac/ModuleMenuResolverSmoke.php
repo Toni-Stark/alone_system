@@ -209,7 +209,7 @@ $filterMenu = [
                 'route' => ['home/rbac/staff/index', 'module_name' => 'icp'],
             ],
             [
-                'label' => '角色管理',
+                'label' => '岗位管理',
                 'route' => ['home/rbac/role/index', 'module_name' => 'icp'],
             ],
         ],
@@ -229,7 +229,7 @@ $normalFiltered = ModuleMenuResolver::filter($filterMenu, [
     'staff_type' => Staff::TYPE_NORMAL,
 ]);
 $assertNull($findByLabel($normalFiltered, '员工管理'), 'Normal staff without permission should not see staff menu.');
-$assertNull($findByLabel($normalFiltered, '角色管理'), 'Normal staff without permission should not see role menu.');
+$assertNull($findByLabel($normalFiltered, '岗位管理'), 'Normal staff without permission should not see post menu.');
 if ($findByLabel($normalFiltered, '业务报表') === null) {
     $fail('Normal staff with permission should see report menu.');
 }
@@ -244,7 +244,7 @@ $superIdentity = new StaffIdentity([
     'staff_type' => Staff::TYPE_ADMIN,
 ]);
 $superObjectFiltered = ModuleMenuResolver::filter($filterMenu, $superIdentity);
-foreach (['系统管理', '员工管理', '角色管理', '业务报表', '操作日志'] as $label) {
+foreach (['系统管理', '员工管理', '岗位管理', '业务报表', '操作日志'] as $label) {
     if ($findByLabel($superObjectFiltered, $label) === null) {
         $fail('Super admin object identity should see current module menu item: ' . $label);
     }
@@ -254,7 +254,7 @@ $superArrayFiltered = ModuleMenuResolver::filter($filterMenu, [
     'permissions' => [],
     'staff_type' => Staff::TYPE_ADMIN,
 ]);
-foreach (['系统管理', '员工管理', '角色管理', '业务报表', '操作日志'] as $label) {
+foreach (['系统管理', '员工管理', '岗位管理', '业务报表', '操作日志'] as $label) {
     if ($findByLabel($superArrayFiltered, $label) === null) {
         $fail('Super admin array identity should see current module menu item: ' . $label);
     }

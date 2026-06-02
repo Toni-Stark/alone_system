@@ -40,8 +40,8 @@ class RoleAction extends ActiveRecord
     public function attributeLabels()
     {
         return [
-            'id' => '角色权限ID',
-            'role_id' => '角色ID',
+            'id' => '岗位权限ID',
+            'role_id' => '岗位ID',
             'action_id' => '权限ID',
             'status' => '状态',
             'created_time' => '创建时间',
@@ -53,13 +53,13 @@ class RoleAction extends ActiveRecord
     {
         $roleId = (int)$this->$attribute;
         if ($roleId <= 0) {
-            $this->addError($attribute, '角色不能为空。');
+            $this->addError($attribute, '岗位不能为空。');
 
             return;
         }
 
         if (!Role::findActive()->andWhere(['id' => $roleId])->exists()) {
-            $this->addError($attribute, '角色不存在或已禁用。');
+            $this->addError($attribute, '岗位不存在或已禁用。');
         }
     }
 

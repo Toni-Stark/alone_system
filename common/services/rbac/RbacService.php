@@ -134,7 +134,7 @@ class RbacService
         $merchantId = (int)$merchantId;
 
         if (!$this->roleExists($roleId, $appId, $merchantId)) {
-            return $this->failure('角色不存在或已禁用。');
+            return $this->failure('岗位不存在或已禁用。');
         }
 
         $missingActionIds = $this->diffMissingIds($actionIds, $this->activeActionIds($actionIds, $appId, $merchantId));
@@ -155,7 +155,7 @@ class RbacService
                     $binding = $existing[$actionId];
                     if ((int)$binding->status !== RbacDefaults::STATUS_ACTIVE) {
                         $binding->activate();
-                        $this->saveModel($binding, '恢复角色权限失败。');
+                        $this->saveModel($binding, '恢复岗位权限失败。');
                         $restored++;
                     }
                     continue;
@@ -165,7 +165,7 @@ class RbacService
                 $binding->role_id = $roleId;
                 $binding->action_id = $actionId;
                 $binding->status = RbacDefaults::STATUS_ACTIVE;
-                $this->saveModel($binding, '新增角色权限失败。');
+                $this->saveModel($binding, '新增岗位权限失败。');
                 $created++;
             }
 
@@ -175,7 +175,7 @@ class RbacService
                 }
 
                 $binding->deactivate();
-                $this->saveModel($binding, '禁用角色权限失败。');
+                $this->saveModel($binding, '禁用岗位权限失败。');
                 $disabled++;
             }
 
@@ -183,7 +183,7 @@ class RbacService
 
             return [
                 'success' => true,
-                'message' => '角色授权保存成功。',
+                'message' => '岗位授权保存成功。',
                 'created' => $created,
                 'restored' => $restored,
                 'disabled' => $disabled,
@@ -250,7 +250,7 @@ class RbacService
 
         $missingRoleIds = $this->diffMissingIds($roleIds, $this->activeRoleIds($roleIds, $appId, $merchantId));
         if ($missingRoleIds !== []) {
-            return $this->failure('角色不存在或已禁用：' . implode(',', $missingRoleIds));
+            return $this->failure('岗位不存在或已禁用：' . implode(',', $missingRoleIds));
         }
 
         $transaction = Yii::$app->db->beginTransaction();
@@ -266,7 +266,7 @@ class RbacService
                     $binding = $existing[$roleId];
                     if ((int)$binding->status !== RbacDefaults::STATUS_ACTIVE) {
                         $binding->activate();
-                        $this->saveModel($binding, '恢复员工角色失败。');
+                        $this->saveModel($binding, '恢复员工岗位失败。');
                         $restored++;
                     }
                     continue;
@@ -277,7 +277,7 @@ class RbacService
                 $binding->role_id = $roleId;
                 $binding->app_id = $appId;
                 $binding->status = RbacDefaults::STATUS_ACTIVE;
-                $this->saveModel($binding, '新增员工角色失败。');
+                $this->saveModel($binding, '新增员工岗位失败。');
                 $created++;
             }
 
@@ -287,7 +287,7 @@ class RbacService
                 }
 
                 $binding->deactivate();
-                $this->saveModel($binding, '禁用员工角色失败。');
+                $this->saveModel($binding, '禁用员工岗位失败。');
                 $disabled++;
             }
 
@@ -295,7 +295,7 @@ class RbacService
 
             return [
                 'success' => true,
-                'message' => '员工角色绑定成功。',
+                'message' => '员工岗位绑定成功。',
                 'created' => $created,
                 'restored' => $restored,
                 'disabled' => $disabled,

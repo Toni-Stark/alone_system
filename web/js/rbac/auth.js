@@ -71,7 +71,7 @@
         var url = $department.data('role-url');
 
         clearMessage();
-        resetAuthorization('请选择角色。');
+        resetAuthorization('请选择岗位。');
         $role.empty();
         appendOption($role, '', department_id ? '加载中...' : '请先选择部门');
 
@@ -84,13 +84,13 @@
             var labels = buildRoleLabels(roles);
 
             $role.empty();
-            appendOption($role, '', roles.length ? '请选择角色' : '该部门暂无角色');
+            appendOption($role, '', roles.length ? '请选择岗位' : '该部门暂无岗位');
             roles.forEach(function (role) {
                 appendOption($role, role.id, labels[role.id] || role.name);
             });
         }).fail(function () {
             $role.empty();
-            appendOption($role, '', '角色加载失败');
+            appendOption($role, '', '岗位加载失败');
         });
     }
 
@@ -101,7 +101,7 @@
 
         clearMessage();
         if (!role_id || !url) {
-            resetAuthorization('请选择角色。');
+            resetAuthorization('请选择岗位。');
             return;
         }
 
@@ -141,7 +141,7 @@
         state.checked = {};
         state.tree = [];
         $('#auth-action-tree').html('<div class="text-muted">' + html(message || '暂无权限。') + '</div>');
-        $('#auth-staff-list').html('<div class="list-group-item text-muted">请选择角色。</div>');
+        $('#auth-staff-list').html('<div class="list-group-item text-muted">请选择岗位。</div>');
         $('#auth-save-button').prop('disabled', true);
         updateCheckedCount();
     }
@@ -210,7 +210,7 @@
         var output = [];
 
         if (!staff.length) {
-            $('#auth-staff-list').html('<div class="list-group-item text-muted">当前角色暂无有效员工。</div>');
+            $('#auth-staff-list').html('<div class="list-group-item text-muted">当前岗位暂无有效员工。</div>');
             return;
         }
 
@@ -255,7 +255,7 @@
         });
 
         if (!role_id || !url) {
-            showMessage('danger', '请选择角色。');
+            showMessage('danger', '请选择岗位。');
             return;
         }
 
@@ -267,14 +267,14 @@
             data: payload
         }).done(function (response) {
             if (response && response.code === 0) {
-                showMessage('success', response.message || '角色授权保存成功。');
+                showMessage('success', response.message || '岗位授权保存成功。');
                 state.checked = checkedMap(action_ids);
                 return;
             }
 
-            showMessage('danger', response && response.message ? response.message : '角色授权保存失败。');
+            showMessage('danger', response && response.message ? response.message : '岗位授权保存失败。');
         }).fail(function () {
-            showMessage('danger', '角色授权保存失败。');
+            showMessage('danger', '岗位授权保存失败。');
         }).always(function () {
             $('#auth-save-button').prop('disabled', false).text('保存授权');
         });

@@ -53,11 +53,11 @@ class Role extends ActiveRecord
     public function attributeLabels()
     {
         return [
-            'id' => '角色ID',
+            'id' => '岗位ID',
             'merchant_id' => '商户ID',
             'app_id' => '应用ID',
-            'name' => '角色名称',
-            'pid' => '父级角色',
+            'name' => '岗位名称',
+            'pid' => '父级岗位',
             'dept_id' => '所属部门',
             'status' => '状态',
             'created_time' => '创建时间',
@@ -74,13 +74,13 @@ class Role extends ActiveRecord
 
         $id = (int)$this->id;
         if ($parentId === $id) {
-            $this->addError($attribute, '父级角色不能是当前角色。');
+            $this->addError($attribute, '父级岗位不能是当前岗位。');
 
             return;
         }
 
         if ($this->isDescendantId($parentId)) {
-            $this->addError($attribute, '父级角色不能是当前角色的子角色。');
+            $this->addError($attribute, '父级岗位不能是当前岗位的子岗位。');
         }
     }
 

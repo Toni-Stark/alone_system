@@ -40,7 +40,7 @@
         var currentRole = String($parent.data('current-role') || '0');
 
         $parent.empty();
-        appendOption($parent, 0, '顶级角色');
+        appendOption($parent, 0, '顶级岗位');
 
         if (!department_id || !url) {
             $parent.val('0');

@@ -203,7 +203,7 @@ class StaffController extends BaseController
 
             $result = (new RbacService())->bindStaffRole((int)$model->uid, $roleIds);
             if (empty($result['success'])) {
-                $model->addError('role_id', (string)($result['message'] ?? '员工角色绑定失败。'));
+                $model->addError('role_id', (string)($result['message'] ?? '员工岗位绑定失败。'));
                 $transaction->rollBack();
 
                 return false;

@@ -30,28 +30,44 @@ $error = Yii::$app->session->getFlash('error');
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">员工列表</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
-                    新增员工
-                </a>
+                <div class="admin-card-actions">
+                    <a class="btn btn-primary btn-sm" href="<?= Html::encode($rbacUrl('create')) ?>">
+                        <i class="fas fa-plus mr-1"></i>新增员工
+                    </a>
+                </div>
             </div>
             <div class="card-body">
-                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'form-inline mb-3']) ?>
-                    <?= Html::textInput('keyword', (string)$filters['keyword'], [
-                        'class' => 'form-control mr-2 mb-2',
-                        'placeholder' => '昵称 / 手机号',
-                    ]) ?>
-                    <?= Html::dropDownList('dept_id', (int)$filters['dept_id'], $departmentOptions, [
-                        'class' => 'form-control mr-2 mb-2',
-                    ]) ?>
-                    <?= Html::dropDownList('status', (string)$filters['status'], $statusOptions, [
-                        'class' => 'form-control mr-2 mb-2',
-                    ]) ?>
-                    <?= Html::submitButton('筛选', ['class' => 'btn btn-secondary mb-2']) ?>
-                    <?= Html::a('重置', $rbacRoute('index'), ['class' => 'btn btn-link mb-2']) ?>
+                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'admin-filter-toolbar']) ?>
+                    <div class="form-group">
+                        <label class="sr-only" for="staff-filter-keyword">昵称 / 手机号</label>
+                        <?= Html::textInput('keyword', (string)$filters['keyword'], [
+                            'class' => 'form-control',
+                            'id' => 'staff-filter-keyword',
+                            'placeholder' => '昵称 / 手机号',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <label class="sr-only" for="staff-filter-dept">部门</label>
+                        <?= Html::dropDownList('dept_id', (int)$filters['dept_id'], $departmentOptions, [
+                            'class' => 'form-control',
+                            'id' => 'staff-filter-dept',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <label class="sr-only" for="staff-filter-status">状态</label>
+                        <?= Html::dropDownList('status', (string)$filters['status'], $statusOptions, [
+                            'class' => 'form-control',
+                            'id' => 'staff-filter-status',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <?= Html::submitButton('<i class="fas fa-search mr-1"></i>筛选', ['class' => 'btn btn-secondary']) ?>
+                        <?= Html::a('<i class="fas fa-undo mr-1"></i>重置', $rbacRoute('index'), ['class' => 'btn btn-link']) ?>
+                    </div>
                 <?= Html::endForm() ?>
 
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover mb-0">
+                <div class="table-responsive admin-table-container">
+                    <table class="table table-bordered table-hover table-sm mb-0">
                         <thead>
                         <tr>
                             <th style="width: 70px;">ID</th>
@@ -59,7 +75,7 @@ $error = Yii::$app->session->getFlash('error');
                             <th>手机号</th>
                             <th>登录名</th>
                             <th>部门</th>
-                            <th>角色</th>
+                            <th>岗位</th>
                             <th>直属上级</th>
                             <th style="width: 100px;">微信绑定</th>
                             <th style="width: 90px;">状态</th>
@@ -69,7 +85,7 @@ $error = Yii::$app->session->getFlash('error');
                         <tbody>
                         <?php if (!$staffList): ?>
                             <tr>
-                                <td colspan="10" class="text-center text-muted">暂无员工。</td>
+                                <td colspan="10" class="admin-empty-state">暂无员工。</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($staffList as $staff): ?>
@@ -79,29 +95,31 @@ $error = Yii::$app->session->getFlash('error');
                             $roles = $roleNames[$staffId] ?? [];
                             ?>
                             <tr>
-                                <td><?= Html::encode((string)$staffId) ?></td>
-                                <td><?= Html::encode((string)$staff->nickname) ?></td>
-                                <td><?= Html::encode((string)$staff->mobile) ?></td>
-                                <td><?= Html::encode((string)$staff->login_name) ?></td>
-                                <td><?= Html::encode($staff->department ? (string)$staff->department->name : '-') ?></td>
-                                <td><?= Html::encode($roles ? implode('，', $roles) : '-') ?></td>
-                                <td><?= Html::encode($staff->superior ? (string)$staff->superior->nickname : '-') ?></td>
-                                <td>
-                                    <span class="badge <?= !empty($wechatBindMap[$staffId]) ? 'badge-success' : 'badge-secondary' ?>">
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)$staffId) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode((string)$staff->nickname) ?></td>
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)$staff->mobile) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode((string)$staff->login_name) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode($staff->department ? (string)$staff->department->name : '-') ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode($roles ? implode('，', $roles) : '-') ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode($staff->superior ? (string)$staff->superior->nickname : '-') ?></td>
+                                <td class="admin-nowrap-cell">
+                                    <span class="badge admin-status-badge <?= !empty($wechatBindMap[$staffId]) ? 'badge-success is-active' : 'badge-secondary is-muted' ?>">
                                         <?= Html::encode(!empty($wechatBindMap[$staffId]) ? '已绑定' : '未绑定') ?>
                                     </span>
                                 </td>
-                                <td><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
+                                <td class="admin-nowrap-cell"><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
                                 <td>
-                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode($rbacUrl('update', ['id' => $staffId])) ?>">
-                                        编辑
-                                    </a>
-                                    <?= Html::beginForm($rbacRoute('status', ['id' => $staffId]), 'post', ['class' => 'd-inline']) ?>
-                                        <?= Html::hiddenInput('status', $isActive ? RbacDefaults::STATUS_INACTIVE : RbacDefaults::STATUS_ACTIVE) ?>
-                                        <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-staff-status-submit="1">
-                                            <?= Html::encode($isActive ? '禁用' : '启用') ?>
-                                        </button>
-                                    <?= Html::endForm() ?>
+                                    <div class="d-flex flex-wrap align-items-center">
+                                        <a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('update', ['id' => $staffId])) ?>">
+                                            编辑
+                                        </a>
+                                        <?= Html::beginForm($rbacRoute('status', ['id' => $staffId]), 'post', ['class' => 'd-inline-block mb-1']) ?>
+                                            <?= Html::hiddenInput('status', $isActive ? RbacDefaults::STATUS_INACTIVE : RbacDefaults::STATUS_ACTIVE) ?>
+                                            <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-staff-status-submit="1">
+                                                <?= Html::encode($isActive ? '禁用' : '启用') ?>
+                                            </button>
+                                        <?= Html::endForm() ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

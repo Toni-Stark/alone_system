@@ -59,12 +59,6 @@ $bodyClasses = array_values(array_unique(array_filter($bodyClasses)));
     <?= $this->render('module-admin/_sidebar', ['moduleAdmin' => $moduleAdmin]) ?>
 
     <main class="content-wrapper">
-        <section class="content-header">
-            <div class="container-fluid">
-                <?= $this->render('module-admin/_breadcrumbs', ['moduleAdmin' => $moduleAdmin]) ?>
-            </div>
-        </section>
-
         <section class="content">
             <div class="container-fluid">
                 <?= $content ?>

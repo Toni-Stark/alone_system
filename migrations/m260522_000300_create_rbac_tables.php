@@ -92,16 +92,16 @@ class m260522_000300_create_rbac_tables extends Migration
     private function createRoleTable()
     {
         $this->createTable('{{%role}}', [
-            'id' => $this->primaryKey()->unsigned()->comment('角色ID'),
+            'id' => $this->primaryKey()->unsigned()->comment('岗位ID'),
             'merchant_id' => $this->bigInteger()->unsigned()->notNull()->defaultValue(self::DEFAULT_MERCHANT_ID)->comment('当前版本固定0'),
             'app_id' => $this->integer()->unsigned()->notNull()->defaultValue(self::DEFAULT_APP_ID)->comment('当前版本固定1'),
-            'name' => $this->string(100)->notNull()->defaultValue('')->comment('角色名称'),
-            'pid' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('父级角色ID'),
+            'name' => $this->string(100)->notNull()->defaultValue('')->comment('岗位名称'),
+            'pid' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('父级岗位ID'),
             'dept_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('所属部门ID'),
             'status' => $this->tinyInteger()->notNull()->defaultValue(self::STATUS_ACTIVE)->comment('1有效 0无效'),
             'created_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP'),
             'updated_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP')->append('ON UPDATE CURRENT_TIMESTAMP'),
-        ], $this->tableOptions . " COMMENT='角色表'");
+        ], $this->tableOptions . " COMMENT='岗位表'");
 
         $this->createIndex('idx_role_parent', '{{%role}}', ['pid', 'status']);
         $this->createIndex('idx_role_department', '{{%role}}', ['dept_id', 'status']);
@@ -111,13 +111,13 @@ class m260522_000300_create_rbac_tables extends Migration
     private function createRoleActionTable()
     {
         $this->createTable('{{%role_action}}', [
-            'id' => $this->primaryKey()->unsigned()->comment('角色权限ID'),
-            'role_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('角色ID'),
+            'id' => $this->primaryKey()->unsigned()->comment('岗位权限ID'),
+            'role_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('岗位ID'),
             'action_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('权限ID'),
             'status' => $this->tinyInteger()->notNull()->defaultValue(self::STATUS_ACTIVE)->comment('1有效 0无效'),
             'created_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP'),
             'updated_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP')->append('ON UPDATE CURRENT_TIMESTAMP'),
-        ], $this->tableOptions . " COMMENT='角色权限表'");
+        ], $this->tableOptions . " COMMENT='岗位权限表'");
 
         $this->createIndex('uk_role_action', '{{%role_action}}', ['role_id', 'action_id'], true);
         $this->createIndex('idx_role_action_status', '{{%role_action}}', ['role_id', 'status']);
@@ -158,12 +158,12 @@ class m260522_000300_create_rbac_tables extends Migration
         $this->createTable('{{%staff_role}}', [
             'id' => $this->primaryKey()->unsigned()->comment('主键ID'),
             'staff_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('员工ID'),
-            'role_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('角色ID'),
+            'role_id' => $this->integer()->unsigned()->notNull()->defaultValue(0)->comment('岗位ID'),
             'app_id' => $this->integer()->unsigned()->notNull()->defaultValue(self::DEFAULT_APP_ID)->comment('当前版本固定1'),
             'status' => $this->tinyInteger()->notNull()->defaultValue(self::STATUS_ACTIVE)->comment('1有效 0无效'),
             'created_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP'),
             'updated_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP')->append('ON UPDATE CURRENT_TIMESTAMP'),
-        ], $this->tableOptions . " COMMENT='员工角色表'");
+        ], $this->tableOptions . " COMMENT='员工岗位表'");
 
         $this->createIndex('uk_staff_role', '{{%staff_role}}', ['staff_id', 'role_id', 'app_id'], true);
         $this->createIndex('idx_staff_role_status', '{{%staff_role}}', ['staff_id', 'status']);
@@ -244,12 +244,12 @@ class m260522_000300_create_rbac_tables extends Migration
             [self::ACTION_DEPARTMENT_SAVE, '权限管理', '部门管理', '部门保存', "home/rbac/department/create\nhome/rbac/department/update\nhome/rbac/department/status", 10, 10, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
             [self::ACTION_STAFF_INDEX, '权限管理', '员工管理', '员工列表', 'home/rbac/staff/index', 10, 20, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
             [self::ACTION_STAFF_SAVE, '权限管理', '员工管理', '员工保存', "home/rbac/staff/create\nhome/rbac/staff/update\nhome/rbac/staff/status", 10, 20, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
-            [self::ACTION_ROLE_INDEX, '权限管理', '角色管理', '角色列表', "home/rbac/role/index\nhome/rbac/role/by-department", 10, 30, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
-            [self::ACTION_ROLE_SAVE, '权限管理', '角色管理', '角色保存', "home/rbac/role/create\nhome/rbac/role/update\nhome/rbac/role/status", 10, 30, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
+            [self::ACTION_ROLE_INDEX, '权限管理', '岗位管理', '岗位列表', "home/rbac/role/index\nhome/rbac/role/by-department", 10, 30, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
+            [self::ACTION_ROLE_SAVE, '权限管理', '岗位管理', '岗位保存', "home/rbac/role/create\nhome/rbac/role/update\nhome/rbac/role/status", 10, 30, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
             [self::ACTION_ACTION_INDEX, '权限管理', '权限管理', '权限列表', 'home/rbac/action/index', 10, 40, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
             [self::ACTION_ACTION_SAVE, '权限管理', '权限管理', '权限保存', "home/rbac/action/create\nhome/rbac/action/update\nhome/rbac/action/copy\nhome/rbac/action/status", 10, 40, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
-            [self::ACTION_AUTH_INDEX, '权限管理', '角色授权', '授权页面', "home/rbac/auth/index\nhome/rbac/auth/actions", 10, 50, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
-            [self::ACTION_AUTH_SAVE, '权限管理', '角色授权', '授权保存', 'home/rbac/auth/save', 10, 50, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
+            [self::ACTION_AUTH_INDEX, '权限管理', '岗位授权', '授权页面', "home/rbac/auth/index\nhome/rbac/auth/actions", 10, 50, 10, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
+            [self::ACTION_AUTH_SAVE, '权限管理', '岗位授权', '授权保存', 'home/rbac/auth/save', 10, 50, 20, self::STATUS_ACTIVE, self::DEFAULT_MERCHANT_ID, self::DEFAULT_APP_ID, $now, $now],
         ]);
 
         $this->batchInsert('{{%role_action}}', [
