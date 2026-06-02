@@ -25,7 +25,7 @@ $this->title = $name;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
 
-        .error-box {
+        .site-error.admin-error {
             width: min(560px, calc(100% - 32px));
             padding: 32px;
             border: 1px solid #dce3ee;
@@ -33,23 +33,25 @@ $this->title = $name;
             background: #ffffff;
         }
 
-        h1 {
+        .site-error__title {
             margin: 0 0 12px;
             font-size: 28px;
             line-height: 1.25;
+            overflow-wrap: anywhere;
         }
 
-        p {
+        .site-error__message {
             margin: 0;
             color: #62708a;
             line-height: 1.7;
+            overflow-wrap: anywhere;
         }
     </style>
 </head>
 <body>
-    <main class="error-box">
-        <h1><?= Html::encode($name) ?></h1>
-        <p><?= nl2br(Html::encode($message)) ?></p>
+    <main class="site-error admin-error">
+        <h1 class="site-error__title"><?= Html::encode($name) ?></h1>
+        <p class="site-error__message"><?= nl2br(Html::encode($message)) ?></p>
     </main>
 </body>
 </html>

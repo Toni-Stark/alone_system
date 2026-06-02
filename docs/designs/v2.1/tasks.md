@@ -159,7 +159,7 @@
   3. `grep -n "基础路由占位" modules/home/views/default/index.php modules/home/views/default/application.php` -> 无输出。
 
 ## task-08 · 统一后台辅助页与错误页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - web/css/module-admin.css
