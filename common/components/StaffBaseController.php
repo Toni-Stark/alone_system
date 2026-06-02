@@ -4,6 +4,7 @@ namespace app\common\components;
 
 use app\common\services\applog\AppLogService;
 use app\common\services\auth\StaffIdentity;
+use app\common\services\menu\AppMenuService;
 use app\common\services\rbac\ModuleAdminContextResolver;
 use app\common\services\rbac\RbacService;
 use Yii;
@@ -72,12 +73,7 @@ class StaffBaseController extends Controller
             return 0;
         }
 
-        foreach ((array)(Yii::$app->params['applications'] ?? []) as $key => $config) {
-            if (!is_array($config)) {
-                continue;
-            }
-
-            $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
+        foreach (AppMenuService::applications() as $appId => $config) {
             $module = trim((string)($config['module'] ?? ''), '/');
             if ($appId > 0 && $module === $moduleName) {
                 return $appId;

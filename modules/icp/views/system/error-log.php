@@ -2,6 +2,7 @@
 
 use app\assets\IcpAsset;
 use app\common\models\applog\AppErrLogs;
+use app\common\services\menu\AppMenuService;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -28,20 +29,29 @@ $currentPageCount = count($models);
 $labels = (new AppErrLogs())->attributeLabels();
 $applicationLabels = [];
 $applicationModules = [];
-foreach ((array)(Yii::$app->params['applications'] ?? []) as $key => $config) {
+foreach (AppMenuService::applications() as $appId => $config) {
     if (!is_array($config)) {
         continue;
     }
 
-    $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
+    $id = (int)($config['app_id'] ?? $appId);
     $module = trim((string)($config['module'] ?? ''));
-    $label = trim((string)($config['label'] ?? $module ?: $appId));
-    if ($appId > 0) {
-        $applicationLabels[(string)$appId] = $label;
+    $label = trim((string)($config['label'] ?? ''));
+    if ($label === '') {
+        $brand = $config['brand'] ?? '';
+        $label = is_scalar($brand) ? trim((string)$brand) : '';
+    }
+    if ($label === '') {
+        $label = $module;
+    }
+    if ($id > 0) {
+        $applicationLabels[(string)$id] = $label !== '' ? $label : (string)$id;
     }
     if ($module !== '') {
-        $applicationLabels[strtolower($module)] = $label;
-        $applicationModules[strtolower($module)] = $label;
+        $moduleKey = strtolower($module);
+        $moduleLabel = $label !== '' ? $label : $module;
+        $applicationLabels[$moduleKey] = $moduleLabel;
+        $applicationModules[$moduleKey] = $moduleLabel;
     }
 }
 

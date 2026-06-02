@@ -4,6 +4,7 @@ use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
 use app\common\services\auth\StaffIdentity;
+use app\common\services\menu\AppMenuService;
 use app\common\services\rbac\RbacDefaults;
 use app\modules\home\controllers\DefaultController;
 use yii\base\Component;
@@ -45,6 +46,7 @@ new yii\web\Application([
     'basePath' => $root,
     'aliases' => [
         '@bower' => '@vendor/yidas/yii2-bower-asset/bower',
+        '@common' => $root . '/common',
     ],
     'components' => [
         'request' => [
@@ -80,12 +82,26 @@ new yii\web\Application([
                 'homeUrl' => '/isp',
                 'description' => '接入商信息核查系统',
             ],
+            'embedded-app-id' => [
+                'app_id' => 3,
+                'module' => 'icp',
+                'label' => 'Embedded ICP',
+                'brand' => 'Embedded ICP Platform',
+                'homeUrl' => '/embedded-icp',
+            ],
             99 => [
                 'module' => 'missing-module',
                 'label' => 'Missing',
                 'brand' => 'Missing',
                 'homeUrl' => '/missing',
             ],
+            'invalid-app-id' => [
+                'app_id' => 0,
+                'module' => 'icp',
+                'label' => 'Invalid',
+                'homeUrl' => '/invalid',
+            ],
+            'invalid-config',
         ],
     ],
 ]);
@@ -134,11 +150,16 @@ $staff = new class extends Staff {
 
 $service = new ApplicationAccessService();
 
+$configuredApps = AppMenuService::applications();
+$assertSame([1, 2, 3, 99], array_keys($configuredApps), 'AppMenuService should standardize applications and filter invalid app_id entries.');
+$assertSame(3, $configuredApps[3]['app_id'] ?? null, 'Embedded application id should be preserved by AppMenuService.');
+
 $staff->app_ids = '1';
 $singleApp = $service->getAvailableApps($staff);
 $assertSame(1, count($singleApp), 'Single application branch should return one app.');
 $assertSame(1, $singleApp[0]['app_id'] ?? null, 'Single application id mismatch.');
 $assertSame('/icp', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUrl mismatch.');
+$assertSame(null, $service->getApp($staff, 3), 'AppMenuService applications must not bypass staff authorization.');
 
 $identity = $service->createIdentity($staff, null, [7], ['icp/default/index']);
 $assertSame(1, $identity->current_app_id, 'Identity should select the only available app.');
@@ -161,6 +182,18 @@ $assertSame(null, $service->getApp($staff, 99), 'Unsupported configured modules 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(2, $identity->current_app_id, 'Identity should keep a valid selected app.');
 $assertTrue($identity->hasApp(2), 'Identity should expose authorized ISP app.');
+
+$staff->app_ids = '3';
+$embeddedApp = $service->getAvailableApps($staff);
+$assertSame([3], array_map(static fn(array $app): int => (int)$app['app_id'], $embeddedApp), 'ApplicationAccessService should consume standardized AppMenuService app_id values.');
+$assertSame('Embedded ICP', $embeddedApp[0]['label'] ?? null, 'Standardized application label mismatch.');
+$assertSame('/embedded-icp', $embeddedApp[0]['homeUrl'] ?? null, 'Standardized application homeUrl mismatch.');
+
+$identity = $service->createIdentity($staff, 2);
+$assertSame(3, $identity->current_app_id, 'Identity should fall back to the authorized standardized app.');
+$assertTrue($identity->hasApp(3), 'Identity should expose authorized standardized app.');
+
+$staff->app_ids = '1,2,99';
 
 $staffRole = new class extends StaffRole {
     public $staff_id = 2001;

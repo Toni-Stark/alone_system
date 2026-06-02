@@ -3,7 +3,7 @@
 namespace app\common\services\rbac;
 
 use app\common\models\rbac\Staff;
-use Yii;
+use app\common\services\menu\AppMenuService;
 use yii\helpers\Url;
 
 class ModuleMenuResolver
@@ -12,7 +12,6 @@ class ModuleMenuResolver
 
     private static array $menuCache = [];
     private static array $configCache = [];
-    private static ?array $adminMenuConfig = null;
 
     public static function resolve(string $moduleName): array
     {
@@ -58,8 +57,7 @@ class ModuleMenuResolver
             return self::$configCache[$moduleName];
         }
 
-        $menus = self::adminMenuConfig();
-        $config = $menus['modules'][$moduleName] ?? [];
+        $config = AppMenuService::module($moduleName);
 
         return self::$configCache[$moduleName] = is_array($config) ? $config : [];
     }
@@ -88,12 +86,7 @@ class ModuleMenuResolver
             return self::$menuCache[$moduleName];
         }
 
-        $menu = self::config($moduleName);
-        if (is_array($menu) && isset($menu['items']) && is_array($menu['items'])) {
-            return self::$menuCache[$moduleName] = $menu['items'];
-        }
-
-        return self::$menuCache[$moduleName] = is_array($menu) ? $menu : [];
+        return self::$menuCache[$moduleName] = AppMenuService::moduleItems($moduleName);
     }
 
     public static function resolveItems(array $items, string $moduleName): array
@@ -143,26 +136,9 @@ class ModuleMenuResolver
 
     private static function group(string $groupName): array
     {
-        $menus = self::adminMenuConfig();
-        $group = $menus['groups'][$groupName] ?? [];
+        $group = AppMenuService::group($groupName);
 
         return is_array($group) ? $group : [];
-    }
-
-    private static function adminMenuConfig(): array
-    {
-        if (self::$adminMenuConfig !== null) {
-            return self::$adminMenuConfig;
-        }
-
-        $path = Yii::getAlias('@app/config/admin-menu.php', false);
-        if (!is_string($path) || !is_file($path)) {
-            return self::$adminMenuConfig = [];
-        }
-
-        $config = require $path;
-
-        return self::$adminMenuConfig = is_array($config) ? $config : [];
     }
 
     private static function injectModuleName(array $item, string $moduleName): array

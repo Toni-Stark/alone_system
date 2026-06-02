@@ -73,8 +73,65 @@ $findByLabel = static function (array $items, string $label) use (&$findByLabel)
     return null;
 };
 
+$assertNoLegacyAdminMenuReferences = static function (array $scanRoots) use ($root, $fail, $lineOfOffset): void {
+    $legacyFileBasename = 'admin-menu' . '.php';
+    $patterns = [
+        '/config\/admin-menu\.php|admin-menu\.php|@app\/config\/admin-menu\.php/' => 'legacy admin menu config reference',
+    ];
+    $patterns['/adminMenu' . 'Config/'] = 'legacy admin menu config helper';
+
+    foreach ($scanRoots as $relativeRoot) {
+        $absoluteRoot = $root . '/' . $relativeRoot;
+        if (!is_dir($absoluteRoot)) {
+            continue;
+        }
+
+        $directory = new RecursiveDirectoryIterator($absoluteRoot, FilesystemIterator::SKIP_DOTS);
+        $filter = new RecursiveCallbackFilterIterator(
+            $directory,
+            static function (SplFileInfo $current): bool {
+                if (!$current->isDir()) {
+                    return true;
+                }
+
+                return !in_array($current->getBasename(), ['vendor', 'runtime', 'web/assets'], true);
+            }
+        );
+
+        foreach (new RecursiveIteratorIterator($filter) as $file) {
+            if (!$file instanceof SplFileInfo || !$file->isFile()) {
+                continue;
+            }
+
+            $path = $file->getPathname();
+            $relativePath = ltrim(str_replace($root, '', $path), '/');
+            if ($file->getBasename() === $legacyFileBasename) {
+                $fail('Forbidden legacy admin menu config file found in ' . $relativePath);
+            }
+
+            $contents = file_get_contents($path);
+            if (!is_string($contents)) {
+                continue;
+            }
+
+            foreach ($patterns as $pattern => $label) {
+                if (preg_match($pattern, $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
+                    continue;
+                }
+
+                $fail(sprintf(
+                    'Forbidden %s found in %s:%d',
+                    $label,
+                    $relativePath,
+                    $lineOfOffset($contents, (int)$matches[0][1])
+                ));
+            }
+        }
+    }
+};
+
 $targets = [
-    'config/admin-menu.php',
+    'common/services/menu/AppMenuService.php',
     'modules/icp/controllers/ToolController.php',
     'modules/icp/views/tool/ip-query.php',
     'web/js/icp/tools/ip-query.js',
@@ -85,20 +142,22 @@ foreach ($targets as $target) {
     $contents[$target] = $read($target);
 }
 
-$menu = require $root . '/config/admin-menu.php';
-$icpItems = $menu['modules']['icp']['items'] ?? null;
+$assertNoLegacyAdminMenuReferences(['config', 'common', 'modules', 'views', 'scripts']);
+
+require_once $root . '/common/services/menu/AppMenuService.php';
+$icpItems = \app\common\services\menu\AppMenuService::moduleItems('icp');
 if (!is_array($icpItems)) {
-    $fail('config/admin-menu.php modules.icp.items must be an array.');
+    $fail('AppMenuService::moduleItems("icp") must be an array.');
 }
 
 $toolGroup = $findByLabel($icpItems, '工具集合');
 if ($toolGroup === null) {
-    $fail('config/admin-menu.php must contain ICP 工具集合 menu group.');
+    $fail('AppMenuService must contain ICP 工具集合 menu group.');
 }
 
 $ipQueryItem = $findByLabel($toolGroup['items'] ?? [], 'IP 查询');
 if ($ipQueryItem === null) {
-    $fail('config/admin-menu.php must contain ICP 工具集合 / IP 查询 menu item.');
+    $fail('AppMenuService must contain ICP 工具集合 / IP 查询 menu item.');
 }
 
 $assertSame('/icp/tool/ip-query', $ipQueryItem['route'][0] ?? null, 'ICP IP query menu route mismatch.');

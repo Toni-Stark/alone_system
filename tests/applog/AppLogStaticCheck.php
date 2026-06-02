@@ -128,7 +128,7 @@ $targets = [
     'modules/icp/controllers/SystemController.php',
     'modules/icp/views/system/access-log.php',
     'modules/icp/views/system/error-log.php',
-    'config/admin-menu.php',
+    'common/services/menu/AppMenuService.php',
     'web/css/icp/admin.css',
 ];
 
@@ -338,22 +338,25 @@ $assertContainsInOrder($systemControllerPath, $errorLogAction, [
     'render',
 ], 'error log action query and render flow');
 
-$adminMenuPath = 'config/admin-menu.php';
-$adminMenu = $contents[$adminMenuPath];
-$adminMenuRules = [
+$appMenuServicePath = 'common/services/menu/AppMenuService.php';
+$appMenuService = $contents[$appMenuServicePath];
+$appMenuRules = [
+    '/class\s+AppMenuService\b/' => 'AppMenuService class',
+    '/public\s+static\s+function\s+config\s*\(\s*\)\s*:\s*array/' => 'AppMenuService config method',
     '/[\'"]label[\'"]\s*=>\s*[\'"]访问日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/access-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/access-log[\'"]/' => 'access log menu route',
     '/[\'"]label[\'"]\s*=>\s*[\'"]错误日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/error-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/error-log[\'"]/' => 'error log menu route',
 ];
-foreach ($adminMenuRules as $pattern => $label) {
-    $assertMatches($adminMenuPath, $adminMenu, $pattern, $label);
+foreach ($appMenuRules as $pattern => $label) {
+    $assertMatches($appMenuServicePath, $appMenuService, $pattern, $label);
 }
-$assertNotMatches($adminMenuPath, $adminMenu, '/[\'"]label[\'"]\s*=>\s*[\'"]登录日志[\'"]/', 'login log placeholder menu item');
+$assertNotMatches($appMenuServicePath, $appMenuService, '/[\'"]label[\'"]\s*=>\s*[\'"]登录日志[\'"]/', 'login log placeholder menu item');
 
 $viewRules = [
     'modules/icp/views/system/access-log.php' => [
         '/use\s+app\\\\assets\\\\IcpAsset\s*;/' => 'IcpAsset import',
         '/use\s+yii\\\\helpers\\\\Html\s*;/' => 'Html helper import',
         '/use\s+yii\\\\widgets\\\\LinkPager\s*;/' => 'LinkPager import',
+        '/use\s+app\\\\common\\\\services\\\\menu\\\\AppMenuService\s*;/' => 'AppMenuService import',
         '/IcpAsset::register\s*\(\s*\$this\s*\)/' => 'IcpAsset registration',
         '/Url::to\s*\(\s*\[\s*[\'"]\/icp\/system\/access-log[\'"]\s*\]\s*\)/' => 'access log route URL',
         '/Html::beginForm\s*\(\s*\$indexUrl\s*,\s*[\'"]get[\'"]\s*\)/' => 'GET filter form',
@@ -362,7 +365,7 @@ $viewRules = [
         '/LinkPager::widget\s*\(/' => 'pagination widget',
         '/details/' => 'long text details disclosure',
         '/date_begin[\s\S]*date_end[\s\S]*app_id[\s\S]*staff_name[\s\S]*target_url[\s\S]*ip[\s\S]*page_size/' => 'access log filter fields',
-        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/AppMenuService::applications\s*\(\s*\)/' => 'application label config source',
         '/Html::dropDownList\s*\(\s*[\'"]app_id[\'"][\s\S]*\$applicationOptions/' => 'application label dropdown filter',
         '/displayApplication/' => 'application label display helper',
         '/query_params[\s\S]*ua[\s\S]*note/' => 'access log long text fields',
@@ -371,6 +374,7 @@ $viewRules = [
         '/use\s+app\\\\assets\\\\IcpAsset\s*;/' => 'IcpAsset import',
         '/use\s+yii\\\\helpers\\\\Html\s*;/' => 'Html helper import',
         '/use\s+yii\\\\widgets\\\\LinkPager\s*;/' => 'LinkPager import',
+        '/use\s+app\\\\common\\\\services\\\\menu\\\\AppMenuService\s*;/' => 'AppMenuService import',
         '/IcpAsset::register\s*\(\s*\$this\s*\)/' => 'IcpAsset registration',
         '/Url::to\s*\(\s*\[\s*[\'"]\/icp\/system\/error-log[\'"]\s*\]\s*\)/' => 'error log route URL',
         '/Html::beginForm\s*\(\s*\$indexUrl\s*,\s*[\'"]get[\'"]\s*\)/' => 'GET filter form',
@@ -379,7 +383,7 @@ $viewRules = [
         '/LinkPager::widget\s*\(/' => 'pagination widget',
         '/details/' => 'long text details disclosure',
         '/date_begin[\s\S]*date_end[\s\S]*app_name[\s\S]*request_uri[\s\S]*content[\s\S]*ip[\s\S]*page_size/' => 'error log filter fields',
-        '/Yii::\$app->params\[[\'"]applications[\'"]\]/' => 'application label config source',
+        '/AppMenuService::applications\s*\(\s*\)/' => 'application label config source',
         '/displayApplication/' => 'application label display helper',
         '/content[\s\S]*ua[\s\S]*cookies/' => 'error log long text fields',
     ],
@@ -390,6 +394,7 @@ foreach ($viewRules as $path => $rules) {
     }
     $assertNotMatches($path, $contents[$path], '/access-log-merchant-id|error-log-merchant-id|商户 ID|<th[^>]*>\s*<\?=\s*Html::encode\s*\([\'"]商户[\'"]\)/', 'merchant id filter or table column');
     $assertNotMatches($path, $contents[$path], '/access-log-staff-id|员工 ID|\$model->staff_id/', 'staff id filter or table value');
+    $assertNotMatches($path, $contents[$path], '/Yii::\$app->params\[[\'"]applications[\'"]\]/', 'direct params applications source');
     $assertNotMatches($path, $contents[$path], '/<script\b/i', 'inline script tag');
     $assertNotMatches($path, $contents[$path], '/style\s*=/i', 'inline style attribute');
 }
