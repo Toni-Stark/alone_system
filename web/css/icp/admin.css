@@ -309,34 +309,76 @@ body.icp-admin {
     }
 }
 
+.infosec-dns-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
 .infosec-dns-filter-card,
 .infosec-dns-list-card {
     min-width: 0;
+}
+
+.infosec-dns-card-header {
+    gap: 0.75rem;
+}
+
+.infosec-dns-card-title {
+    color: #172033;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
 }
 
 .infosec-dns-total {
     border: 1px solid #d0d5dd;
     color: #344054;
     font-weight: 600;
+    white-space: nowrap;
+}
+
+.infosec-dns-filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
 .infosec-dns-filter-grid {
     display: grid;
     gap: 0.75rem 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.infosec-dns-filter-grid .form-group {
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+.infosec-dns-filter-grid label {
+    color: #344054;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
 }
 
 .infosec-dns-filter-actions {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+.infosec-dns-list-header {
+    justify-content: space-between;
 }
 
 .infosec-dns-batch-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.5rem;
+    justify-content: flex-end;
+    min-width: 14rem;
 }
 
 .infosec-dns-batch-control {
@@ -354,15 +396,19 @@ body.icp-admin {
 }
 
 .infosec-dns-table {
-    min-width: 76rem;
+    font-size: 0.875rem;
+    min-width: 80rem;
 }
 
 .infosec-dns-table th {
     color: #344054;
+    font-weight: 600;
     white-space: nowrap;
 }
 
+.infosec-dns-table th,
 .infosec-dns-table td {
+    padding: 0.625rem 0.75rem;
     vertical-align: middle;
 }
 
@@ -380,9 +426,12 @@ body.icp-admin {
 
 .infosec-dns-text-cell,
 .infosec-dns-domain-cell,
-.infosec-dns-port-cell {
+.infosec-dns-port-cell,
+.infosec-dns-batch-cell,
+.infosec-dns-location-cell {
     max-width: 18rem;
     overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .infosec-dns-domain-cell {
@@ -391,6 +440,19 @@ body.icp-admin {
 
 .infosec-dns-port-cell {
     min-width: 10rem;
+}
+
+.infosec-dns-batch-cell {
+    min-width: 9rem;
+}
+
+.infosec-dns-location-cell {
+    min-width: 7rem;
+}
+
+.infosec-dns-date-cell,
+.infosec-dns-id-cell {
+    white-space: nowrap;
 }
 
 .infosec-dns-port-cell .badge {
@@ -403,6 +465,7 @@ body.icp-admin {
     justify-content: center;
     min-height: 8rem;
     padding: 1rem;
+    text-align: center;
 }
 
 .infosec-dns-page-summary,
@@ -411,16 +474,27 @@ body.icp-admin {
     margin-top: 0.25rem;
 }
 
-@media (min-width: 576px) {
-    .infosec-dns-batch-actions {
-        margin-top: 0;
-    }
+.infosec-dns-pager .pagination {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.25rem;
 }
 
 @media (max-width: 575.98px) {
+    .infosec-dns-card-header {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+
     .infosec-dns-filter-actions .btn,
+    .infosec-dns-batch-actions,
     .infosec-dns-batch-control {
         width: 100%;
+    }
+
+    .infosec-dns-batch-actions {
+        margin-left: 0 !important;
+        min-width: 0;
     }
 
     .infosec-dns-list-card .card-footer {
@@ -431,5 +505,9 @@ body.icp-admin {
     .infosec-dns-pager {
         margin-left: 0 !important;
         width: 100%;
+    }
+
+    .infosec-dns-pager .pagination {
+        justify-content: flex-start;
     }
 }

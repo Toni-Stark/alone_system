@@ -115,7 +115,7 @@
   3. `grep -n "data-role=\"ranges\"\\|data-role=\"result-wrap\"\\|data-role=\"loading\"" modules/icp/views/tool/ip-query.php modules/icp/views/tool/icp-query.php` -> 原关键数据角色仍有命中。
 
 ## task-06 · 统一信安漏覆盖筛选列表页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - web/css/icp/admin.css

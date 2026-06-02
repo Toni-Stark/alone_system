@@ -92,8 +92,8 @@ $displayText = static function ($value, string $fallback = '-'): string {
      data-csrf-param="<?= Html::encode($csrfParam) ?>"
      data-csrf-token="<?= Html::encode($csrfToken) ?>">
     <div class="card infosec-dns-filter-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h3 class="card-title mb-0"><?= Html::encode('漏覆盖筛选') ?></h3>
+        <div class="card-header d-flex align-items-center justify-content-between infosec-dns-card-header">
+            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖筛选') ?></h3>
             <span class="badge badge-light infosec-dns-total">
                 <?= Html::encode('共 ' . $totalCount . ' 条') ?>
             </span>
@@ -200,21 +200,21 @@ $displayText = static function ($value, string $fallback = '-'): string {
                 <div class="infosec-dns-filter-actions">
                     <?= Html::submitButton('筛选', ['class' => 'btn btn-primary']) ?>
                     <?= Html::a('重置', $indexUrl, ['class' => 'btn btn-outline-secondary']) ?>
-                    <?= Html::button('导出当前筛选', [
-                        'class' => 'btn btn-outline-success',
-                        'type' => 'submit',
-                        'formaction' => $exportUrl,
-                        'formmethod' => 'post',
-                        'data-role' => 'export-submit',
-                    ]) ?>
+                    <button class="btn btn-outline-success"
+                            type="submit"
+                            formaction="<?= Html::encode($exportUrl) ?>"
+                            formmethod="post"
+                            data-role="export-submit">
+                        <?= Html::encode('导出当前筛选') ?>
+                    </button>
                 </div>
             <?= Html::endForm() ?>
         </div>
     </div>
 
     <div class="card infosec-dns-list-card">
-        <div class="card-header d-flex flex-wrap align-items-center">
-            <h3 class="card-title mb-0"><?= Html::encode('漏覆盖数据') ?></h3>
+        <div class="card-header d-flex flex-wrap align-items-center infosec-dns-card-header infosec-dns-list-header">
+            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖数据') ?></h3>
             <div class="infosec-dns-batch-actions ml-auto">
                 <div class="input-group input-group-sm infosec-dns-batch-control">
                     <?= Html::dropDownList('batch_filter_status', '', [
@@ -285,10 +285,10 @@ $displayText = static function ($value, string $fallback = '-'): string {
                                     'aria-label' => '选择 ID ' . (int)$model->id,
                                 ]) ?>
                             </td>
-                            <td><?= Html::encode((string)(int)$model->id) ?></td>
-                            <td><?= Html::encode($displayText($model->check_date)) ?></td>
+                            <td class="infosec-dns-id-cell"><?= Html::encode((string)(int)$model->id) ?></td>
+                            <td class="infosec-dns-date-cell"><?= Html::encode($displayText($model->check_date)) ?></td>
                             <td class="infosec-dns-text-cell"><?= Html::encode($displayText($model->isp)) ?></td>
-                            <td class="infosec-dns-text-cell">
+                            <td class="infosec-dns-location-cell">
                                 <?= Html::encode(trim($displayText($model->province_name, '') . ' ' . $displayText($model->city_name, '')) ?: '-') ?>
                             </td>
                             <td class="infosec-dns-text-cell"><?= Html::encode($displayText($model->ip)) ?></td>
@@ -297,11 +297,11 @@ $displayText = static function ($value, string $fallback = '-'): string {
                                 <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
                                 <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
                             </td>
-                            <td class="infosec-dns-text-cell"><?= Html::encode($displayText($model->batch_no)) ?></td>
+                            <td class="infosec-dns-batch-cell"><?= Html::encode($displayText($model->batch_no)) ?></td>
                             <td><?= $renderBadge('filter_status', (int)$model->filter_status, $statusMaps['filterStatusMap'] ?? []) ?></td>
                             <td><?= $renderBadge('status', (int)$model->status, $statusMaps['statusMap'] ?? []) ?></td>
                             <td><?= $renderBadge('is_export', (int)$model->is_export, $statusMaps['exportStatusMap'] ?? []) ?></td>
-                            <td><?= Html::encode($displayText($model->updated_time)) ?></td>
+                            <td class="infosec-dns-date-cell"><?= Html::encode($displayText($model->updated_time)) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
