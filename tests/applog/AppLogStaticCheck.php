@@ -128,7 +128,6 @@ $targets = [
     'modules/icp/controllers/SystemController.php',
     'modules/icp/views/system/access-log.php',
     'modules/icp/views/system/error-log.php',
-    'config/admin-menu.php',
     'common/services/menu/AppMenuService.php',
     'web/css/icp/admin.css',
 ];
@@ -339,18 +338,11 @@ $assertContainsInOrder($systemControllerPath, $errorLogAction, [
     'render',
 ], 'error log action query and render flow');
 
-$adminMenuPath = 'config/admin-menu.php';
-$adminMenu = $contents[$adminMenuPath];
 $appMenuServicePath = 'common/services/menu/AppMenuService.php';
 $appMenuService = $contents[$appMenuServicePath];
-$adminMenuRules = [
-    '/use\s+app\\\\common\\\\services\\\\menu\\\\AppMenuService\s*;/' => 'AppMenuService import',
-    '/return\s+AppMenuService::config\s*\(\s*\)\s*;/' => 'AppMenuService config source',
-];
-foreach ($adminMenuRules as $pattern => $label) {
-    $assertMatches($adminMenuPath, $adminMenu, $pattern, $label);
-}
 $appMenuRules = [
+    '/class\s+AppMenuService\b/' => 'AppMenuService class',
+    '/public\s+static\s+function\s+config\s*\(\s*\)\s*:\s*array/' => 'AppMenuService config method',
     '/[\'"]label[\'"]\s*=>\s*[\'"]访问日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/access-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/access-log[\'"]/' => 'access log menu route',
     '/[\'"]label[\'"]\s*=>\s*[\'"]错误日志[\'"][\s\S]*[\'"]route[\'"]\s*=>\s*\[\s*[\'"]\/icp\/system\/error-log[\'"]\s*\][\s\S]*[\'"]icp\/system\/error-log[\'"]/' => 'error log menu route',
 ];

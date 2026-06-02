@@ -87,7 +87,7 @@ forbidden_patterns=(
 )
 
 for pattern in "${forbidden_patterns[@]}"; do
-  if grep -R --exclude='admin-menu.php' --exclude='AppMenuService.php' --exclude='m260527_000500_create_staff_oauth_bind.php' -n -E "$pattern" "${scan_paths[@]}"; then
+  if grep -R --exclude='AppMenuService.php' --exclude='m260527_000500_create_staff_oauth_bind.php' -n -E "$pattern" "${scan_paths[@]}"; then
     echo "forbidden RBAC dependency or default-deny guard found: $pattern" >&2
     exit 1
   fi
@@ -125,7 +125,6 @@ if grep -R -n "rbacModuleContexts" config/params.php views/layouts/module-admin.
 fi
 
 menu_service_file="common/services/menu/AppMenuService.php"
-legacy_admin_menu_path='config/admin-''menu.php'
 
 if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" "$menu_service_file"; then
   echo "AppMenuService must generate context RBAC paths from route arrays instead of hardcoding ICP RBAC paths." >&2
@@ -134,11 +133,6 @@ fi
 
 if grep -n -E "['\"]home/rbac/" "$menu_service_file"; then
   echo "AppMenuService active rules must use module-context RBAC paths." >&2
-  exit 1
-fi
-
-if grep -R -n -F "$legacy_admin_menu_path" common modules views config --exclude='admin-menu.php'; then
-  echo "business code must read backend menus through AppMenuService instead of the legacy admin menu entry." >&2
   exit 1
 fi
 

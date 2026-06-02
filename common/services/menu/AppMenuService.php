@@ -297,7 +297,8 @@ class AppMenuService
             return [];
         }
 
-        $configured = Yii::$app->params['applications'] ?? [];
+        $params = Yii::$app->params ?? [];
+        $configured = $params['applications'] ?? [];
 
         return is_array($configured) ? $configured : [];
     }
