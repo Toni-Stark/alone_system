@@ -145,6 +145,58 @@ $findByLabel = static function (array $items, string $label) use (&$findByLabel)
     return null;
 };
 
+$assertNoLegacyAdminMenuReferences = static function (array $scanRoots) use ($root, $fail, $lineOf): void {
+    $legacyFileBasename = 'admin-menu' . '.php';
+    $patterns = [
+        '/config\/admin-menu\.php|admin-menu\.php|@app\/config\/admin-menu\.php/' => 'legacy admin menu config reference',
+    ];
+    $patterns['/adminMenu' . 'Config/'] = 'legacy admin menu config helper';
+
+    foreach ($scanRoots as $relativeRoot) {
+        $absoluteRoot = $root . '/' . $relativeRoot;
+        if (!is_dir($absoluteRoot)) {
+            continue;
+        }
+
+        $directory = new RecursiveDirectoryIterator($absoluteRoot, FilesystemIterator::SKIP_DOTS);
+        $filter = new RecursiveCallbackFilterIterator(
+            $directory,
+            static function (SplFileInfo $current): bool {
+                if (!$current->isDir()) {
+                    return true;
+                }
+
+                return !in_array($current->getBasename(), ['vendor', 'runtime', 'web/assets'], true);
+            }
+        );
+
+        foreach (new RecursiveIteratorIterator($filter) as $file) {
+            if (!$file instanceof SplFileInfo || !$file->isFile()) {
+                continue;
+            }
+
+            $path = $file->getPathname();
+            $relativePath = ltrim(str_replace($root, '', $path), '/');
+            if ($file->getBasename() === $legacyFileBasename) {
+                $fail($relativePath, 'forbidden legacy admin menu config file');
+            }
+
+            $contents = file_get_contents($path);
+            if (!is_string($contents)) {
+                continue;
+            }
+
+            foreach ($patterns as $pattern => $label) {
+                if (preg_match($pattern, $contents, $matches, PREG_OFFSET_CAPTURE) !== 1) {
+                    continue;
+                }
+
+                $fail($relativePath, 'forbidden ' . $label . ' at line ' . $lineOf($contents, (int)$matches[0][1]));
+            }
+        }
+    }
+};
+
 $targets = [
     'migrations/m260529_000700_create_infosec_dns_table.php',
     'common/models/infosec/InfosecDns.php',
@@ -171,6 +223,8 @@ $contents = [];
 foreach ($targets as $target) {
     $contents[$target] = $read($target);
 }
+
+$assertNoLegacyAdminMenuReferences(['config', 'common', 'modules', 'views', 'scripts']);
 
 $forbiddenLegacyPatterns = [
     '/cms_v2/i' => 'legacy cms_v2 runtime dependency',

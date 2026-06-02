@@ -113,7 +113,7 @@
   3. `! grep -n "Yii::\\$app->params\\[['\\\"]applications['\\\"]\\]" modules/icp/views/system/access-log.php modules/icp/views/system/error-log.php` → 两个日志视图无直接读取应用配置残留
 
 ## task-06 · 更新 ICP、IP、信安漏覆盖和 RBAC 静态检查的菜单来源
-- 状态: failed
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - tests/icp/IcpQueryStaticCheck.php

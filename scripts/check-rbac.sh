@@ -68,6 +68,30 @@ for file in "${required_files[@]}"; do
   test -f "$file" || { echo "missing required file: $file" >&2; exit 1; }
 done
 
+legacy_admin_menu_file="config/admin-menu"".php"
+if [[ -e "$legacy_admin_menu_file" ]]; then
+  echo "legacy admin menu config file must not exist; menus must be maintained in AppMenuService." >&2
+  exit 1
+fi
+
+legacy_admin_menu_pattern='config/admin-menu[.]php|@app/config/admin-menu[.]php|admin-menu[.]php'
+legacy_admin_menu_helper='adminMenu''Config'
+if grep -R -n -E "$legacy_admin_menu_pattern" config common modules views tests scripts --exclude-dir=vendor --exclude-dir=runtime --exclude-dir=web/assets; then
+  echo "legacy admin menu config reference found in current runtime code, tests, or scripts." >&2
+  exit 1
+fi
+if grep -R -n -F "$legacy_admin_menu_helper" config common modules views tests scripts --exclude-dir=vendor --exclude-dir=runtime --exclude-dir=web/assets; then
+  echo "legacy admin menu helper reference found in current runtime code, tests, or scripts." >&2
+  exit 1
+fi
+
+module_menu_files="$(find common modules -path '*/config/menu.php' -print)"
+if [[ -n "$module_menu_files" ]]; then
+  printf '%s\n' "$module_menu_files"
+  echo "module-level menu files are forbidden; admin menus must be maintained in AppMenuService." >&2
+  exit 1
+fi
+
 php_files=()
 for file in "${required_files[@]}"; do
   if [[ "$file" == *.php ]]; then
@@ -229,6 +253,11 @@ PHP
 
 if grep -R -n "config/menu.php" common modules views; then
   echo "admin menus must be maintained in AppMenuService instead of module-level menu files." >&2
+  exit 1
+fi
+
+if grep -R -n -E "['\"]label['\"][[:space:]]*=>[[:space:]]*['\"](信安漏覆盖|工具集合|系统管理|访问日志|错误日志|备案查询|IP 查询)['\"]" common modules config --exclude='AppMenuService.php'; then
+  echo "direct admin menu labels found outside AppMenuService; do not duplicate menu maintenance." >&2
   exit 1
 fi
 
