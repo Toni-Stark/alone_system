@@ -45,7 +45,7 @@
   3. `grep -n "method.*post\\|beginForm(.*'post'" modules/home/views/rbac/staff/index.php modules/home/views/rbac/action/index.php` -> 状态变更 POST 表单仍有命中。
 
 ## task-03 · 统一 RBAC 角色与部门树形页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/home/views/rbac/role/index.php

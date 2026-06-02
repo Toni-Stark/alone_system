@@ -12,34 +12,50 @@ use yii\helpers\Html;
 $this->title = '角色管理';
 $success = Yii::$app->session->getFlash('success');
 $error = Yii::$app->session->getFlash('error');
+$view = $this;
+$this->registerCss(<<<'CSS'
+body.module-admin .rbac-tree,
+body.module-admin .rbac-tree .list-group,
+body.module-admin .rbac-tree .list-group-item,
+body.module-admin .rbac-tree-node,
+body.module-admin .rbac-tree-node__main {
+    min-width: 0;
+}
 
-$renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRoleTree, $rbacRoute, $rbacUrl): string {
+body.module-admin .rbac-tree-node__main {
+    overflow-wrap: anywhere;
+}
+
+body.module-admin .rbac-tree-node .btn {
+    white-space: normal;
+}
+CSS, [], 'rbac-tree-narrow-wrap');
+
+$renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRoleTree, $rbacRoute, $rbacUrl, $view): string {
     if (empty($nodes)) {
-        return $level === 0 ? '<div class="text-muted">暂无角色。</div>' : '';
+        return $level === 0 ? '<div class="admin-empty-state">暂无角色。</div>' : '';
     }
 
-    $html = '<div class="list-group' . ($level === 0 ? '' : ' ml-4 mt-2') . '">';
+    $html = '<div class="' . ($level === 0 ? 'rbac-tree ' : '') . 'list-group">';
     foreach ($nodes as $node) {
         $id = (int)$node['id'];
         $status = (int)$node['status'];
         $isActive = $status === Role::STATUS_ACTIVE;
-        $badgeClass = $isActive ? 'badge badge-success' : 'badge badge-secondary';
-        $badgeLabel = $isActive ? '有效' : '停用';
 
         $html .= '<div class="list-group-item">';
-        $html .= '<div class="d-flex align-items-center justify-content-between">';
-        $html .= '<div>';
+        $html .= '<div class="rbac-tree-node">';
+        $html .= '<div class="rbac-tree-node__main">';
         $html .= '<span class="font-weight-bold">' . Html::encode($node['name']) . '</span>';
-        $html .= '<span class="text-muted small ml-2">ID: ' . Html::encode((string)$id) . '</span>';
-        $html .= '<span class="text-muted small ml-2">部门: ' . Html::encode((string)($node['department_name'] ?? '未分配部门')) . '</span>';
-        $html .= '<span class="ml-2 ' . Html::encode($badgeClass) . '">' . Html::encode($badgeLabel) . '</span>';
+        $html .= '<span class="rbac-tree-node__meta ml-2">ID: ' . Html::encode((string)$id) . '</span>';
+        $html .= '<span class="rbac-tree-node__meta ml-2">部门: ' . Html::encode((string)($node['department_name'] ?? '未分配部门')) . '</span>';
+        $html .= '<span class="ml-2">' . $view->renderFile(__DIR__ . '/../_status.php', ['status' => $status]) . '</span>';
         $html .= '</div>';
-        $html .= '<div class="btn-group btn-group-sm" role="group">';
-        $html .= '<a class="btn btn-outline-primary" href="' . Html::encode($rbacUrl('create', ['pid' => $id, 'department_id' => (int)$node['dept_id']])) . '">新增子角色</a>';
-        $html .= '<a class="btn btn-outline-secondary" href="' . Html::encode($rbacUrl('update', ['id' => $id])) . '">编辑</a>';
-        $html .= Html::beginForm($rbacRoute('status', ['id' => $id]), 'post', ['class' => 'd-inline']);
+        $html .= '<div class="d-flex flex-wrap align-items-center">';
+        $html .= '<a class="btn btn-outline-primary btn-sm mr-1 mb-1" href="' . Html::encode($rbacUrl('create', ['pid' => $id, 'department_id' => (int)$node['dept_id']])) . '">新增子角色</a>';
+        $html .= '<a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="' . Html::encode($rbacUrl('update', ['id' => $id])) . '">编辑</a>';
+        $html .= Html::beginForm($rbacRoute('status', ['id' => $id]), 'post', ['class' => 'd-inline-block mb-1']);
         $html .= Html::hiddenInput('status', $isActive ? Role::STATUS_INACTIVE : Role::STATUS_ACTIVE);
-        $html .= '<button type="submit" class="btn ' . ($isActive ? 'btn-outline-warning' : 'btn-outline-success') . '">';
+        $html .= '<button type="submit" class="btn btn-sm ' . ($isActive ? 'btn-outline-warning' : 'btn-outline-success') . '">';
         $html .= Html::encode($isActive ? '停用' : '恢复');
         $html .= '</button>';
         $html .= Html::endForm();
@@ -69,12 +85,14 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">角色层级</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
-                    新增角色
-                </a>
+                <div class="admin-card-actions">
+                    <a class="btn btn-primary btn-sm" href="<?= Html::encode($rbacUrl('create')) ?>">
+                        <i class="fas fa-plus mr-1"></i>新增角色
+                    </a>
+                </div>
             </div>
             <div class="card-body">
-                <div class="text-muted small mb-3">
+                <div class="rbac-tree-node__meta mb-3">
                     共 <?= Html::encode((string)count($roles)) ?> 个角色。角色停用和恢复只能通过 POST 提交；停用前必须先处理有效子角色。
                 </div>
                 <?= $renderRoleTree($roleTree) ?>
