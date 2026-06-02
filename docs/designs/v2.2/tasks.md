@@ -71,7 +71,7 @@
   3. `grep -n "date_begin\|date_end\|merchant_id\|app_id\|staff_id\|staff_name\|target_url\|page_size" modules/icp/views/system/access-log.php` → 能命中访问日志筛选字段
 
 ## task-04 · 新增错误日志列表视图
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/system/error-log.php (新建)
