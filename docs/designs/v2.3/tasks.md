@@ -161,7 +161,7 @@
   3. `! grep -R -n "config/admin-menu.php" tests/menu tests/rbac tests/auth/ApplicationAccessSmoke.php` → 新增和相关 smoke 无旧菜单文件依赖
 
 ## task-08 · 删除旧 admin-menu 入口并做全局回归验收
-- 状态: failed
+- 状态: done
 - 依赖: task-02, task-03, task-04, task-05, task-06, task-07
 - 文件范围:
   - config/admin-menu.php
