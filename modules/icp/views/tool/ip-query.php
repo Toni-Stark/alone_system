@@ -15,7 +15,10 @@ $this->registerJsFile('@web/js/icp/tools/ip-query.js', ['depends' => [IcpAsset::
         <div class="col-lg-5 mb-3 mb-lg-0 icp-ip-query-column">
             <div class="card icp-ip-query-card">
                 <div class="card-header">
-                    <h3 class="card-title">IP 段</h3>
+                    <div>
+                        <h3 class="card-title mb-1">IP 段</h3>
+                        <p class="icp-tool-panel-note">支持单个 IPv4 或起止范围。</p>
+                    </div>
                 </div>
                 <div class="card-body icp-ip-query-content">
                     <div class="form-group mb-0 icp-ip-query-field">
@@ -35,7 +38,10 @@ $this->registerJsFile('@web/js/icp/tools/ip-query.js', ['depends' => [IcpAsset::
         <div class="col-lg-7 icp-ip-query-column">
             <div class="card icp-ip-query-card">
                 <div class="card-header">
-                    <h3 class="card-title">待查 IP</h3>
+                    <div>
+                        <h3 class="card-title mb-1">待查 IP</h3>
+                        <p class="icp-tool-panel-note">按命中或未命中输出有效 IPv4。</p>
+                    </div>
                 </div>
                 <div class="card-body icp-ip-query-content">
                     <div class="form-group icp-ip-query-field">
@@ -54,8 +60,8 @@ $this->registerJsFile('@web/js/icp/tools/ip-query.js', ['depends' => [IcpAsset::
                     </div>
 
                     <div class="form-group icp-ip-query-actions">
-                        <button class="btn btn-primary icp-ip-query-action" type="button" data-mode="in">筛选命中</button>
-                        <button class="btn btn-outline-primary icp-ip-query-action" type="button" data-mode="out">筛选未命中</button>
+                        <button class="btn btn-primary icp-ip-query-action" type="button" data-role="submit" data-mode="in">筛选命中</button>
+                        <button class="btn btn-outline-primary icp-ip-query-action" type="button" data-role="submit" data-mode="out">筛选未命中</button>
                     </div>
 
                     <div class="form-group mb-0 icp-ip-query-field">

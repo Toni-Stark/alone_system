@@ -26,6 +26,91 @@ body.icp-admin {
     --brand-800: #1A3A94;
 }
 
+.icp-tool-entry-page {
+    max-width: 1100px;
+}
+
+.icp-tool-entry-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.icp-tool-entry-card {
+    background: #ffffff;
+    border: 1px solid #d8e0ea;
+    border-radius: 8px;
+    color: #1f2937;
+    display: flex;
+    flex-direction: column;
+    min-height: 12rem;
+    padding: 1rem;
+}
+
+.icp-tool-entry-card.is-disabled {
+    background: #f7f9fc;
+    color: #667085;
+}
+
+.icp-tool-entry-header {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.icp-tool-entry-title {
+    color: #172033;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.icp-tool-entry-icon {
+    align-items: center;
+    background: #e7f4f7;
+    border-radius: 8px;
+    color: #176b87;
+    display: inline-flex;
+    flex: 0 0 2.25rem;
+    height: 2.25rem;
+    justify-content: center;
+    width: 2.25rem;
+}
+
+.icp-tool-entry-card.is-disabled .icp-tool-entry-icon {
+    background: #eef2f6;
+    color: #667085;
+}
+
+.icp-tool-entry-description {
+    color: #667085;
+    flex: 1 1 auto;
+    font-size: 0.875rem;
+    margin: 0.75rem 0 1rem;
+    overflow-wrap: anywhere;
+}
+
+.icp-tool-entry-actions {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    margin-top: auto;
+}
+
+.icp-tool-entry-status {
+    white-space: nowrap;
+}
+
+.icp-tool-panel-note {
+    color: #667085;
+    font-size: 0.875rem;
+    margin: 0;
+}
+
 .icp-ip-query-layout {
     align-items: stretch;
 }
@@ -39,6 +124,15 @@ body.icp-admin {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+}
+
+.icp-ip-query-card .card-header,
+.icp-query-card .card-header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
 }
 
 .icp-ip-query-content {
@@ -77,6 +171,7 @@ body.icp-admin {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    margin-bottom: 1rem;
 }
 
 .icp-ip-query-action {
@@ -173,6 +268,7 @@ body.icp-admin {
     display: flex;
     min-height: 10rem;
     padding: 1rem;
+    text-align: center;
 }
 
 .icp-query-table-wrap {
@@ -182,6 +278,13 @@ body.icp-admin {
 .icp-query-table th {
     color: #344054;
     white-space: nowrap;
+}
+
+.icp-query-result-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
 .icp-query-domain-cell,

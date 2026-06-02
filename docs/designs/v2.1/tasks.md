@@ -92,7 +92,7 @@
   3. `grep -n "name=\"role_id\"\\|action_ids" modules/home/views/rbac/auth/index.php web/js/rbac/auth.js` -> 授权字段仍有命中。
 
 ## task-05 · 统一 ICP 工具入口与查询工具页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - web/css/icp/admin.css
