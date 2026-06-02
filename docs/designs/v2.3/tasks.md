@@ -45,7 +45,7 @@
   3. `! grep -n "admin-menu.php\\|adminMenuConfig\\|require \\$path" common/services/rbac/ModuleMenuResolver.php` → 无旧配置文件读取残留
 
 ## task-03 · 将应用授权服务改用 AppMenuService 应用配置
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/auth/ApplicationAccessService.php

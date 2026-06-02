@@ -3,6 +3,7 @@
 namespace app\common\services\auth;
 
 use app\common\models\rbac\Staff;
+use app\common\services\menu\AppMenuService;
 use app\common\services\rbac\ModuleAdminContextResolver;
 use app\common\services\rbac\RbacDefaults;
 use Yii;
@@ -103,28 +104,7 @@ class ApplicationAccessService
 
     private function getConfiguredApplications(): array
     {
-        $configured = Yii::$app->params['applications'] ?? [];
-        if (!is_array($configured)) {
-            return [];
-        }
-
-        $apps = [];
-        foreach ($configured as $key => $config) {
-            if (!is_array($config)) {
-                continue;
-            }
-
-            $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
-            if ($appId <= 0) {
-                continue;
-            }
-
-            $apps[$appId] = $config;
-        }
-
-        ksort($apps);
-
-        return $apps;
+        return AppMenuService::applications();
     }
 
     private function resolveCurrentAppId(array $availableApps, ?int $currentAppId): int
