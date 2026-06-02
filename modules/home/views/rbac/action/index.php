@@ -27,28 +27,44 @@ $error = Yii::$app->session->getFlash('error');
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">菜单权限列表</h3>
-                <a class="btn btn-primary btn-sm ml-auto" href="<?= Html::encode($rbacUrl('create')) ?>">
-                    新增权限
-                </a>
+                <div class="admin-card-actions">
+                    <a class="btn btn-primary btn-sm" href="<?= Html::encode($rbacUrl('create')) ?>">
+                        <i class="fas fa-plus mr-1"></i>新增权限
+                    </a>
+                </div>
             </div>
             <div class="card-body">
-                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'form-inline mb-3']) ?>
-                    <?= Html::dropDownList('level1_name', (string)$filters['level1_name'], $level1Options, [
-                        'class' => 'form-control mr-2 mb-2',
-                    ]) ?>
-                    <?= Html::dropDownList('level2_name', (string)$filters['level2_name'], $level2Options, [
-                        'class' => 'form-control mr-2 mb-2',
-                    ]) ?>
-                    <?= Html::textInput('title', (string)$filters['title'], [
-                        'class' => 'form-control mr-2 mb-2',
-                        'placeholder' => '权限标题',
-                    ]) ?>
-                    <?= Html::submitButton('筛选', ['class' => 'btn btn-secondary mb-2']) ?>
-                    <?= Html::a('重置', $rbacRoute('index'), ['class' => 'btn btn-link mb-2']) ?>
+                <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'admin-filter-toolbar']) ?>
+                    <div class="form-group">
+                        <label class="sr-only" for="action-filter-level1">一级菜单</label>
+                        <?= Html::dropDownList('level1_name', (string)$filters['level1_name'], $level1Options, [
+                            'class' => 'form-control',
+                            'id' => 'action-filter-level1',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <label class="sr-only" for="action-filter-level2">二级菜单</label>
+                        <?= Html::dropDownList('level2_name', (string)$filters['level2_name'], $level2Options, [
+                            'class' => 'form-control',
+                            'id' => 'action-filter-level2',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <label class="sr-only" for="action-filter-title">权限标题</label>
+                        <?= Html::textInput('title', (string)$filters['title'], [
+                            'class' => 'form-control',
+                            'id' => 'action-filter-title',
+                            'placeholder' => '权限标题',
+                        ]) ?>
+                    </div>
+                    <div class="form-group">
+                        <?= Html::submitButton('<i class="fas fa-search mr-1"></i>筛选', ['class' => 'btn btn-secondary']) ?>
+                        <?= Html::a('<i class="fas fa-undo mr-1"></i>重置', $rbacRoute('index'), ['class' => 'btn btn-link']) ?>
+                    </div>
                 <?= Html::endForm() ?>
 
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover mb-0">
+                <div class="table-responsive admin-table-container">
+                    <table class="table table-bordered table-hover table-sm mb-0">
                         <thead>
                         <tr>
                             <th style="width: 70px;">ID</th>
@@ -66,7 +82,7 @@ $error = Yii::$app->session->getFlash('error');
                         <tbody>
                         <?php if (!$actions): ?>
                             <tr>
-                                <td colspan="10" class="text-center text-muted">暂无权限。</td>
+                                <td colspan="10" class="admin-empty-state">暂无权限。</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($actions as $action): ?>
@@ -75,32 +91,34 @@ $error = Yii::$app->session->getFlash('error');
                             $isActive = (int)$action->status === Action::STATUS_ACTIVE;
                             ?>
                             <tr>
-                                <td><?= Html::encode((string)$actionId) ?></td>
-                                <td><?= Html::encode((string)$action->level1_name) ?></td>
-                                <td><?= Html::encode((string)$action->level2_name) ?></td>
-                                <td><?= Html::encode((string)$action->title) ?></td>
-                                <td>
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)$actionId) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode((string)$action->level1_name) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode((string)$action->level2_name) ?></td>
+                                <td class="admin-long-text-cell"><?= Html::encode((string)$action->title) ?></td>
+                                <td class="admin-long-text-cell">
                                     <?php foreach ($action->getUrlItems() as $url): ?>
                                         <div><code><?= Html::encode($url) ?></code></div>
                                     <?php endforeach; ?>
                                 </td>
-                                <td><?= Html::encode((string)(int)$action->level1_weight) ?></td>
-                                <td><?= Html::encode((string)(int)$action->level2_weight) ?></td>
-                                <td><?= Html::encode((string)(int)$action->weight) ?></td>
-                                <td><?= $this->render('../_status', ['status' => (int)$action->status]) ?></td>
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)(int)$action->level1_weight) ?></td>
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)(int)$action->level2_weight) ?></td>
+                                <td class="admin-nowrap-cell"><?= Html::encode((string)(int)$action->weight) ?></td>
+                                <td class="admin-nowrap-cell"><?= $this->render('../_status', ['status' => (int)$action->status]) ?></td>
                                 <td>
-                                    <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode($rbacUrl('update', ['id' => $actionId])) ?>">
-                                        编辑
-                                    </a>
-                                    <a class="btn btn-outline-info btn-sm" href="<?= Html::encode($rbacUrl('copy', ['id' => $actionId])) ?>">
-                                        复制
-                                    </a>
-                                    <?= Html::beginForm($rbacRoute('status', ['id' => $actionId]), 'post', ['class' => 'd-inline']) ?>
-                                        <?= Html::hiddenInput('status', $isActive ? Action::STATUS_INACTIVE : Action::STATUS_ACTIVE) ?>
-                                        <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-action-status-submit="1">
-                                            <?= Html::encode($isActive ? '停用' : '恢复') ?>
-                                        </button>
-                                    <?= Html::endForm() ?>
+                                    <div class="d-flex flex-wrap align-items-center">
+                                        <a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('update', ['id' => $actionId])) ?>">
+                                            编辑
+                                        </a>
+                                        <a class="btn btn-outline-info btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('copy', ['id' => $actionId])) ?>">
+                                            复制
+                                        </a>
+                                        <?= Html::beginForm($rbacRoute('status', ['id' => $actionId]), 'post', ['class' => 'd-inline-block mb-1']) ?>
+                                            <?= Html::hiddenInput('status', $isActive ? Action::STATUS_INACTIVE : Action::STATUS_ACTIVE) ?>
+                                            <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-action-status-submit="1">
+                                                <?= Html::encode($isActive ? '停用' : '恢复') ?>
+                                            </button>
+                                        <?= Html::endForm() ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

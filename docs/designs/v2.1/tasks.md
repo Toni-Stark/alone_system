@@ -21,7 +21,7 @@
   3. `grep -n "admin-empty-state" web/css/module-admin.css` -> 至少输出 1 行。
 
 ## task-02 · 统一 RBAC 员工与权限列表页
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/home/views/rbac/staff/index.php
