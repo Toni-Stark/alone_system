@@ -90,7 +90,7 @@
   3. `php tests/auth/LoginStaticCheck.php` → 以 0 退出并输出静态检查通过信息
 
 ## task-05 · 迁移日志页面应用名称映射并更新日志静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/views/system/access-log.php

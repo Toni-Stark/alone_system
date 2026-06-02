@@ -2,6 +2,7 @@
 
 use app\assets\IcpAsset;
 use app\common\models\applog\AppAccessLog;
+use app\common\services\menu\AppMenuService;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -27,17 +28,26 @@ $pageSize = $pagination->getPageSize();
 $currentPageCount = count($models);
 $labels = (new AppAccessLog())->attributeLabels();
 $applicationLabels = [];
-foreach ((array)(Yii::$app->params['applications'] ?? []) as $key => $config) {
+foreach (AppMenuService::applications() as $appId => $config) {
     if (!is_array($config)) {
         continue;
     }
 
-    $appId = (int)($config['app_id'] ?? (is_numeric($key) ? $key : 0));
-    if ($appId <= 0) {
+    $id = (int)($config['app_id'] ?? $appId);
+    if ($id <= 0) {
         continue;
     }
 
-    $applicationLabels[$appId] = trim((string)($config['label'] ?? $config['module'] ?? $appId));
+    $label = trim((string)($config['label'] ?? ''));
+    if ($label === '') {
+        $brand = $config['brand'] ?? '';
+        $label = is_scalar($brand) ? trim((string)$brand) : '';
+    }
+    if ($label === '') {
+        $label = trim((string)($config['module'] ?? ''));
+    }
+
+    $applicationLabels[$id] = $label !== '' ? $label : (string)$id;
 }
 $applicationOptions = ['' => '全部应用'];
 foreach ($applicationLabels as $appId => $label) {
@@ -66,7 +76,7 @@ $displayApplication = static function ($appId) use ($applicationLabels, $display
         return $applicationLabels[$id];
     }
 
-    return $id > 0 ? '应用 ' . $id : $displayText('');
+    return $id > 0 ? (string)$id : $displayText('');
 };
 
 $renderLongText = static function ($value, int $summaryLength = 80) use ($displayText): string {
