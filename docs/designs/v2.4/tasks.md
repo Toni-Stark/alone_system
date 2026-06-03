@@ -24,7 +24,7 @@
   3. `grep -n "statusOptions\\|filterStatusOptions\\|exportStatusOptions" common/services/infosec/InfosecDnsQueryService.php common/services/infosec/InfosecDnsStatus.php` → 能命中状态白名单来源
 
 ## task-02 · 筛选区改为漏覆盖发现下拉工作台
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
