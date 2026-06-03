@@ -45,7 +45,7 @@
   3. `grep -n "formaction=.*infosec-dns/export\\|data-role=\"export-submit\"" modules/icp/views/infosec-dns/index.php` → 能命中导出当前筛选入口
 
 ## task-03 · 聚合表格与安全网址渲染
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
