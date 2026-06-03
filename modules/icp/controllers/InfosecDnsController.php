@@ -43,6 +43,7 @@ class InfosecDnsController extends BaseController
         $queryService = new InfosecDnsQueryService();
         $filters = $this->requestParams();
         $merchantContext = $this->merchantContext($filters);
+        $filterOptions = $queryService->buildBackendFilterOptions($filters, $merchantContext['merchant_id']);
         $dataProvider = new ActiveDataProvider([
             'query' => $queryService->buildBackendQuery($filters, $merchantContext['merchant_id']),
             'pagination' => [
@@ -56,6 +57,8 @@ class InfosecDnsController extends BaseController
             'pagination' => $dataProvider->pagination,
             'filters' => $filters,
             'statusMaps' => $this->statusMaps(),
+            'filterOptions' => $filterOptions,
+            'merchantOptions' => $this->merchantOptions($merchantContext),
             'merchantContext' => $merchantContext,
         ]);
     }
@@ -204,6 +207,19 @@ class InfosecDnsController extends BaseController
             'imageStatusMap' => InfosecDnsStatus::imageStatusMap(),
             'statusMap' => InfosecDnsStatus::statusMap(),
         ];
+    }
+
+    private function merchantOptions(array $merchantContext): array
+    {
+        $options = [];
+        foreach (['identity_merchant_id', 'merchant_id'] as $key) {
+            $merchantId = (int)($merchantContext[$key] ?? 0);
+            if ($merchantId > 0) {
+                $options[(string)$merchantId] = '商户 ' . $merchantId;
+            }
+        }
+
+        return $options;
     }
 
     private function pageSize($value): int

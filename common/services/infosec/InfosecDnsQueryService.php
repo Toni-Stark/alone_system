@@ -9,6 +9,7 @@ use yii\db\ActiveQuery;
 class InfosecDnsQueryService
 {
     private const BACKEND_DEFAULT_RANGE_DAYS = 7;
+    private const FILTER_OPTION_LIMIT = 200;
 
     public function buildBackendQuery(array $filters, int $merchantId): ActiveQuery
     {
@@ -20,6 +21,25 @@ class InfosecDnsQueryService
         $this->applyAreaFilters($query, $filters);
 
         return $query->orderBy(['id' => SORT_DESC]);
+    }
+
+    public function buildBackendFilterOptions(array $filters, int $merchantId): array
+    {
+        $merchantId = $this->requireMerchantId($merchantId);
+        $provinceName = $this->trimScalar($filters['province_name'] ?? '');
+
+        return [
+            'isp' => $this->distinctScalarOptions('isp', $filters, $merchantId),
+            'province' => $this->distinctScalarOptions('province_name', $filters, $merchantId),
+            'city' => $this->distinctScalarOptions('city_name', $filters, $merchantId, $provinceName === '' ? [] : [
+                'province_name' => $provinceName,
+            ]),
+            'batch' => $this->distinctScalarOptions('batch_no', $filters, $merchantId),
+            'provinceCity' => $this->provinceCityOptions($filters, $merchantId),
+            'status' => InfosecDnsStatus::statusMap(),
+            'filterStatus' => InfosecDnsStatus::filterStatusMap(),
+            'exportStatus' => InfosecDnsStatus::exportStatusMap(),
+        ];
     }
 
     public function buildResultSyncQuery(int $merchantId, array $filters): ActiveQuery
@@ -192,12 +212,23 @@ class InfosecDnsQueryService
 
     private function applyStatusFilters(ActiveQuery $query, array $filters): void
     {
-        foreach (['filter_status', 'status', 'is_export', 'image_status', 'reachable_status'] as $field) {
-            if (!array_key_exists($field, $filters) || $filters[$field] === '') {
-                continue;
-            }
+        $status = $this->normalizeIntegerOption($filters['status'] ?? null, InfosecDnsStatus::statusOptions());
+        if ($status !== null) {
+            $query->andWhere(['status' => $status]);
+        }
 
-            $value = $this->normalizeNonNegativeOrSignedInteger($filters[$field]);
+        $filterStatus = $this->normalizeIntegerOption($filters['filter_status'] ?? null, InfosecDnsStatus::filterStatusOptions());
+        if ($filterStatus !== null) {
+            $query->andWhere(['filter_status' => $filterStatus]);
+        }
+
+        $exportStatus = $this->normalizeIntegerOption($filters['is_export'] ?? null, InfosecDnsStatus::exportStatusOptions());
+        if ($exportStatus !== null) {
+            $query->andWhere(['is_export' => $exportStatus]);
+        }
+
+        foreach (['image_status', 'reachable_status'] as $field) {
+            $value = $this->normalizeNonNegativeOrSignedInteger($filters[$field] ?? null);
             if ($value !== null) {
                 $query->andWhere([$field => $value]);
             }
@@ -231,6 +262,70 @@ class InfosecDnsQueryService
         return max(1, (int)(Yii::$app->params['infosecDns']['backendDefaultDateRangeDays'] ?? self::BACKEND_DEFAULT_RANGE_DAYS));
     }
 
+    private function distinctScalarOptions(string $field, array $filters, int $merchantId, array $extraWhere = []): array
+    {
+        $query = InfosecDns::find()
+            ->select([$field])
+            ->distinct()
+            ->andWhere(['merchant_id' => $merchantId])
+            ->andWhere(['<>', $field, ''])
+            ->orderBy([$field => SORT_ASC])
+            ->limit(self::FILTER_OPTION_LIMIT);
+
+        $this->applyBackendDateRange($query, $filters);
+        foreach ($extraWhere as $extraField => $extraValue) {
+            $value = $this->trimScalar($extraValue);
+            if ($value !== '') {
+                $query->andWhere([$extraField => $value]);
+            }
+        }
+
+        $options = [];
+        foreach ($query->column() as $value) {
+            $value = $this->trimScalar($value);
+            if ($value !== '') {
+                $options[$value] = $value;
+            }
+        }
+
+        return $options;
+    }
+
+    private function provinceCityOptions(array $filters, int $merchantId): array
+    {
+        $query = InfosecDns::find()
+            ->select(['province_name', 'city_name'])
+            ->distinct()
+            ->andWhere(['merchant_id' => $merchantId])
+            ->andWhere(['<>', 'province_name', ''])
+            ->andWhere(['<>', 'city_name', ''])
+            ->orderBy([
+                'province_name' => SORT_ASC,
+                'city_name' => SORT_ASC,
+            ])
+            ->limit(self::FILTER_OPTION_LIMIT * 5)
+            ->asArray();
+
+        $this->applyBackendDateRange($query, $filters);
+
+        $provinceCity = [];
+        foreach ($query->all() as $row) {
+            $province = $this->trimScalar($row['province_name'] ?? '');
+            $city = $this->trimScalar($row['city_name'] ?? '');
+            if ($province === '' || $city === '') {
+                continue;
+            }
+
+            $provinceCity[$province][$city] = $city;
+        }
+
+        foreach ($provinceCity as $province => $cities) {
+            $provinceCity[$province] = array_values($cities);
+        }
+
+        return $provinceCity;
+    }
+
     private function requireMerchantId(int $merchantId): int
     {
         return $merchantId > 0 ? $merchantId : -1;
@@ -243,6 +338,20 @@ class InfosecDnsQueryService
         }
 
         return trim((string)$value);
+    }
+
+    private function normalizeIntegerOption($value, array $options): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $integer = $this->normalizeNonNegativeOrSignedInteger($value);
+        if ($integer === null) {
+            return null;
+        }
+
+        return in_array($integer, $options, true) ? $integer : null;
     }
 
     private function normalizeNonNegativeOrSignedInteger($value): ?int

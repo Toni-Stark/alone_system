@@ -1,7 +1,7 @@
 # Tasks - v2.4
 
 ## task-01 · 后端筛选选项与参数白名单
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - common/services/infosec/InfosecDnsQueryService.php
