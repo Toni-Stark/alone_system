@@ -66,7 +66,7 @@
   3. `grep -n "运营商/数据来源/批次\\|IP/端口/地域\\|导出状态/业务状态/处理状态" modules/icp/views/infosec-dns/index.php` → 能命中 6 类聚合列文案
 
 ## task-04 · 前端批量打开与省市联动
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - web/js/icp/infosec-dns/index.js
