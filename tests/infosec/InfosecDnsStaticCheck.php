@@ -350,10 +350,15 @@ $queryPath = 'common/services/infosec/InfosecDnsQueryService.php';
 $query = $contents[$queryPath];
 $queryRules = [
     '/buildBackendQuery\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend query merchant context',
+    '/buildBackendFilterOptions\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend filter option builder',
     '/buildResultSyncQuery\s*\([^)]*\$merchantId/' => 'result sync merchant context',
     '/merchant_id/' => 'merchant_id isolation',
     '/BACKEND_DEFAULT_RANGE_DAYS/' => 'default backend date range',
     '/applyBackendDateRange\s*\(/' => 'backend date range filter',
+    '/provinceCityOptions\s*\(/' => 'province/city option builder',
+    '/statusOptions\s*\(\)/' => 'business status whitelist',
+    '/filterStatusOptions\s*\(\)/' => 'filter status whitelist',
+    '/exportStatusOptions\s*\(\)/' => 'export status whitelist',
     '/cursor_id|third_id_from|max_id|log_id/' => 'sync cursor support',
     '/filter_status[\s\S]*status/' => 'sync status filters',
 ];
@@ -549,12 +554,34 @@ $viewRules = [
     '/\bcard\b/' => 'AdminLTE 3 card layout',
     '/\bform-control\b/' => 'Bootstrap 4 form controls',
     '/Html::encode\s*\(/' => 'HTML output encoding',
+    '/\$this->title\s*=\s*[\'"]漏覆盖发现[\'"]/' => '漏覆盖发现 page title',
     '/漏覆盖数据/' => 'leak coverage data page text',
+    '/漏覆盖发现/' => 'leak coverage discovery page text',
     '/data-batch-status-url/' => 'batch status endpoint hook',
+    '/data-province-city/' => 'province/city frontend hook',
+    '/Html::dropDownList\s*\(\s*[\'"]isp[\'"]/' => 'ISP dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]province_name[\'"]/' => 'province dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]city_name[\'"]/' => 'city dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]/' => 'batch dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]status[\'"]/' => 'business status dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]filter_status[\'"]/' => 'filter status dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]is_export[\'"]/' => 'export status dropdown filter',
+    '/Html::a\s*\([\s\S]*target[\'"]?\s*=>\s*[\'"]_blank[\'"][\s\S]*rel[\'"]?\s*=>\s*[\'"]noopener noreferrer[\'"]/s' => 'safe external domain links',
+    '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
+    '/data-first-url/' => 'first URL row data hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
 ];
 foreach ($viewRules as $pattern => $label) {
     $assertMatches($viewPath, $view, $pattern, $label);
 }
+$assertContainsInOrder($viewPath, $view, [
+    '序号',
+    '运营商/数据来源/批次',
+    'IP/端口/地域',
+    '网址',
+    '导出状态/业务状态/处理状态',
+    '发现时间',
+], 'infosec DNS aggregate table columns');
 
 $frontendForbidden = [
     $viewPath => $view,
@@ -571,6 +598,11 @@ $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/confirm\s*\(/', 'batch/export confirmation');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/batchOpen[\s\S]*addEventListener\s*\(\s*[\'"]click[\'"]\s*,\s*submitBatchOpen/s', 'batch open click handler');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open\s*\([^,]+,\s*[\'"]_blank[\'"]\s*,\s*[\'"]noopener[\'"]\s*\)/', 'noopener batch window open');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-first-url/', 'first URL lookup');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceCity[\s\S]*JSON\.parse[\s\S]*rebuildCityOptions/s', 'province/city linkage');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
 

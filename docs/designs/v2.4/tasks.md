@@ -108,7 +108,7 @@
   3. `! grep -En "^\\.(table|btn|card|badge|form-control)\\b" web/css/icp/admin.css` → 无新增全局 Bootstrap/AdminLTE 覆盖选择器
 
 ## task-06 · 更新漏覆盖静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php
