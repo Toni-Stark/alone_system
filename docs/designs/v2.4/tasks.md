@@ -87,7 +87,7 @@
   3. `! grep -En "innerHTML|outerHTML|insertAdjacentHTML" web/js/icp/infosec-dns/index.js` → 无不安全 HTML 渲染 API 命中
 
 ## task-05 · 聚合工作台样式适配
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - web/css/icp/admin.css
