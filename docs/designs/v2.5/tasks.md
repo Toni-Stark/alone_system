@@ -174,7 +174,7 @@
   3. `php tests/infosec/InfosecDnsPayloadSmoke.php && php tests/infosec/InfosecDnsStaticCheck.php` → 两个既有 smoke 均通过
 
 ## task-08 · 补充 v2.5 使用文档
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-06, task-07
 - 文件范围:
   - docs/designs/v2.5/README.md
