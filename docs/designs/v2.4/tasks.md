@@ -127,3 +127,97 @@
   1. `php -l tests/infosec/InfosecDnsStaticCheck.php` → 输出 `No syntax errors detected`
   2. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
   3. `grep -n "漏覆盖发现\\|batch-open\\|noopener noreferrer\\|运营商/数据来源/批次\\|cms_v2" tests/infosec/InfosecDnsStaticCheck.php` → 能命中新旧断言关键字
+
+## task-07 · 关键字搜索补齐主键 ID 命中
+- 状态: done
+- 依赖: task-01
+- 文件范围:
+  - common/services/infosec/InfosecDnsQueryService.php
+  - tests/infosec/InfosecDnsStaticCheck.php
+- 关键约束:
+  - 不能把非数字关键字强行转换为主键 ID 条件。
+  - 不能改变 IP、域名、批次号和 `third_id` 关键字搜索的既有语义。
+  - 不能改动与本 bug 无关的模块。
+- 任务目的: 修复 bugfix-01 描述的问题
+- 原始描述: 漏覆盖发现列表关键字搜索文案和设计均说明支持 ID，但当前 `InfosecDnsQueryService` 只匹配 `third_id`，没有匹配主键 `id`；需要让数字关键字同时命中 `id` 和 `third_id`。
+- 实现入口: common/services/infosec/InfosecDnsQueryService.php:187 `applyTextFilters()`
+- 期望行为: 漏覆盖发现列表输入纯数字关键字时，查询条件同时匹配主键 `id` 和 `third_id`；输入非数字关键字时仍只按 IP、域名和批次号等文本字段匹配，不产生无效主键 ID 条件。
+- 范围边界:
+  - 必须: 数字关键字在 `applyTextFilters()` 的 `or` 条件中同时包含 `id` 与 `third_id` 精确匹配。
+  - 不能: 不能改动与本 bug 无关的模块，不能放宽商户隔离和日期窗口条件。
+  - 不做: 不新增高级搜索语法、不改分页、排序、导出或批量状态接口契约。
+- 验收标准:
+  1. `php -l common/services/infosec/InfosecDnsQueryService.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 均输出 `No syntax errors detected`
+  2. `grep -n "id.*ctype_digit\\|ctype_digit.*id\\|third_id.*ctype_digit" common/services/infosec/InfosecDnsQueryService.php` → 能命中数字关键字匹配 `id` 和 `third_id` 的查询条件
+  3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
+
+## task-08 · 批次号下拉支持无批次筛选
+- 状态: pending
+- 依赖: task-01, task-02
+- 文件范围:
+  - common/services/infosec/InfosecDnsQueryService.php
+  - modules/icp/views/infosec-dns/index.php
+  - tests/infosec/InfosecDnsStaticCheck.php
+- 关键约束:
+  - 不能引入 `cms_v2`、`cms_db` 或旧公共 helper 作为运行时依赖。
+  - 不能把“全部批次号”和“无批次”都提交为空字符串导致语义不可区分。
+  - 不能改动与本 bug 无关的模块。
+- 任务目的: 修复 bugfix-02 描述的问题
+- 原始描述: 当前批次号筛选选项过滤掉空字符串，无法按 cms_v2 口径选择“无批次”；需要保留空批次选项，并在提交时能筛选 `batch_no = ''`。
+- 实现入口: common/services/infosec/InfosecDnsQueryService.php:265 `distinctScalarOptions()`；common/services/infosec/InfosecDnsQueryService.php:187 `applyTextFilters()`；modules/icp/views/infosec-dns/index.php:301 批次号下拉
+- 期望行为: 批次号筛选下拉同时提供“全部批次号”和“无批次”两个不同选项；选择“无批次”提交后，后端按 `batch_no = ''` 查询；其它批次号仍按原值精确筛选。
+- 范围边界:
+  - 必须: 为批次号空值使用明确的提交哨兵值或等价安全方案，并在后端规范化为 `batch_no = ''` 查询。
+  - 不能: 不能改动与本 bug 无关的模块，不能让其它下拉筛选继承“无批次”的特殊语义。
+  - 不做: 不修改数据库结构、不变更导出字段、不接入旧系统服务。
+- 验收标准:
+  1. `php -l common/services/infosec/InfosecDnsQueryService.php && php -l modules/icp/views/infosec-dns/index.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 均输出 `No syntax errors detected`
+  2. `grep -n "无批次\\|batch_no.*''\\|''.*batch_no" common/services/infosec/InfosecDnsQueryService.php modules/icp/views/infosec-dns/index.php tests/infosec/InfosecDnsStaticCheck.php` → 能命中无批次选项和空批次查询逻辑
+  3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
+
+## task-09 · 修正超级管理员全部商户筛选语义
+- 状态: pending
+- 依赖: task-01, task-02
+- 文件范围:
+  - modules/icp/controllers/InfosecDnsController.php
+  - modules/icp/views/infosec-dns/index.php
+  - tests/infosec/InfosecDnsStaticCheck.php
+- 关键约束:
+  - 不能在未设计商户授权边界的情况下实现跨商户全量查询。
+  - 不能让超级管理员空 `merchant_id` 表现为“全部商户”但实际回退当前商户或无数据。
+  - 不能改动与本 bug 无关的模块。
+- 任务目的: 修复 bugfix-03 描述的问题
+- 原始描述: 当前超级管理员商户下拉显示“全部商户”，但后端没有实现全商户查询，空 `merchant_id` 会回退当前商户或无数据；需要移除误导性“全部商户”或明确实现安全的全商户语义。
+- 实现入口: modules/icp/controllers/InfosecDnsController.php:158 `merchantContext()`；modules/icp/controllers/InfosecDnsController.php:212 `merchantOptions()`；modules/icp/views/infosec-dns/index.php:43 `$currentMerchantId`；modules/icp/views/infosec-dns/index.php:286 商户下拉
+- 期望行为: 超级管理员商户筛选不再展示误导性的“全部商户”空选项；未传或传空 `merchant_id` 时页面选中一个明确商户值，查询结果与下拉展示语义一致。
+- 范围边界:
+  - 必须: 保持非超级管理员只能查询自身商户；超级管理员可选商户时也必须落到明确的正整数商户 ID。
+  - 不能: 不能改动与本 bug 无关的模块，不能绕过 `merchantContext()` 的商户范围控制。
+  - 不做: 不实现跨商户全量查询、不新增商户目录接口、不接入项目外商户名称模型。
+- 验收标准:
+  1. `php -l modules/icp/controllers/InfosecDnsController.php && php -l modules/icp/views/infosec-dns/index.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 均输出 `No syntax errors detected`
+  2. `! grep -n "全部商户" modules/icp/views/infosec-dns/index.php` → 视图不再渲染误导性的全部商户选项
+  3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
+
+## task-10 · 批量打开提示避免误判弹窗拦截
+- 状态: pending
+- 依赖: task-04
+- 文件范围:
+  - web/js/icp/infosec-dns/index.js
+  - tests/infosec/InfosecDnsStaticCheck.php
+- 关键约束:
+  - 不能使用 `innerHTML`、`outerHTML`、`insertAdjacentHTML` 或旧公共 JS helper。
+  - 不能再把 `window.open(url, '_blank', 'noopener')` 返回 `null` 直接计为弹窗拦截失败。
+  - 不能改动与本 bug 无关的模块。
+- 任务目的: 修复 bugfix-04 描述的问题
+- 原始描述: 当前前端使用 `window.open()` 返回值是否为 `null` 判断弹窗拦截，但带 `noopener` 时部分浏览器即使打开成功也可能返回 `null`；需要调整为“已尝试打开”口径或更稳妥的提示，避免误报。
+- 实现入口: web/js/icp/infosec-dns/index.js:152 `submitBatchOpen()`
+- 期望行为: 批量打开当前页已选网址时，前端按“已尝试打开”数量提示，不因 `noopener` 导致的 `window.open()` 返回 `null` 误报拦截；只有异常或明确无法尝试打开的记录才进入跳过/失败口径。
+- 范围边界:
+  - 必须: 保留未选择记录提示、无有效 URL 跳过统计、逐行读取当前页首个 URL 和 `noopener` 打开方式。
+  - 不能: 不能改动与本 bug 无关的模块，不能把批量打开改成服务端请求或跨分页行为。
+  - 不做: 不新增第三方前端库、不改批量状态 POST 与 CSRF 逻辑、不移除省市联动逻辑。
+- 验收标准:
+  1. `grep -n "batch-open\\|window.open\\|已尝试\\|attempt" web/js/icp/infosec-dns/index.js tests/infosec/InfosecDnsStaticCheck.php` → 能命中批量打开和已尝试打开口径
+  2. `! grep -En "innerHTML|outerHTML|insertAdjacentHTML" web/js/icp/infosec-dns/index.js` → 无不安全 HTML 渲染 API 命中
+  3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出

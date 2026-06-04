@@ -188,13 +188,20 @@ class InfosecDnsQueryService
     {
         $keyword = $this->trimScalar($filters['keyword'] ?? $filters['q'] ?? '');
         if ($keyword !== '') {
-            $query->andWhere([
+            $idKeyword = ctype_digit($keyword) ? (int)$keyword : null;
+            $keywordConditions = [
                 'or',
                 ['ip' => $keyword],
                 ['third_id' => ctype_digit($keyword) ? (int)$keyword : -1],
                 ['like', 'domain_list', $keyword],
                 ['like', 'batch_no', $keyword],
-            ]);
+            ];
+
+            if ($idKeyword !== null) {
+                $keywordConditions[] = ['id' => $idKeyword];
+            }
+
+            $query->andWhere($keywordConditions);
         }
 
         foreach (['ip', 'batch_no', 'dns_index'] as $field) {

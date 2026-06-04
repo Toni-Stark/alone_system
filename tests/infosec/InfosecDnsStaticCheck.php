@@ -365,6 +365,11 @@ $queryRules = [
 foreach ($queryRules as $pattern => $label) {
     $assertMatches($queryPath, $query, $pattern, $label);
 }
+$queryTextFilters = $extractMethod($queryPath, $query, 'applyTextFilters');
+$assertMatches($queryPath, $queryTextFilters, '/\$idKeyword\s*=\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*null\s*;/', 'numeric keyword primary id normalization');
+$assertMatches($queryPath, $queryTextFilters, '/if\s*\(\s*\$idKeyword\s*!==\s*null\s*\)\s*\{[\s\S]*\[[\'"]id[\'"]\s*=>\s*\$idKeyword\]/', 'numeric keyword primary id condition');
+$assertMatches($queryPath, $queryTextFilters, '/[\'"]third_id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'keyword third_id match semantics');
+$assertNotMatches($queryPath, $queryTextFilters, '/[\'"]id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'non-numeric keyword primary id sentinel');
 
 $resultPath = 'common/services/infosec/InfosecDnsResultSyncService.php';
 $result = $contents[$resultPath];
