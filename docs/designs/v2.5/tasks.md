@@ -49,7 +49,7 @@
   3. `php tests/infosec/InfosecDnsPayloadSmoke.php` → 输出 smoke passed 且覆盖默认忽略、授权解析和非法枚举失败
 
 ## task-03 · 新建固定覆盖矩阵数据集服务
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php (新建)
