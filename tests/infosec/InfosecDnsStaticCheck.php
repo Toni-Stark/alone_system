@@ -616,6 +616,8 @@ $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/confirm\s*\(/', 'batch/export confirmation');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/batchOpen[\s\S]*addEventListener\s*\(\s*[\'"]click[\'"]\s*,\s*submitBatchOpen/s', 'batch open click handler');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open\s*\([^,]+,\s*[\'"]_blank[\'"]\s*,\s*[\'"]noopener[\'"]\s*\)/', 'noopener batch window open');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/已尝试打开[\s\S]*attemptedCount/', 'attempted batch open message');
+$assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open[\s\S]{0,300}(?:===|==)\s*null|null\s*(?:===|==)[\s\S]{0,300}window\.open/', 'window.open null popup blocker check');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-first-url/', 'first URL lookup');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceCity[\s\S]*JSON\.parse[\s\S]*rebuildCityOptions/s', 'province/city linkage');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');

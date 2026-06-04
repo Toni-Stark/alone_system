@@ -200,7 +200,7 @@
   3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
 
 ## task-10 · 批量打开提示避免误判弹窗拦截
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - web/js/icp/infosec-dns/index.js

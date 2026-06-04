@@ -152,9 +152,9 @@
 
     function submitBatchOpen() {
         var checks = selectedRowChecks();
-        var openedCount = 0;
+        var attemptedCount = 0;
         var skippedCount = 0;
-        var blockedCount = 0;
+        var failedCount = 0;
 
         if (checks.length === 0) {
             setNotice('请先选择要打开的网址。', 'error');
@@ -163,7 +163,6 @@
 
         checks.forEach(function (input) {
             var url = firstRowUrl(input);
-            var opened;
 
             if (url === '') {
                 skippedCount += 1;
@@ -171,26 +170,21 @@
             }
 
             try {
-                opened = window.open(url, '_blank', 'noopener');
+                window.open(url, '_blank', 'noopener');
             } catch (error) {
-                skippedCount += 1;
+                failedCount += 1;
                 return;
             }
 
-            if (opened === null) {
-                blockedCount += 1;
-                return;
-            }
-
-            openedCount += 1;
+            attemptedCount += 1;
         });
 
-        var message = '已打开 ' + openedCount + ' 个网址，跳过 ' + skippedCount + ' 条无有效网址记录。';
-        if (blockedCount > 0) {
-            message += ' 有 ' + blockedCount + ' 个窗口可能被浏览器拦截，请允许本站弹窗后重试。';
+        var message = '已尝试打开 ' + attemptedCount + ' 个网址，跳过 ' + skippedCount + ' 条无有效网址记录。';
+        if (failedCount > 0) {
+            message += ' 有 ' + failedCount + ' 条记录无法尝试打开，请稍后重试。';
         }
 
-        setNotice(message, blockedCount > 0 ? 'error' : 'info');
+        setNotice(message, failedCount > 0 ? 'error' : 'info');
     }
 
     function parseProvinceCity() {
