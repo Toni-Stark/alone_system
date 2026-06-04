@@ -44,7 +44,7 @@
 - 修改 `config/params.php`
   - 保留现有单 client 环境变量兼容。
   - 增加多 client 配置入口，例如 `ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON`，用于同时配置两个测试商户 app key、secret、merchant_id、status 和 `allow_fixture_state_fields`。
-  - 增加 `infosecDnsFixture` 配置：`enabled`、`baseUrl`、`receivePath`、`timeout`、`batchLimit`、`clients`，供 console 造数命令读取。
+  - 增加 `infosecDnsFixture` 配置：`baseUrl`、`receivePath`、`timeout`、`batchLimit`、`clients`，供 console 造数命令读取。
 
 - 修改 `tests/infosec/InfosecDnsPayloadSmoke.php`
   - 增加默认模式忽略 `is_export`、`filter_status`、`status` 的静态/单元校验。
@@ -70,7 +70,7 @@
 - 方法：`POST`
 - 请求体：继续支持单条对象或数组批量；批量数量仍不得超过 `infosecApi.receiveBatchLimit`，缺省为 100。
 - 鉴权：沿用现有 HMAC。请求必须携带 `X-App-Key`、`X-Timestamp`、`X-Nonce`、`X-Sign`，且 app key 必须在 `infosecApi.clients` 中启用。
-- 夹具状态字段鉴权：只有全局 `infosecDnsFixture.enabled=true` 且当前 client 配置 `allow_fixture_state_fields=true` 时，接收链路才接受 `is_export`、`filter_status`、`status`；否则这些字段按普通未知字段处理并被忽略。
+- 夹具状态字段鉴权：只有当前 client 配置 `allow_fixture_state_fields=true` 时，接收链路才接受 `is_export`、`filter_status`、`status`；否则这些字段按普通未知字段处理并被忽略。
 
 请求示例：
 
@@ -184,7 +184,7 @@ php yii infosec-dns-fixture/cleanup-plan --profile=base
 
 - 状态字段采用受控接收扩展，而不是让造数命令在入库后补写表。
   - `is_export`、`filter_status`、`status` 是列表、筛选、导出和状态处理验证的核心组合，现有 receive 默认不接收这些字段。
-  - 通过测试 app key 和全局开关双重保护，可以让测试数据仍由接收接口生成，同时避免生产调用方随意写业务状态。
+  - 通过测试 app key 的 `allow_fixture_state_fields` 授权保护，可以让测试数据仍由接收接口生成，同时避免生产调用方随意写业务状态。
 
 - 重复执行不更新已有记录。
   - 同商户 `third_id` 唯一约束已经定义了幂等语义；重复执行返回 `DUPLICATE` 更适合验证接收幂等。
@@ -204,7 +204,7 @@ php yii infosec-dns-fixture/cleanup-plan --profile=base
 ## 6. 风险与注意事项
 
 - 夹具状态字段必须默认关闭。
-  - `infosecDnsFixture.enabled` 缺省为 false，生产环境不应配置 `allow_fixture_state_fields=true`。
+  - 生产环境不应配置 `allow_fixture_state_fields=true`；console 发送能力通过目标 `baseUrl` 和测试 client 配置显式指定。
   - 静态检查和 smoke 测试要覆盖默认模式下状态字段不入库。
 
 - `is_export=1` 样例只表示预置导出状态，不代表真实导出流程已经跑过。

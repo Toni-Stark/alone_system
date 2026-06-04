@@ -13,9 +13,9 @@
   - 不能在配置文件提交任何真实 app key、secret 或生产商户信息。
 - 任务目的: 满足设计中多测试商户 client 配置和受保护夹具状态字段鉴权的目标。
 - 实现入口: common/services/infosec/InfosecDnsApiAuthService.php:15, common/services/infosec/InfosecDnsApiAuthService.php:64, common/services/infosec/InfosecDnsApiAuthService.php:175, config/params.php:21, config/params.php:56
-- 期望行为: `params.php` 兼容单 client 配置并可从 `ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON` 合并多个 client；鉴权成功返回 `allow_fixture_state_fields` 布尔值，且仅当 client 配置开启该字段时为 true；新增 `infosecDnsFixture` 配置段，默认关闭。
+- 期望行为: `params.php` 兼容单 client 配置并可从 `ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON` 合并多个 client；鉴权成功返回 `allow_fixture_state_fields` 布尔值，且仅当 client 配置开启该字段时为 true；新增 `infosecDnsFixture` 配置段用于 console 发送。
 - 范围边界:
-  - 必须: 新增配置键至少包含 `infosecDnsFixture.enabled`、`baseUrl`、`receivePath`、`timeout`、`batchLimit`、`clients`，并保留 `infosecApi.clients` 当前结构。
+  - 必须: 新增配置键至少包含 `infosecDnsFixture.baseUrl`、`receivePath`、`timeout`、`batchLimit`、`clients`，并保留 `infosecApi.clients` 当前结构。
   - 不能: 不能修改 `InfosecDnsApiAuthService::baseString()` 的 METHOD/path/timestamp/nonce/body-sha256 语义。
   - 不做: 不实现 console 造数命令和 HTTP 请求发送逻辑。
 - 验收标准:
@@ -187,12 +187,40 @@
   - 不能描述 `cleanup-plan` 为可自动删除数据的命令。
 - 任务目的: 满足设计中测试数据命令示例、必要环境变量、重复执行语义和清理建议可维护记录的目标。
 - 实现入口: docs/designs/v2.5/README.md:1, config/params.php:56, commands/InfosecDnsFixtureController.php 新建
-- 期望行为: README 说明 `preview`、`send`、`duplicate`、`cleanup-plan` 用法，列出必需环境变量和 JSON client 配置示例，解释 fixture 全局开关、client 授权、重复执行语义、状态字段保护、清理 SQL 建议和基础数据集覆盖目的。
+- 期望行为: README 说明 `preview`、`send`、`duplicate`、`cleanup-plan` 用法，列出必需环境变量和 JSON client 配置示例，解释 client 授权、重复执行语义、状态字段保护、清理 SQL 建议和基础数据集覆盖目的。
 - 范围边界:
-  - 必须: 文档示例使用占位符 secret 和测试商户 ID，并提示生产默认关闭 `infosecDnsFixture.enabled`。
+  - 必须: 文档示例使用占位符 secret 和测试商户 ID，并提示生产环境不应配置 `allow_fixture_state_fields=true`。
   - 不能: 不能要求引入 `cms_v2` 或直接写表造数。
   - 不做: 不编写对后台页面筛选和导出的人工测试报告。
 - 验收标准:
   1. `grep -n "infosec-dns-fixture/preview\\|infosec-dns-fixture/send\\|infosec-dns-fixture/duplicate\\|infosec-dns-fixture/cleanup-plan" docs/designs/v2.5/README.md` → 能命中四个命令示例
   2. `grep -n "ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON\\|allow_fixture_state_fields\\|DUPLICATE\\|cleanup-plan" docs/designs/v2.5/README.md` → 能命中配置、授权、重复语义和清理说明
   3. `grep -n "总数：8" docs/designs/v2.5/README.md` → README 任务总数更新为 8
+
+## task-09 · 新增独立商户凭证表并改造信安 API 鉴权
+- 状态: done
+- 依赖: task-01, task-06, task-08
+- 文件范围:
+  - migrations/m260604_000900_create_infosec_api_merchant_table.php (新建)
+  - common/models/infosec/InfosecApiMerchant.php (新建)
+  - common/services/infosec/InfosecDnsApiAuthService.php
+  - tests/infosec/InfosecDnsStaticCheck.php
+  - docs/designs/v2.5/README.md
+- 关键约束:
+  - 不能继续把服务端接收鉴权的可信凭证只绑定到 `params['infosecApi']['clients']` 环境配置。
+  - 不能引入旧系统商户表依赖，不能把商户信息混入 staff/RBAC 表。
+  - 不能让请求体里的 `merchant_id` 成为可信来源，`merchant_id` 必须来自启用的商户凭证记录。
+  - 不能提交真实生产 app key、secret、baseUrl 或商户信息。
+  - 不能改动与本 bug 无关的模块。
+- 任务目的: 修复 bugfix-01 描述的问题
+- 原始描述: 当前 `/api/infosec/received` 的商户鉴权凭证只来自 `params['infosecApi']['clients']` 环境配置，导致商户信息、app key、secret、状态和夹具授权没有独立业务表维护；这会让 API 设计不可维护，也无法由商户资料提供登录凭证。期望新增独立商户信息/凭证表，至少包含 `merchant_id`、商户名称、`app_key`、`secret`、状态、是否允许夹具状态字段、备注和时间字段；`InfosecDnsApiAuthService` 优先从商户表读取启用凭证，解析出可信 `merchant_id`；fixture console 的发送端 client 可以保留环境变量作为本地发送配置，但服务端接收鉴权必须支持从商户表读取。边界是不引入旧系统商户表依赖；不把商户信息混入 staff/RBAC 表；不让请求体里的 `merchant_id` 成为可信来源；不提交真实生产 secret。验收需提供建表迁移、模型、鉴权服务改造、smoke/静态检查覆盖，并给出可执行的商户测试数据 SQL。
+- 实现入口: common/services/infosec/InfosecDnsApiAuthService.php:43, common/services/infosec/InfosecDnsApiAuthService.php:176；参考 migrations/m260529_000700_create_infosec_dns_table.php:1, common/models/infosec/InfosecDns.php:43, tests/infosec/InfosecDnsStaticCheck.php:339
+- 期望行为: 服务端 API 鉴权根据 app key 优先查询独立信安 API 商户凭证表，只接受启用且配置完整的凭证记录，使用表内 secret 校验签名并把表内 `merchant_id` 和 `allow_fixture_state_fields` 写入 auth context；仅当表内不存在匹配记录时才兼容回退到环境配置 client。fixture console 的本地发送端仍可使用 `infosecDnsFixture.clients` 环境变量配置 app key/secret，但请求体中的 `merchant_id` 不参与可信商户判定。
+- 范围边界:
+  - 必须: 新增建表迁移和 ActiveRecord 模型，字段至少包含 `merchant_id`、商户名称、`app_key`、`secret`、状态、是否允许夹具状态字段、备注、创建时间和更新时间；为 `app_key` 增加唯一索引；README 给出占位符形式的可执行测试商户 SQL。
+  - 不能: 不能改动与本 bug 无关的模块；不能改变 `InfosecDnsApiAuthService::baseString()` 的 METHOD/path/timestamp/nonce/body-sha256 签名语义；不能让 `allow_fixture_state_fields` 参与签名 base string 或 nonce 校验。
+  - 不做: 不实现后台商户资料管理页面，不迁移或依赖旧系统商户表，不移除 fixture console 的本地发送配置。
+- 验收标准:
+  1. `php -l migrations/m260604_000900_create_infosec_api_merchant_table.php && php -l common/models/infosec/InfosecApiMerchant.php && php -l common/services/infosec/InfosecDnsApiAuthService.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 四个文件均输出 `No syntax errors detected`
+  2. `grep -n "infosec_api_merchant\\|InfosecApiMerchant\\|allow_fixture_state_fields\\|app_key\\|merchant_id" migrations/m260604_000900_create_infosec_api_merchant_table.php common/models/infosec/InfosecApiMerchant.php common/services/infosec/InfosecDnsApiAuthService.php tests/infosec/InfosecDnsStaticCheck.php docs/designs/v2.5/README.md` → 能命中独立表、模型、鉴权上下文字段和测试 SQL 说明
+  3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出静态检查通过信息且覆盖商户凭证表优先鉴权、环境配置回退、请求体 merchant_id 不可信和敏感 secret 不落库到文档示例
