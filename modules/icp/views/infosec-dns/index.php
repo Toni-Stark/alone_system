@@ -75,6 +75,9 @@ $cityOptions = $normalizeOptions(is_array($filterOptions['city'] ?? null) ? $fil
 if ($selectedCity !== '' && !array_key_exists($selectedCity, $cityOptions)) {
     $cityOptions[$selectedCity] = $selectedCity;
 }
+$emptyBatchNoFilter = '__batch_no_empty__';
+$batchFilterOptions = $normalizeOptions(is_array($filterOptions['batch'] ?? null) ? $filterOptions['batch'] : []);
+$batchOptions = $withAllOption([$emptyBatchNoFilter => '无批次'] + $batchFilterOptions, '全部批次号');
 
 $badgeClass = static function (string $type, int $value): string {
     $classes = [
@@ -298,7 +301,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-batch"><?= Html::encode('批次号') ?></label>
-                        <?= Html::dropDownList('batch_no', $filterValue($filters, 'batch_no'), $withAllOption($filterOptions['batch'] ?? [], '全部批次号'), [
+                        <?= Html::dropDownList('batch_no', $filterValue($filters, 'batch_no'), $batchOptions, [
                             'id' => 'infosec-dns-batch',
                             'class' => 'form-control',
                         ]) ?>

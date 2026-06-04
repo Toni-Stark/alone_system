@@ -370,6 +370,10 @@ $assertMatches($queryPath, $queryTextFilters, '/\$idKeyword\s*=\s*ctype_digit\s*
 $assertMatches($queryPath, $queryTextFilters, '/if\s*\(\s*\$idKeyword\s*!==\s*null\s*\)\s*\{[\s\S]*\[[\'"]id[\'"]\s*=>\s*\$idKeyword\]/', 'numeric keyword primary id condition');
 $assertMatches($queryPath, $queryTextFilters, '/[\'"]third_id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'keyword third_id match semantics');
 $assertNotMatches($queryPath, $queryTextFilters, '/[\'"]id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'non-numeric keyword primary id sentinel');
+$assertMatches($queryPath, $query, '/EMPTY_BATCH_NO_FILTER\s*=\s*[\'"]__batch_no_empty__[\'"]/', 'empty batch_no sentinel value');
+$assertMatches($queryPath, $query, '/distinctScalarOptions\s*\(\s*[\'"]batch_no[\'"][\s\S]*EMPTY_BATCH_NO_FILTER[\s\S]*无批次/', 'batch_no empty option label');
+$assertMatches($queryPath, $queryTextFilters, '/normalizeBatchNoFilter\s*\(/', 'batch_no dedicated filter normalization');
+$assertMatches($queryPath, $queryTextFilters, '/\[[\'"]batch_no[\'"]\s*=>\s*[\'"]{2}\]/', 'batch_no empty string exact query');
 
 $resultPath = 'common/services/infosec/InfosecDnsResultSyncService.php';
 $result = $contents[$resultPath];
@@ -568,6 +572,8 @@ $viewRules = [
     '/Html::dropDownList\s*\(\s*[\'"]province_name[\'"]/' => 'province dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]city_name[\'"]/' => 'city dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]/' => 'batch dropdown filter',
+    '/__batch_no_empty__[\s\S]*无批次/' => 'batch dropdown empty batch option',
+    '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]\s*,[\s\S]*\$batchOptions/s' => 'batch dropdown uses normalized batch options',
     '/Html::dropDownList\s*\(\s*[\'"]status[\'"]/' => 'business status dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]filter_status[\'"]/' => 'filter status dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]is_export[\'"]/' => 'export status dropdown filter',

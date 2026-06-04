@@ -152,7 +152,7 @@
   3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
 
 ## task-08 · 批次号下拉支持无批次筛选
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - common/services/infosec/InfosecDnsQueryService.php

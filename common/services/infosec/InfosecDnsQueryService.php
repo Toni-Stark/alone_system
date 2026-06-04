@@ -10,6 +10,7 @@ class InfosecDnsQueryService
 {
     private const BACKEND_DEFAULT_RANGE_DAYS = 7;
     private const FILTER_OPTION_LIMIT = 200;
+    private const EMPTY_BATCH_NO_FILTER = '__batch_no_empty__';
 
     public function buildBackendQuery(array $filters, int $merchantId): ActiveQuery
     {
@@ -34,7 +35,7 @@ class InfosecDnsQueryService
             'city' => $this->distinctScalarOptions('city_name', $filters, $merchantId, $provinceName === '' ? [] : [
                 'province_name' => $provinceName,
             ]),
-            'batch' => $this->distinctScalarOptions('batch_no', $filters, $merchantId),
+            'batch' => $this->distinctScalarOptions('batch_no', $filters, $merchantId, [], self::EMPTY_BATCH_NO_FILTER, '无批次'),
             'provinceCity' => $this->provinceCityOptions($filters, $merchantId),
             'status' => InfosecDnsStatus::statusMap(),
             'filterStatus' => InfosecDnsStatus::filterStatusMap(),
@@ -204,11 +205,18 @@ class InfosecDnsQueryService
             $query->andWhere($keywordConditions);
         }
 
-        foreach (['ip', 'batch_no', 'dns_index'] as $field) {
+        foreach (['ip', 'dns_index'] as $field) {
             $value = $this->trimScalar($filters[$field] ?? '');
             if ($value !== '') {
                 $query->andWhere([$field => $value]);
             }
+        }
+
+        $batchNo = $this->normalizeBatchNoFilter($filters['batch_no'] ?? '');
+        if ($batchNo === '') {
+            $query->andWhere(['batch_no' => '']);
+        } elseif ($batchNo !== null) {
+            $query->andWhere(['batch_no' => $batchNo]);
         }
 
         $thirdId = $this->normalizeNonNegativeInteger($filters['third_id'] ?? null);
@@ -269,15 +277,25 @@ class InfosecDnsQueryService
         return max(1, (int)(Yii::$app->params['infosecDns']['backendDefaultDateRangeDays'] ?? self::BACKEND_DEFAULT_RANGE_DAYS));
     }
 
-    private function distinctScalarOptions(string $field, array $filters, int $merchantId, array $extraWhere = []): array
+    private function distinctScalarOptions(
+        string $field,
+        array $filters,
+        int $merchantId,
+        array $extraWhere = [],
+        ?string $emptyOptionValue = null,
+        ?string $emptyOptionLabel = null
+    ): array
     {
         $query = InfosecDns::find()
             ->select([$field])
             ->distinct()
             ->andWhere(['merchant_id' => $merchantId])
-            ->andWhere(['<>', $field, ''])
             ->orderBy([$field => SORT_ASC])
             ->limit(self::FILTER_OPTION_LIMIT);
+
+        if ($emptyOptionValue === null || $emptyOptionLabel === null) {
+            $query->andWhere(['<>', $field, '']);
+        }
 
         $this->applyBackendDateRange($query, $filters);
         foreach ($extraWhere as $extraField => $extraValue) {
@@ -288,6 +306,10 @@ class InfosecDnsQueryService
         }
 
         $options = [];
+        if ($emptyOptionValue !== null && $emptyOptionLabel !== null) {
+            $options[$emptyOptionValue] = $emptyOptionLabel;
+        }
+
         foreach ($query->column() as $value) {
             $value = $this->trimScalar($value);
             if ($value !== '') {
@@ -296,6 +318,20 @@ class InfosecDnsQueryService
         }
 
         return $options;
+    }
+
+    private function normalizeBatchNoFilter($value): ?string
+    {
+        $value = $this->trimScalar($value);
+        if ($value === '') {
+            return null;
+        }
+
+        if ($value === self::EMPTY_BATCH_NO_FILTER) {
+            return '';
+        }
+
+        return $value;
     }
 
     private function provinceCityOptions(array $filters, int $merchantId): array
