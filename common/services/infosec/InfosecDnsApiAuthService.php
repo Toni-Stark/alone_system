@@ -2,6 +2,7 @@
 
 namespace app\common\services\infosec;
 
+use app\common\models\isp\IspMerchant;
 use app\common\services\applog\AppLogService;
 use Throwable;
 use Yii;
@@ -67,6 +68,7 @@ class InfosecDnsApiAuthService
             'message' => '鉴权通过。',
             'merchant_id' => $merchantId,
             'app_key' => $appKey,
+            'allow_fixture_state_fields' => !empty($client['allow_fixture_state_fields']),
         ];
     }
 
@@ -173,6 +175,27 @@ class InfosecDnsApiAuthService
     }
 
     private function client(string $appKey): ?array
+    {
+        $merchantClient = $this->merchantClient($appKey);
+        if ($merchantClient !== null) {
+            return $merchantClient;
+        }
+
+        return $this->configuredClient($appKey);
+    }
+
+    private function merchantClient(string $appKey): ?array
+    {
+        try {
+            $merchant = IspMerchant::findByAppKey($appKey)->one();
+        } catch (Throwable $e) {
+            return null;
+        }
+
+        return $merchant instanceof IspMerchant ? $merchant->toAuthClient() : null;
+    }
+
+    private function configuredClient(string $appKey): ?array
     {
         try {
             $clients = Yii::$app->params['infosecApi']['clients'] ?? [];

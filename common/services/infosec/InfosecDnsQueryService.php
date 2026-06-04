@@ -14,7 +14,8 @@ class InfosecDnsQueryService
 
     public function buildBackendQuery(array $filters, int $merchantId): ActiveQuery
     {
-        $query = InfosecDns::find()->andWhere(['merchant_id' => $this->requireMerchantId($merchantId)]);
+        $query = InfosecDns::find();
+        $this->applyBackendMerchantScope($query, $merchantId);
 
         $this->applyBackendDateRange($query, $filters);
         $this->applyTextFilters($query, $filters);
@@ -26,7 +27,6 @@ class InfosecDnsQueryService
 
     public function buildBackendFilterOptions(array $filters, int $merchantId): array
     {
-        $merchantId = $this->requireMerchantId($merchantId);
         $provinceName = $this->trimScalar($filters['province_name'] ?? '');
 
         return [
@@ -289,9 +289,9 @@ class InfosecDnsQueryService
         $query = InfosecDns::find()
             ->select([$field])
             ->distinct()
-            ->andWhere(['merchant_id' => $merchantId])
             ->orderBy([$field => SORT_ASC])
             ->limit(self::FILTER_OPTION_LIMIT);
+        $this->applyBackendMerchantScope($query, $merchantId);
 
         if ($emptyOptionValue === null || $emptyOptionLabel === null) {
             $query->andWhere(['<>', $field, '']);
@@ -339,7 +339,6 @@ class InfosecDnsQueryService
         $query = InfosecDns::find()
             ->select(['province_name', 'city_name'])
             ->distinct()
-            ->andWhere(['merchant_id' => $merchantId])
             ->andWhere(['<>', 'province_name', ''])
             ->andWhere(['<>', 'city_name', ''])
             ->orderBy([
@@ -348,6 +347,7 @@ class InfosecDnsQueryService
             ])
             ->limit(self::FILTER_OPTION_LIMIT * 5)
             ->asArray();
+        $this->applyBackendMerchantScope($query, $merchantId);
 
         $this->applyBackendDateRange($query, $filters);
 
@@ -372,6 +372,13 @@ class InfosecDnsQueryService
     private function requireMerchantId(int $merchantId): int
     {
         return $merchantId > 0 ? $merchantId : -1;
+    }
+
+    private function applyBackendMerchantScope(ActiveQuery $query, int $merchantId): void
+    {
+        if ($merchantId > 0) {
+            $query->andWhere(['merchant_id' => $merchantId]);
+        }
     }
 
     private function trimScalar($value): string

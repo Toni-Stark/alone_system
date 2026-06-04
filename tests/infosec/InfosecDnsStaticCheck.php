@@ -199,7 +199,9 @@ $assertNoLegacyAdminMenuReferences = static function (array $scanRoots) use ($ro
 
 $targets = [
     'migrations/m260529_000700_create_infosec_dns_table.php',
+    'migrations/m260604_000900_create_isp_merchant_table.php',
     'common/models/infosec/InfosecDns.php',
+    'common/models/isp/IspMerchant.php',
     'common/services/infosec/InfosecDnsStatus.php',
     'common/services/infosec/InfosecDnsPayloadService.php',
     'common/services/infosec/InfosecDnsApiAuthService.php',
@@ -208,6 +210,9 @@ $targets = [
     'common/services/infosec/InfosecDnsResultSyncService.php',
     'common/services/infosec/InfosecDnsExportService.php',
     'common/services/infosec/InfosecDnsAuditHelperService.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
     'modules/api/controllers/InfosecController.php',
     'modules/icp/controllers/InfosecDnsController.php',
     'modules/icp/views/infosec-dns/index.php',
@@ -216,7 +221,9 @@ $targets = [
     'config/web.php',
     'config/params.php',
     'common/services/menu/AppMenuService.php',
+    'commands/InfosecDnsFixtureController.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
+    'docs/designs/v2.5/README.md',
 ];
 
 $contents = [];
@@ -261,6 +268,22 @@ foreach ($migrationRules as $pattern => $label) {
     $assertMatches($migrationPath, $migration, $pattern, $label);
 }
 
+$apiMerchantMigrationPath = 'migrations/m260604_000900_create_isp_merchant_table.php';
+$apiMerchantMigration = $contents[$apiMerchantMigrationPath];
+$apiMerchantMigrationRules = [
+    '/class\s+m260604_000900_create_isp_merchant_table\s+extends\s+Migration/' => 'ISP merchant migration class',
+    '/\{\{%isp_merchant\}\}/' => 'isp_merchant table name',
+    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields[\s\S]*note[\s\S]*created_time[\s\S]*updated_time/' => 'ISP merchant credential fields',
+    '/createIndex\s*\(\s*[\'"]uk_isp_merchant_app_key[\'"]\s*,\s*\$this->tableName\s*,\s*[\'"]app_key[\'"]\s*,\s*true\s*\)/' => 'unique app_key index',
+    '/tableExists\s*\(\s*\$this->tableName\s*\)/' => 'safeUp table existence guard',
+    '/isIspMerchantTableOwnedByMigration\s*\(\s*\)/' => 'safeDown ownership guard',
+    '/dropTable\s*\(\s*\$this->tableName\s*\)/' => 'guarded safeDown drop',
+    '/utf8mb4_unicode_ci/' => 'utf8mb4 table option',
+];
+foreach ($apiMerchantMigrationRules as $pattern => $label) {
+    $assertMatches($apiMerchantMigrationPath, $apiMerchantMigration, $pattern, $label);
+}
+
 $modelPath = 'common/models/infosec/InfosecDns.php';
 $model = $contents[$modelPath];
 $modelRules = [
@@ -279,6 +302,25 @@ foreach ($modelRules as $pattern => $label) {
     $assertMatches($modelPath, $model, $pattern, $label);
 }
 $assertNotMatches($modelPath, $model, '/function\s+getDb\s*\(/i', 'custom getDb override');
+
+$apiMerchantModelPath = 'common/models/isp/IspMerchant.php';
+$apiMerchantModel = $contents[$apiMerchantModelPath];
+$apiMerchantModelRules = [
+    '/namespace\s+app\\\\common\\\\models\\\\isp\s*;/' => 'ISP merchant model namespace',
+    '/class\s+IspMerchant\s+extends\s+ActiveRecord/' => 'IspMerchant ActiveRecord class',
+    '/return\s+[\'"]\{\{%isp_merchant\}\}[\'"]\s*;/' => 'isp_merchant tableName',
+    '/STATUS_DISABLED\s*=\s*0/' => 'disabled merchant status',
+    '/STATUS_ENABLED\s*=\s*1/' => 'enabled merchant status',
+    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields/' => 'merchant credential attributes',
+    '/unique[\s\S]*app_key/' => 'unique app_key validation',
+    '/findByAppKey\s*\(/' => 'app_key lookup helper',
+    '/isEnabled\s*\(/' => 'enabled status helper',
+    '/toAuthClient\s*\(/' => 'auth client context mapper',
+];
+foreach ($apiMerchantModelRules as $pattern => $label) {
+    $assertMatches($apiMerchantModelPath, $apiMerchantModel, $pattern, $label);
+}
+$assertNotMatches($apiMerchantModelPath, $apiMerchantModel, '/function\s+getDb\s*\(/i', 'custom getDb override');
 
 $statusPath = 'common/services/infosec/InfosecDnsStatus.php';
 $status = $contents[$statusPath];
@@ -302,42 +344,79 @@ $payloadPath = 'common/services/infosec/InfosecDnsPayloadService.php';
 $payload = $contents[$payloadPath];
 $payloadRules = [
     '/FIELD_ALIASES[\s\S]*third_id[\s\S]*domain_list[\s\S]*note/' => 'payload field whitelist and aliases',
+    '/FIXTURE_STATE_FIELD_ALIASES[\s\S]*is_export[\s\S]*filter_status[\s\S]*status/' => 'fixture state field aliases',
     '/STRING_LIMITS[\s\S]*batch_no[\s\S]*domain_list[\s\S]*note/' => 'payload length limits',
-    '/normalize\s*\([^)]*\$payload[^)]*\$merchantId/' => 'merchant scoped payload normalization',
+    '/normalize\s*\([^)]*\$payload[^)]*\$merchantId[^)]*\$fixtureMode\s*=\s*false/' => 'merchant scoped payload normalization with default non-fixture mode',
+    '/normalizeItem\s*\([^)]*\$item[^)]*\$merchantId[^)]*\$index\s*=\s*0[^)]*\$fixtureMode\s*=\s*false/' => 'item normalization defaults to non-fixture mode',
     '/merchantId\s*<=\s*0/' => 'merchant context requirement',
     '/array_key_exists\s*\(\s*[\'"]data[\'"]/' => 'legacy data parameter support',
     '/filter_var\s*\([^)]*FILTER_VALIDATE_IP/' => 'IP validation',
+    '/if\s*\(\s*\$fixtureMode\s*\)\s*\{[\s\S]*FIXTURE_STATE_FIELD_ALIASES/' => 'fixture mode gates state field parsing',
+    '/isAllowedFixtureState\s*\(/' => 'fixture state enum validation',
+    '/exportStatusOptions\s*\(\)[\s\S]*filterStatusOptions\s*\(\)[\s\S]*statusOptions\s*\(\)/' => 'fixture state enum whitelists',
     '/AppLogService::filterSensitive/' => 'payload error sensitive filtering',
 ];
 foreach ($payloadRules as $pattern => $label) {
     $assertMatches($payloadPath, $payload, $pattern, $label);
 }
+$fieldAliasesOffset = strpos($payload, 'private const FIELD_ALIASES');
+$fieldAliasesBlock = '';
+if ($fieldAliasesOffset === false) {
+    $fail($payloadPath, 'missing FIELD_ALIASES block');
+} else {
+    $fieldAliasesOpenOffset = strpos($payload, '[', $fieldAliasesOffset);
+    if ($fieldAliasesOpenOffset === false) {
+        $fail($payloadPath, 'missing FIELD_ALIASES array body');
+    } else {
+        $fieldAliasesBlock = $extractBalancedBlock($payloadPath, $payload, $fieldAliasesOpenOffset, '[', ']');
+    }
+}
+$assertNotMatches($payloadPath, $fieldAliasesBlock, '/[\'"]is_export[\'"]|[\'"]filter_status[\'"]|[\'"]status[\'"]/', 'fixture state fields in default payload aliases');
 $assertNotMatches($payloadPath, $payload, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
 
 $authPath = 'common/services/infosec/InfosecDnsApiAuthService.php';
 $auth = $contents[$authPath];
 $authRules = [
     '/class\s+InfosecDnsApiAuthService\b/' => 'API auth service class',
+    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'independent merchant credential model dependency',
     '/app_key[\s\S]*timestamp[\s\S]*nonce[\s\S]*sign/' => 'signature input fields',
     '/hash_hmac\s*\(\s*[\'"]sha256[\'"]/' => 'HMAC-SHA256 signature',
     '/hash_equals\s*\(/' => 'constant time signature comparison',
     '/NONCE_CACHE_PREFIX|cache->add|localNonces/' => 'nonce replay protection',
-    '/merchant_id/' => 'trusted merchant context from client config',
+    '/merchant_id/' => 'trusted merchant context from credential source',
     '/secret/' => 'client secret lookup',
+    '/allow_fixture_state_fields/' => 'fixture state fields auth context flag',
+    '/IspMerchant::findByAppKey\s*\(\s*\$appKey\s*\)/' => 'isp_merchant app_key lookup',
+    '/configuredClient\s*\(\s*\$appKey\s*\)/' => 'environment client fallback',
     '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
     '/baseString\s*\(/' => 'canonical signature base string',
 ];
 foreach ($authRules as $pattern => $label) {
     $assertMatches($authPath, $auth, $pattern, $label);
 }
+$authBaseString = $extractMethod($authPath, $auth, 'baseString');
+$assertNotMatches($authPath, $authBaseString, '/allow_fixture_state_fields/', 'fixture state flag in signature base string');
+$authClientMethod = $extractMethod($authPath, $auth, 'client');
+$assertContainsInOrder($authPath, $authClientMethod, [
+    'merchantClient($appKey)',
+    'configuredClient($appKey)',
+], 'merchant credential table priority before environment fallback');
+$authAuthenticate = $extractMethod($authPath, $auth, 'authenticate');
+$assertNotMatches($authPath, $authAuthenticate, '/\$params\s*\[[\'"]merchant_id[\'"]\]/', 'request body merchant_id as trusted auth source');
 
 $receivePath = 'common/services/infosec/InfosecDnsReceiveService.php';
 $receive = $contents[$receivePath];
 $receiveRules = [
+    '/receive\s*\([^)]*\$payload[^)]*\$merchantId[^)]*\$allowFixtureStateFields\s*=\s*false/' => 'receive defaults to non-fixture state parsing',
     '/receiveWithAuth\s*\(/' => 'receive with auth context entry',
+    '/allow_fixture_state_fields/' => 'receive auth fixture state capability',
+    '/payloadService->normalize\s*\([^;]*\$allowFixtureStateFields/' => 'receive passes fixture mode into payload normalization',
+    '/saveItem\s*\([^;]*\$allowFixtureStateFields/' => 'receive passes fixture mode into save whitelist',
     '/findByMerchantThirdId\s*\(/' => 'merchant scoped duplicate lookup',
     '/DUPLICATE/' => 'duplicate idempotent result code',
-    '/allowedSaveFields\s*\(/' => 'save whitelist method',
+    '/allowedSaveFields\s*\([^)]*\$includeFixtureStateFields\s*=\s*false/' => 'save whitelist defaults to excluding fixture state fields',
+    '/fixtureStateSaveFields\s*\(/' => 'fixture state save whitelist helper',
+    '/array_merge\s*\(\s*\$fields\s*,\s*\$this->fixtureStateSaveFields\s*\(\s*\)\s*\)/' => 'fixture state fields only merged when authorized',
     '/uk_infosec_dns_merchant_third/' => 'unique index conflict context',
     '/filterSensitive/' => 'sensitive log filtering',
 ];
@@ -353,6 +432,9 @@ $queryRules = [
     '/buildBackendFilterOptions\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend filter option builder',
     '/buildResultSyncQuery\s*\([^)]*\$merchantId/' => 'result sync merchant context',
     '/merchant_id/' => 'merchant_id isolation',
+    '/applyBackendMerchantScope\s*\(/' => 'backend all-source merchant scope helper',
+    '/if\s*\(\s*\$merchantId\s*>\s*0\s*\)\s*\{[\s\S]*merchant_id[\s\S]*\$merchantId/' => 'backend merchant filter only when selected',
+    '/buildResultSyncQuery[\s\S]*requireMerchantId\s*\(\s*\$merchantId\s*\)/' => 'result sync still requires merchant context',
     '/BACKEND_DEFAULT_RANGE_DAYS/' => 'default backend date range',
     '/applyBackendDateRange\s*\(/' => 'backend date range filter',
     '/provinceCityOptions\s*\(/' => 'province/city option builder',
@@ -461,9 +543,14 @@ $backendRules = [
     '/InfosecDnsQueryService/' => 'query service dependency',
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
+    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'ISP merchant model dependency',
     '/merchantContext\s*\(/' => 'merchant context enforcement',
     '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
-    '/\$canSelectMerchant\s*&&\s*\$requestedMerchantId\s*>\s*0\s*\?\s*\$requestedMerchantId\s*:\s*\$identityMerchantId/' => 'super admin merchant filter falls back to explicit identity merchant',
+    '/availableMerchantOptions\s*\(/' => 'merchant options loaded from ISP merchant table',
+    '/isset\s*\(\s*\$merchantOptions\[\(string\)\$requestedMerchantId\]\s*\)/' => 'requested merchant must exist in ISP merchant options',
+    '/IspMerchant::find\s*\(\s*\)[\s\S]*status[\s\S]*IspMerchant::STATUS_ENABLED/' => 'only enabled ISP merchants are selectable',
+    '/\[[\'"]0[\'"]\s*=>\s*[\'"]全部来源[\'"]\]/' => 'super admin all source merchant option',
+    '/\$merchantId\s*=\s*0\s*;/' => 'super admin default all source selection',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -495,6 +582,15 @@ $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
     '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
+    '/foreach\s*\(\s*\$envJsonArray\s*\(\s*[\'"]ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON[\'"]\s*\)\s+as\s+\$clientKey\s*=>\s*\$clientConfig\s*\)/' => 'multi client JSON iteration',
+    '/\$clientAppKey\s*=\s*is_int\s*\(\s*\$clientKey\s*\)[\s\S]*\$clientConfig\[[\'"]app_key[\'"]/' => 'multi client app_key normalization',
+    '/\$infosecApiClients\[\$clientAppKey\]\s*=\s*\$normalizeInfosecApiClient\s*\(\s*\$clientConfig\s*\)/' => 'multi client config indexed by app key',
+    '/allow_fixture_state_fields/' => 'fixture state fields client capability config',
+    '/infosecDnsFixture[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
+    '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
     '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
@@ -503,6 +599,86 @@ foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+
+$fixtureDatasetPath = 'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
+$fixtureDataset = $contents[$fixtureDatasetPath];
+$fixtureDatasetRules = [
+    '/namespace\s+app\\\\common\\\\services\\\\infosec\\\\fixture\s*;/' => 'fixture dataset namespace',
+    '/class\s+InfosecDnsFixtureDatasetService\b/' => 'fixture dataset service class',
+    '/PROFILE_BASE\s*=\s*[\'"]base[\'"]/' => 'fixture base profile',
+    '/MERCHANT_A_ID[\s\S]*MERCHANT_B_ID[\s\S]*MERCHANT_A_THIRD_ID_START[\s\S]*MERCHANT_B_THIRD_ID_START/' => 'fixture multi merchant id ranges',
+    '/getSamples\s*\(/' => 'fixture sample provider',
+    '/is_export[\s\S]*filter_status[\s\S]*status/' => 'fixture samples include controlled state fields',
+    '/groupByMerchant\s*\(/' => 'fixture merchant grouping',
+    '/payloadsByMerchant\s*\(/' => 'fixture payload grouping by merchant',
+    '/coverageSummary\s*\(/' => 'fixture coverage summary',
+    '/export_status[\s\S]*filter_status[\s\S]*business_status/' => 'fixture state coverage summary',
+    '/sampleToPayload\s*\(/' => 'fixture sample payload conversion',
+    '/unset\s*\(\s*\$sample\[[\'"]purpose[\'"]\]\s*,\s*\$sample\[[\'"]merchant_id[\'"]\]\s*\)/' => 'fixture payload excludes local-only fields',
+];
+foreach ($fixtureDatasetRules as $pattern => $label) {
+    $assertMatches($fixtureDatasetPath, $fixtureDataset, $pattern, $label);
+}
+
+$fixtureHttpPath = 'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php';
+$fixtureHttp = $contents[$fixtureHttpPath];
+$fixtureHttpRules = [
+    '/class\s+InfosecDnsFixtureHttpClient\b/' => 'fixture HTTP client class',
+    '/DEFAULT_RECEIVE_PATH\s*=\s*[\'"]\/api\/infosec\/received[\'"]/' => 'fixture current receive path',
+    '/LEGACY_RECEIVE_PATH\s*=\s*[\'"]\/api\/icp\/infosec\/received[\'"]/' => 'fixture legacy receive path',
+    '/buildSignedRequest\s*\(/' => 'fixture signed request builder',
+    '/X-App-Key[\s\S]*X-Timestamp[\s\S]*X-Nonce[\s\S]*X-Sign/' => 'fixture auth headers',
+    '/hash_hmac\s*\(\s*[\'"]sha256[\'"]/' => 'fixture HMAC-SHA256 signature',
+    '/baseString\s*\(/' => 'fixture canonical signature string',
+    '/receivePath\s*\(/' => 'fixture receive path validator',
+    '/DEFAULT_RECEIVE_PATH\s*,\s*self::LEGACY_RECEIVE_PATH/' => 'fixture receive path allowlist',
+    '/postJsonWithCurl\s*\(/' => 'fixture cURL sender',
+    '/postJsonWithStream\s*\(/' => 'fixture stream sender fallback',
+];
+foreach ($fixtureHttpRules as $pattern => $label) {
+    $assertMatches($fixtureHttpPath, $fixtureHttp, $pattern, $label);
+}
+
+$fixtureReportPath = 'common/services/infosec/fixture/InfosecDnsFixtureReportService.php';
+$fixtureReport = $contents[$fixtureReportPath];
+$fixtureReportRules = [
+    '/class\s+InfosecDnsFixtureReportService\b/' => 'fixture report service class',
+    '/summarize\s*\([^)]*\$batches[^)]*\$coverageSummary\s*=\s*\[\]/' => 'fixture report summarize entry',
+    '/ok_count[\s\S]*duplicate_count[\s\S]*failed_count/' => 'fixture report status counters',
+    '/all_success_or_duplicate/' => 'fixture report success predicate',
+    '/responseItems\s*\(/' => 'fixture report item response parser',
+    '/addFailure\s*\(/' => 'fixture report failure accumulator',
+];
+foreach ($fixtureReportRules as $pattern => $label) {
+    $assertMatches($fixtureReportPath, $fixtureReport, $pattern, $label);
+}
+
+$fixtureControllerPath = 'commands/InfosecDnsFixtureController.php';
+$fixtureController = $contents[$fixtureControllerPath];
+$fixtureControllerRules = [
+    '/namespace\s+app\\\\commands\s*;/' => 'fixture console namespace',
+    '/class\s+InfosecDnsFixtureController\s+extends\s+Controller\b/' => 'fixture console controller class',
+    '/InfosecDnsFixtureDatasetService[\s\S]*InfosecDnsFixtureHttpClient[\s\S]*InfosecDnsFixtureReportService/' => 'fixture console service dependencies',
+    '/public\s+string\s+\$profile/' => 'fixture profile option',
+    '/public\s+int\s+\$batchLimit/' => 'fixture batch limit option',
+    '/options\s*\([^)]*\$actionID[\s\S]*profile[\s\S]*batchLimit/' => 'fixture console options',
+    '/optionAliases\s*\(\)[\s\S]*[\'"]p[\'"]\s*=>\s*[\'"]profile[\'"][\s\S]*[\'"]l[\'"]\s*=>\s*[\'"]batchLimit[\'"]/' => 'fixture console option aliases',
+    '/actionPreview\s*\(/' => 'fixture preview action',
+    '/actionSend\s*\(/' => 'fixture send action',
+    '/actionDuplicate\s*\(/' => 'fixture duplicate action',
+    '/actionCleanupPlan\s*\(/' => 'fixture cleanup-plan action',
+    '/fixtureConfig\s*\(/' => 'fixture config loader',
+    '/Yii::\$app->params\[[\'"]infosecDnsFixture[\'"]\]/' => 'fixture config from params',
+    '/clientForMerchant\s*\(/' => 'fixture merchant client resolver',
+    '/fixtureClients\s*\(/' => 'fixture client list parser',
+    '/sendBatches\s*\(/' => 'fixture batch sender',
+    '/httpClient->send\s*\(/' => 'fixture send delegates to HTTP client',
+    '/cleanupPlan\s*\(/' => 'fixture cleanup plan builder',
+    '/suggestion only/' => 'fixture cleanup command does not delete data directly',
+];
+foreach ($fixtureControllerRules as $pattern => $label) {
+    $assertMatches($fixtureControllerPath, $fixtureController, $pattern, $label);
+}
 
 $menuPath = 'common/services/menu/AppMenuService.php';
 $menuBody = $contents[$menuPath];
@@ -610,6 +786,7 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
+$assertMatches($backendPath, $backend, '/全部来源/', 'all source merchant option label');
 $assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
@@ -623,6 +800,20 @@ $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
+
+$readmePath = 'docs/designs/v2.5/README.md';
+$readme = $contents[$readmePath];
+$readmeRules = [
+    '/INSERT\s+INTO\s+`?isp_merchant`?/i' => 'ISP merchant test SQL',
+    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields/' => 'test SQL merchant credential columns',
+    '/CHANGE_ME_ISP_APP_KEY_A[\s\S]*CHANGE_ME_ISP_APP_SECRET_A/' => 'placeholder app key and secret',
+    '/生产环境不应配置\s+`allow_fixture_state_fields=true`/' => 'fixture state production warning',
+    '/请求体中的\s+`merchant_id`\s+不作为可信商户来源/' => 'request body merchant_id untrusted documentation',
+];
+foreach ($readmeRules as $pattern => $label) {
+    $assertMatches($readmePath, $readme, $pattern, $label);
+}
+$assertNotMatches($readmePath, $readme, '/AKIA[0-9A-Z]{16}|sk_live_|xox[baprs]-|-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----/', 'production-looking secret in README example');
 
 if ($failures !== []) {
     fwrite(STDERR, "Infosec DNS static checks failed:\n");

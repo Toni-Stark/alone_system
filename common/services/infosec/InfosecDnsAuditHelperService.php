@@ -149,10 +149,6 @@ class InfosecDnsAuditHelperService
 
     public function markStatus(array $ids, int $merchantId, int $filterStatus, string $remark = '', array $operator = []): array
     {
-        if ($merchantId <= 0) {
-            return $this->failure('PERMISSION_DENIED', '缺少有效商户上下文，不能写入处理状态。');
-        }
-
         if (!in_array($filterStatus, [InfosecDnsStatus::FILTER_HANDLED, InfosecDnsStatus::FILTER_FAILED], true)) {
             return $this->failure('PARAM_INVALID', '处理状态非法。');
         }
@@ -162,10 +158,11 @@ class InfosecDnsAuditHelperService
             return $this->failure('PARAM_INVALID', '请选择需要处理的记录。');
         }
 
-        $models = InfosecDns::find()->andWhere([
-            'merchant_id' => $merchantId,
-            'id' => $ids,
-        ])->all();
+        $query = InfosecDns::find()->andWhere(['id' => $ids]);
+        if ($merchantId > 0) {
+            $query->andWhere(['merchant_id' => $merchantId]);
+        }
+        $models = $query->all();
 
         $success = 0;
         $failed = [];

@@ -2,6 +2,7 @@
 
 namespace app\modules\icp\controllers;
 
+use app\common\models\isp\IspMerchant;
 use app\common\services\auth\StaffIdentity;
 use app\common\services\infosec\InfosecDnsAuditHelperService;
 use app\common\services\infosec\InfosecDnsExportService;
@@ -160,13 +161,24 @@ class InfosecDnsController extends BaseController
         $identity = $this->staffIdentity();
         $identityMerchantId = $identity === null ? 0 : (int)$identity->merchant_id;
         $canSelectMerchant = $identity !== null && $identity->isSuperAdmin();
+        $merchantOptions = $this->availableMerchantOptions($identityMerchantId, $canSelectMerchant);
         $requestedMerchantId = $this->positiveInteger($params['merchant_id'] ?? null);
-        $merchantId = $canSelectMerchant && $requestedMerchantId > 0 ? $requestedMerchantId : $identityMerchantId;
+        $merchantId = $identityMerchantId;
+        if ($canSelectMerchant) {
+            if ($requestedMerchantId > 0 && isset($merchantOptions[(string)$requestedMerchantId])) {
+                $merchantId = $requestedMerchantId;
+            } else {
+                $merchantId = 0;
+            }
+        } elseif ($identityMerchantId > 0 && !isset($merchantOptions[(string)$identityMerchantId])) {
+            $merchantOptions[(string)$identityMerchantId] = '商户 ' . $identityMerchantId;
+        }
 
         return [
             'merchant_id' => $merchantId,
             'identity_merchant_id' => $identityMerchantId,
             'can_select_merchant' => $canSelectMerchant,
+            'merchant_options' => $merchantOptions,
         ];
     }
 
@@ -211,12 +223,39 @@ class InfosecDnsController extends BaseController
 
     private function merchantOptions(array $merchantContext): array
     {
-        $options = [];
-        foreach (['identity_merchant_id', 'merchant_id'] as $key) {
-            $merchantId = (int)($merchantContext[$key] ?? 0);
-            if ($merchantId > 0) {
-                $options[(string)$merchantId] = '商户 ' . $merchantId;
+        return is_array($merchantContext['merchant_options'] ?? null) ? $merchantContext['merchant_options'] : [];
+    }
+
+    private function availableMerchantOptions(int $identityMerchantId, bool $canSelectMerchant): array
+    {
+        $options = $canSelectMerchant ? ['0' => '全部来源'] : [];
+        $query = IspMerchant::find()
+            ->select(['merchant_id', 'merchant_name'])
+            ->andWhere(['status' => IspMerchant::STATUS_ENABLED])
+            ->orderBy(['merchant_id' => SORT_ASC, 'id' => SORT_ASC])
+            ->asArray();
+
+        if (!$canSelectMerchant) {
+            if ($identityMerchantId <= 0) {
+                return [];
             }
+            $query->andWhere(['merchant_id' => $identityMerchantId]);
+        }
+
+        try {
+            $rows = $query->all();
+        } catch (Throwable $e) {
+            return $options;
+        }
+
+        foreach ($rows as $row) {
+            $merchantId = (int)($row['merchant_id'] ?? 0);
+            if ($merchantId <= 0) {
+                continue;
+            }
+
+            $name = trim((string)($row['merchant_name'] ?? ''));
+            $options[(string)$merchantId] = $name === '' ? '商户 ' . $merchantId : $name;
         }
 
         return $options;

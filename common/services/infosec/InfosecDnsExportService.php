@@ -20,10 +20,6 @@ class InfosecDnsExportService
 
     public function export(array $filters, int $merchantId, array $operator = []): array
     {
-        if ($merchantId <= 0) {
-            return $this->failure('PERMISSION_DENIED', '缺少有效商户上下文，不能导出漏覆盖数据。');
-        }
-
         $limit = $this->exportLimit();
         try {
             $query = $this->queryService->buildBackendQuery($filters, $merchantId)->limit($limit + 1);
@@ -48,14 +44,19 @@ class InfosecDnsExportService
 
             $csv = $this->renderCsv($models);
             if ($ids !== []) {
+                $condition = ['id' => $ids];
+                if ($merchantId > 0) {
+                    $condition = [
+                        'and',
+                        ['merchant_id' => $merchantId],
+                        $condition,
+                    ];
+                }
+
                 InfosecDns::updateAll([
                     'is_export' => InfosecDnsStatus::EXPORT_YES,
                     'updated_time' => date('Y-m-d H:i:s'),
-                ], [
-                    'and',
-                    ['merchant_id' => $merchantId],
-                    ['id' => $ids],
-                ]);
+                ], $condition);
             }
 
             $this->logExport('OK', $merchantId, $operator, [
