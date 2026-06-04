@@ -208,6 +208,9 @@ $targets = [
     'common/services/infosec/InfosecDnsResultSyncService.php',
     'common/services/infosec/InfosecDnsExportService.php',
     'common/services/infosec/InfosecDnsAuditHelperService.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
+    'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
     'modules/api/controllers/InfosecController.php',
     'modules/icp/controllers/InfosecDnsController.php',
     'modules/icp/views/infosec-dns/index.php',
@@ -216,6 +219,7 @@ $targets = [
     'config/web.php',
     'config/params.php',
     'common/services/menu/AppMenuService.php',
+    'commands/InfosecDnsFixtureController.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
 ];
 
@@ -302,16 +306,34 @@ $payloadPath = 'common/services/infosec/InfosecDnsPayloadService.php';
 $payload = $contents[$payloadPath];
 $payloadRules = [
     '/FIELD_ALIASES[\s\S]*third_id[\s\S]*domain_list[\s\S]*note/' => 'payload field whitelist and aliases',
+    '/FIXTURE_STATE_FIELD_ALIASES[\s\S]*is_export[\s\S]*filter_status[\s\S]*status/' => 'fixture state field aliases',
     '/STRING_LIMITS[\s\S]*batch_no[\s\S]*domain_list[\s\S]*note/' => 'payload length limits',
-    '/normalize\s*\([^)]*\$payload[^)]*\$merchantId/' => 'merchant scoped payload normalization',
+    '/normalize\s*\([^)]*\$payload[^)]*\$merchantId[^)]*\$fixtureMode\s*=\s*false/' => 'merchant scoped payload normalization with default non-fixture mode',
+    '/normalizeItem\s*\([^)]*\$item[^)]*\$merchantId[^)]*\$index\s*=\s*0[^)]*\$fixtureMode\s*=\s*false/' => 'item normalization defaults to non-fixture mode',
     '/merchantId\s*<=\s*0/' => 'merchant context requirement',
     '/array_key_exists\s*\(\s*[\'"]data[\'"]/' => 'legacy data parameter support',
     '/filter_var\s*\([^)]*FILTER_VALIDATE_IP/' => 'IP validation',
+    '/if\s*\(\s*\$fixtureMode\s*\)\s*\{[\s\S]*FIXTURE_STATE_FIELD_ALIASES/' => 'fixture mode gates state field parsing',
+    '/isAllowedFixtureState\s*\(/' => 'fixture state enum validation',
+    '/exportStatusOptions\s*\(\)[\s\S]*filterStatusOptions\s*\(\)[\s\S]*statusOptions\s*\(\)/' => 'fixture state enum whitelists',
     '/AppLogService::filterSensitive/' => 'payload error sensitive filtering',
 ];
 foreach ($payloadRules as $pattern => $label) {
     $assertMatches($payloadPath, $payload, $pattern, $label);
 }
+$fieldAliasesOffset = strpos($payload, 'private const FIELD_ALIASES');
+$fieldAliasesBlock = '';
+if ($fieldAliasesOffset === false) {
+    $fail($payloadPath, 'missing FIELD_ALIASES block');
+} else {
+    $fieldAliasesOpenOffset = strpos($payload, '[', $fieldAliasesOffset);
+    if ($fieldAliasesOpenOffset === false) {
+        $fail($payloadPath, 'missing FIELD_ALIASES array body');
+    } else {
+        $fieldAliasesBlock = $extractBalancedBlock($payloadPath, $payload, $fieldAliasesOpenOffset, '[', ']');
+    }
+}
+$assertNotMatches($payloadPath, $fieldAliasesBlock, '/[\'"]is_export[\'"]|[\'"]filter_status[\'"]|[\'"]status[\'"]/', 'fixture state fields in default payload aliases');
 $assertNotMatches($payloadPath, $payload, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
 
 $authPath = 'common/services/infosec/InfosecDnsApiAuthService.php';
@@ -337,10 +359,16 @@ $assertNotMatches($authPath, $authBaseString, '/allow_fixture_state_fields/', 'f
 $receivePath = 'common/services/infosec/InfosecDnsReceiveService.php';
 $receive = $contents[$receivePath];
 $receiveRules = [
+    '/receive\s*\([^)]*\$payload[^)]*\$merchantId[^)]*\$allowFixtureStateFields\s*=\s*false/' => 'receive defaults to non-fixture state parsing',
     '/receiveWithAuth\s*\(/' => 'receive with auth context entry',
+    '/allow_fixture_state_fields/' => 'receive auth fixture state capability',
+    '/payloadService->normalize\s*\([^;]*\$allowFixtureStateFields/' => 'receive passes fixture mode into payload normalization',
+    '/saveItem\s*\([^;]*\$allowFixtureStateFields/' => 'receive passes fixture mode into save whitelist',
     '/findByMerchantThirdId\s*\(/' => 'merchant scoped duplicate lookup',
     '/DUPLICATE/' => 'duplicate idempotent result code',
-    '/allowedSaveFields\s*\(/' => 'save whitelist method',
+    '/allowedSaveFields\s*\([^)]*\$includeFixtureStateFields\s*=\s*false/' => 'save whitelist defaults to excluding fixture state fields',
+    '/fixtureStateSaveFields\s*\(/' => 'fixture state save whitelist helper',
+    '/array_merge\s*\(\s*\$fields\s*,\s*\$this->fixtureStateSaveFields\s*\(\s*\)\s*\)/' => 'fixture state fields only merged when authorized',
     '/uk_infosec_dns_merchant_third/' => 'unique index conflict context',
     '/filterSensitive/' => 'sensitive log filtering',
 ];
@@ -499,9 +527,14 @@ $params = $contents[$paramsPath];
 $paramsRules = [
     '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
+    '/foreach\s*\(\s*\$envJsonArray\s*\(\s*[\'"]ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON[\'"]\s*\)\s+as\s+\$clientKey\s*=>\s*\$clientConfig\s*\)/' => 'multi client JSON iteration',
+    '/\$clientAppKey\s*=\s*is_int\s*\(\s*\$clientKey\s*\)[\s\S]*\$clientConfig\[[\'"]app_key[\'"]/' => 'multi client app_key normalization',
+    '/\$infosecApiClients\[\$clientAppKey\]\s*=\s*\$normalizeInfosecApiClient\s*\(\s*\$clientConfig\s*\)/' => 'multi client config indexed by app key',
     '/allow_fixture_state_fields/' => 'fixture state fields client capability config',
     '/infosecDnsFixture[\s\S]*enabled[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
+    '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_ENABLED[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
     '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
@@ -510,6 +543,87 @@ foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+
+$fixtureDatasetPath = 'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
+$fixtureDataset = $contents[$fixtureDatasetPath];
+$fixtureDatasetRules = [
+    '/namespace\s+app\\\\common\\\\services\\\\infosec\\\\fixture\s*;/' => 'fixture dataset namespace',
+    '/class\s+InfosecDnsFixtureDatasetService\b/' => 'fixture dataset service class',
+    '/PROFILE_BASE\s*=\s*[\'"]base[\'"]/' => 'fixture base profile',
+    '/MERCHANT_A_ID[\s\S]*MERCHANT_B_ID[\s\S]*MERCHANT_A_THIRD_ID_START[\s\S]*MERCHANT_B_THIRD_ID_START/' => 'fixture multi merchant id ranges',
+    '/getSamples\s*\(/' => 'fixture sample provider',
+    '/is_export[\s\S]*filter_status[\s\S]*status/' => 'fixture samples include controlled state fields',
+    '/groupByMerchant\s*\(/' => 'fixture merchant grouping',
+    '/payloadsByMerchant\s*\(/' => 'fixture payload grouping by merchant',
+    '/coverageSummary\s*\(/' => 'fixture coverage summary',
+    '/export_status[\s\S]*filter_status[\s\S]*business_status/' => 'fixture state coverage summary',
+    '/sampleToPayload\s*\(/' => 'fixture sample payload conversion',
+    '/unset\s*\(\s*\$sample\[[\'"]purpose[\'"]\]\s*,\s*\$sample\[[\'"]merchant_id[\'"]\]\s*\)/' => 'fixture payload excludes local-only fields',
+];
+foreach ($fixtureDatasetRules as $pattern => $label) {
+    $assertMatches($fixtureDatasetPath, $fixtureDataset, $pattern, $label);
+}
+
+$fixtureHttpPath = 'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php';
+$fixtureHttp = $contents[$fixtureHttpPath];
+$fixtureHttpRules = [
+    '/class\s+InfosecDnsFixtureHttpClient\b/' => 'fixture HTTP client class',
+    '/DEFAULT_RECEIVE_PATH\s*=\s*[\'"]\/api\/infosec\/received[\'"]/' => 'fixture current receive path',
+    '/LEGACY_RECEIVE_PATH\s*=\s*[\'"]\/api\/icp\/infosec\/received[\'"]/' => 'fixture legacy receive path',
+    '/buildSignedRequest\s*\(/' => 'fixture signed request builder',
+    '/X-App-Key[\s\S]*X-Timestamp[\s\S]*X-Nonce[\s\S]*X-Sign/' => 'fixture auth headers',
+    '/hash_hmac\s*\(\s*[\'"]sha256[\'"]/' => 'fixture HMAC-SHA256 signature',
+    '/baseString\s*\(/' => 'fixture canonical signature string',
+    '/receivePath\s*\(/' => 'fixture receive path validator',
+    '/DEFAULT_RECEIVE_PATH\s*,\s*self::LEGACY_RECEIVE_PATH/' => 'fixture receive path allowlist',
+    '/postJsonWithCurl\s*\(/' => 'fixture cURL sender',
+    '/postJsonWithStream\s*\(/' => 'fixture stream sender fallback',
+];
+foreach ($fixtureHttpRules as $pattern => $label) {
+    $assertMatches($fixtureHttpPath, $fixtureHttp, $pattern, $label);
+}
+
+$fixtureReportPath = 'common/services/infosec/fixture/InfosecDnsFixtureReportService.php';
+$fixtureReport = $contents[$fixtureReportPath];
+$fixtureReportRules = [
+    '/class\s+InfosecDnsFixtureReportService\b/' => 'fixture report service class',
+    '/summarize\s*\([^)]*\$batches[^)]*\$coverageSummary\s*=\s*\[\]/' => 'fixture report summarize entry',
+    '/ok_count[\s\S]*duplicate_count[\s\S]*failed_count/' => 'fixture report status counters',
+    '/all_success_or_duplicate/' => 'fixture report success predicate',
+    '/responseItems\s*\(/' => 'fixture report item response parser',
+    '/addFailure\s*\(/' => 'fixture report failure accumulator',
+];
+foreach ($fixtureReportRules as $pattern => $label) {
+    $assertMatches($fixtureReportPath, $fixtureReport, $pattern, $label);
+}
+
+$fixtureControllerPath = 'commands/InfosecDnsFixtureController.php';
+$fixtureController = $contents[$fixtureControllerPath];
+$fixtureControllerRules = [
+    '/namespace\s+app\\\\commands\s*;/' => 'fixture console namespace',
+    '/class\s+InfosecDnsFixtureController\s+extends\s+Controller\b/' => 'fixture console controller class',
+    '/InfosecDnsFixtureDatasetService[\s\S]*InfosecDnsFixtureHttpClient[\s\S]*InfosecDnsFixtureReportService/' => 'fixture console service dependencies',
+    '/public\s+string\s+\$profile/' => 'fixture profile option',
+    '/public\s+int\s+\$batchLimit/' => 'fixture batch limit option',
+    '/options\s*\([^)]*\$actionID[\s\S]*profile[\s\S]*batchLimit/' => 'fixture console options',
+    '/optionAliases\s*\(\)[\s\S]*[\'"]p[\'"]\s*=>\s*[\'"]profile[\'"][\s\S]*[\'"]l[\'"]\s*=>\s*[\'"]batchLimit[\'"]/' => 'fixture console option aliases',
+    '/actionPreview\s*\(/' => 'fixture preview action',
+    '/actionSend\s*\(/' => 'fixture send action',
+    '/actionDuplicate\s*\(/' => 'fixture duplicate action',
+    '/actionCleanupPlan\s*\(/' => 'fixture cleanup-plan action',
+    '/fixtureConfig\s*\(/' => 'fixture config loader',
+    '/Yii::\$app->params\[[\'"]infosecDnsFixture[\'"]\]/' => 'fixture config from params',
+    '/empty\s*\(\s*\$config\[[\'"]enabled[\'"]\]\s*\)/' => 'fixture send disabled by default guard',
+    '/clientForMerchant\s*\(/' => 'fixture merchant client resolver',
+    '/fixtureClients\s*\(/' => 'fixture client list parser',
+    '/sendBatches\s*\(/' => 'fixture batch sender',
+    '/httpClient->send\s*\(/' => 'fixture send delegates to HTTP client',
+    '/cleanupPlan\s*\(/' => 'fixture cleanup plan builder',
+    '/suggestion only/' => 'fixture cleanup command does not delete data directly',
+];
+foreach ($fixtureControllerRules as $pattern => $label) {
+    $assertMatches($fixtureControllerPath, $fixtureController, $pattern, $label);
+}
 
 $menuPath = 'common/services/menu/AppMenuService.php';
 $menuBody = $contents[$menuPath];

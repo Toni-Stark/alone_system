@@ -134,6 +134,32 @@ $assertContains('is_export', $invalidFixtureState['items'][0]['message'], 'Illeg
 $assertContains('filter_status', $invalidFixtureState['items'][0]['message'], 'Illegal filter status should be reported.');
 $assertContains('status', $invalidFixtureState['items'][0]['message'], 'Illegal business status should be reported.');
 
+foreach ([
+    'is_export' => ['value' => '9', 'valid' => [
+        'filter_status' => InfosecDnsStatus::FILTER_PENDING,
+        'status' => InfosecDnsStatus::STATUS_NORMAL,
+    ]],
+    'filter_status' => ['value' => '-999', 'valid' => [
+        'is_export' => InfosecDnsStatus::EXPORT_NO,
+        'status' => InfosecDnsStatus::STATUS_NORMAL,
+    ]],
+    'status' => ['value' => '99', 'valid' => [
+        'is_export' => InfosecDnsStatus::EXPORT_NO,
+        'filter_status' => InfosecDnsStatus::FILTER_PENDING,
+    ]],
+] as $field => $case) {
+    $payload = array_merge([
+        'third_id' => '10005',
+        'domain_list' => 'invalid-' . $field . '.example.com',
+        $field => $case['value'],
+    ], $case['valid']);
+    $result = $payloadService->normalize($payload, 88, null, true);
+    $assertTrue($result['success'], 'Fixture mode batch-level normalize should continue for illegal ' . $field . '.');
+    $assertFalse($result['items'][0]['success'], 'Illegal fixture ' . $field . ' enum should fail item normalization.');
+    $assertSame('PARAM_INVALID', $result['items'][0]['code'], 'Illegal fixture ' . $field . ' enum should return PARAM_INVALID.');
+    $assertContains($field, $result['items'][0]['message'], 'Illegal fixture ' . $field . ' enum should be reported.');
+}
+
 $missingThirdId = $payloadService->normalizeItem(['ip' => '203.0.113.7'], 88);
 $assertFalse($missingThirdId['success'], 'Missing third_id should be rejected.');
 $assertContains('third_id', $missingThirdId['message'], 'Missing third_id error should be explicit.');
@@ -174,6 +200,15 @@ $fixtureSaveFields = $allowedSaveFields->invoke(new InfosecDnsReceiveService($pa
 $assertTrue(in_array('is_export', $fixtureSaveFields, true), 'Fixture save whitelist should include is_export.');
 $assertTrue(in_array('filter_status', $fixtureSaveFields, true), 'Fixture save whitelist should include filter_status.');
 $assertTrue(in_array('status', $fixtureSaveFields, true), 'Fixture save whitelist should include business status.');
+
+$receiveService = new InfosecDnsReceiveService($payloadService);
+$receivePayloadService = $receiveReflection->getProperty('payloadService');
+$receivePayloadService->setAccessible(true);
+$assertSame($payloadService, $receivePayloadService->getValue($receiveService), 'receiveWithAuth should use the injected payload service for fixture mode parsing.');
+$authorizedSaveFields = $allowedSaveFields->invoke($receiveService, true);
+$assertTrue(in_array('is_export', $authorizedSaveFields, true), 'Authorized fixture mode save whitelist should include is_export.');
+$assertTrue(in_array('filter_status', $authorizedSaveFields, true), 'Authorized fixture mode save whitelist should include filter_status.');
+$assertTrue(in_array('status', $authorizedSaveFields, true), 'Authorized fixture mode save whitelist should include business status.');
 
 $authorizedInvalidReceive = (new InfosecDnsReceiveService($payloadService))->receiveWithAuth([
     'third_id' => '10007',

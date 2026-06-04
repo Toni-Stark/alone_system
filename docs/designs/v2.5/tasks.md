@@ -124,7 +124,7 @@
   3. `php yii help infosec-dns-fixture` → 能列出 `preview`、`send`、`duplicate`、`cleanup-plan` 子命令
 
 ## task-06 · 扩充 payload 与静态 smoke 覆盖
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-05
 - 文件范围:
   - tests/infosec/InfosecDnsPayloadSmoke.php
