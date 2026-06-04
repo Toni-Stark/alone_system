@@ -462,6 +462,8 @@ $backendRules = [
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
     '/merchantContext\s*\(/' => 'merchant context enforcement',
+    '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
+    '/\$canSelectMerchant\s*&&\s*\$requestedMerchantId\s*>\s*0\s*\?\s*\$requestedMerchantId\s*:\s*\$identityMerchantId/' => 'super admin merchant filter falls back to explicit identity merchant',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -574,6 +576,8 @@ $viewRules = [
     '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]/' => 'batch dropdown filter',
     '/__batch_no_empty__[\s\S]*无批次/' => 'batch dropdown empty batch option',
     '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]\s*,[\s\S]*\$batchOptions/s' => 'batch dropdown uses normalized batch options',
+    '/\$currentMerchantId\s*=\s*\(string\)\(\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\?\?\s*[\'"][\'"]\)/' => 'merchant dropdown selected value uses resolved merchant context',
+    '/Html::dropDownList\s*\(\s*[\'"]merchant_id[\'"]\s*,\s*\$currentMerchantId\s*,\s*\$merchantSelectOptions/' => 'merchant dropdown has only explicit merchant options',
     '/Html::dropDownList\s*\(\s*[\'"]status[\'"]/' => 'business status dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]filter_status[\'"]/' => 'filter status dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]is_export[\'"]/' => 'export status dropdown filter',
@@ -606,6 +610,7 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
+$assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/confirm\s*\(/', 'batch/export confirmation');

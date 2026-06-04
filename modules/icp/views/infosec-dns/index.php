@@ -40,9 +40,7 @@ $filterValue = static function (array $filters, string $key): string {
     return is_scalar($value) ? (string)$value : '';
 };
 
-$currentMerchantId = $canSelectMerchant
-    ? $filterValue($filters, 'merchant_id')
-    : (string)($merchantContext['merchant_id'] ?? '');
+$currentMerchantId = (string)($merchantContext['merchant_id'] ?? '');
 
 $withAllOption = static function (array $map, string $label): array {
     $options = ['' => $label];
@@ -286,7 +284,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                     <div class="form-group">
                         <label for="infosec-dns-merchant"><?= Html::encode('数据来源/商户') ?></label>
                         <?php if ($canSelectMerchant): ?>
-                            <?= Html::dropDownList('merchant_id', $currentMerchantId, $withAllOption($merchantSelectOptions, '全部商户'), [
+                            <?= Html::dropDownList('merchant_id', $currentMerchantId, $merchantSelectOptions, [
                                 'id' => 'infosec-dns-merchant',
                                 'class' => 'form-control',
                             ]) ?>
