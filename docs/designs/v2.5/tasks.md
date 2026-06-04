@@ -24,7 +24,7 @@
   3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出静态检查通过信息且无 stderr
 
 ## task-02 · 支持授权夹具状态字段解析与保存
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/infosec/InfosecDnsPayloadService.php

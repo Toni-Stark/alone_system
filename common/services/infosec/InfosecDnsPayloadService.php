@@ -32,6 +32,12 @@ class InfosecDnsPayloadService
         'note' => ['note', 'remark', 'memo', 'description', 'desc'],
     ];
 
+    private const FIXTURE_STATE_FIELD_ALIASES = [
+        'is_export' => ['is_export', 'isExport', 'export_status', 'exportStatus'],
+        'filter_status' => ['filter_status', 'filterStatus'],
+        'status' => ['status', 'business_status', 'businessStatus'],
+    ];
+
     private const STRING_LIMITS = [
         'dns_index' => 64,
         'batch_no' => 64,
@@ -65,7 +71,7 @@ class InfosecDnsPayloadService
         'reachable_status',
     ];
 
-    public function normalize($payload, int $merchantId, ?int $maxItems = null): array
+    public function normalize($payload, int $merchantId, ?int $maxItems = null, bool $fixtureMode = false): array
     {
         if ($merchantId <= 0) {
             return $this->failure('PARAM_INVALID', '商户上下文不能为空。');
@@ -84,7 +90,7 @@ class InfosecDnsPayloadService
 
         $results = [];
         foreach ($items as $index => $item) {
-            $results[] = $this->normalizeItem($item, $merchantId, (int)$index);
+            $results[] = $this->normalizeItem($item, $merchantId, (int)$index, $fixtureMode);
         }
 
         return [
@@ -96,7 +102,7 @@ class InfosecDnsPayloadService
         ];
     }
 
-    public function normalizeItem($item, int $merchantId, int $index = 0): array
+    public function normalizeItem($item, int $merchantId, int $index = 0, bool $fixtureMode = false): array
     {
         if (!is_array($item)) {
             return [
@@ -142,6 +148,23 @@ class InfosecDnsPayloadService
                     continue;
                 }
                 $data[$field] = $text;
+            }
+        }
+
+        if ($fixtureMode) {
+            foreach (self::FIXTURE_STATE_FIELD_ALIASES as $field => $aliases) {
+                $found = $this->findAliasValue($source, $aliases);
+                if (!$found['exists']) {
+                    continue;
+                }
+
+                $converted = $this->normalizeSignedInteger($found['value']);
+                if ($converted === null || !$this->isAllowedFixtureState($field, $converted)) {
+                    $errors[] = $field . ' 不在允许范围';
+                    continue;
+                }
+
+                $data[$field] = $converted;
             }
         }
 
@@ -304,6 +327,41 @@ class InfosecDnsPayloadService
         }
 
         return (int)$value;
+    }
+
+    private function normalizeSignedInteger($value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_float($value)) {
+            return floor($value) === $value ? (int)$value : null;
+        }
+
+        $value = trim((string)$value);
+        if ($value === '' || preg_match('/^-?\d+$/', $value) !== 1) {
+            return null;
+        }
+
+        return (int)$value;
+    }
+
+    private function isAllowedFixtureState(string $field, int $value): bool
+    {
+        if ($field === 'is_export') {
+            return in_array($value, InfosecDnsStatus::exportStatusOptions(), true);
+        }
+
+        if ($field === 'filter_status') {
+            return in_array($value, InfosecDnsStatus::filterStatusOptions(), true);
+        }
+
+        if ($field === 'status') {
+            return in_array($value, InfosecDnsStatus::statusOptions(), true);
+        }
+
+        return false;
     }
 
     private function normalizeBoolean($value): ?int

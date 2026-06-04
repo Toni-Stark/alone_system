@@ -16,9 +16,9 @@ class InfosecDnsReceiveService
         $this->payloadService = $payloadService ?? new InfosecDnsPayloadService();
     }
 
-    public function receive($payload, int $merchantId): array
+    public function receive($payload, int $merchantId, bool $allowFixtureStateFields = false): array
     {
-        $normalized = $this->payloadService->normalize($payload, $merchantId);
+        $normalized = $this->payloadService->normalize($payload, $merchantId, null, $allowFixtureStateFields);
         if (!$normalized['success']) {
             return [
                 'success' => false,
@@ -38,7 +38,7 @@ class InfosecDnsReceiveService
                 continue;
             }
 
-            $results[] = $this->saveItem($item['data'], (int)$item['index']);
+            $results[] = $this->saveItem($item['data'], (int)$item['index'], $allowFixtureStateFields);
         }
 
         if (!$normalized['is_batch'] && isset($results[0])) {
@@ -78,10 +78,12 @@ class InfosecDnsReceiveService
             ];
         }
 
-        return $this->receive($payload, (int)$authContext['merchant_id']);
+        $allowFixtureStateFields = !empty($authContext['allow_fixture_state_fields']);
+
+        return $this->receive($payload, (int)$authContext['merchant_id'], $allowFixtureStateFields);
     }
 
-    private function saveItem(array $data, int $index): array
+    private function saveItem(array $data, int $index, bool $allowFixtureStateFields = false): array
     {
         $merchantId = (int)$data['merchant_id'];
         $thirdId = (int)$data['third_id'];
@@ -92,7 +94,7 @@ class InfosecDnsReceiveService
         }
 
         $model = new InfosecDns();
-        foreach ($this->allowedSaveFields() as $field) {
+        foreach ($this->allowedSaveFields($allowFixtureStateFields) as $field) {
             if (array_key_exists($field, $data)) {
                 $model->$field = $data[$field];
             }
@@ -153,9 +155,9 @@ class InfosecDnsReceiveService
         ]);
     }
 
-    private function allowedSaveFields(): array
+    private function allowedSaveFields(bool $includeFixtureStateFields = false): array
     {
-        return [
+        $fields = [
             'merchant_id',
             'third_id',
             'dns_index',
@@ -177,6 +179,19 @@ class InfosecDnsReceiveService
             'reachable_status',
             'audit_image_url',
             'note',
+        ];
+
+        return $includeFixtureStateFields
+            ? array_merge($fields, $this->fixtureStateSaveFields())
+            : $fields;
+    }
+
+    private function fixtureStateSaveFields(): array
+    {
+        return [
+            'is_export',
+            'filter_status',
+            'status',
         ];
     }
 
