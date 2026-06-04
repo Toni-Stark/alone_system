@@ -74,7 +74,7 @@
   3. `php tests/infosec/InfosecDnsFixtureSmoke.php` → 输出 fixture smoke passed 且覆盖商户数、矩阵摘要、日期窗口、third_id 唯一性
 
 ## task-04 · 封装夹具 HTTP 发送与结果报告服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php (新建)

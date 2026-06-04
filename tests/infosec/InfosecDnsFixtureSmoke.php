@@ -1,11 +1,17 @@
 <?php
 
 use app\common\services\infosec\fixture\InfosecDnsFixtureDatasetService;
+use app\common\services\infosec\fixture\InfosecDnsFixtureHttpClient;
+use app\common\services\infosec\fixture\InfosecDnsFixtureReportService;
+use app\common\services\infosec\InfosecDnsApiAuthService;
 use app\common\services\infosec\InfosecDnsStatus;
 
 $root = dirname(__DIR__, 2);
+require $root . '/common/services/infosec/InfosecDnsApiAuthService.php';
 require $root . '/common/services/infosec/InfosecDnsStatus.php';
 require $root . '/common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
+require $root . '/common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php';
+require $root . '/common/services/infosec/fixture/InfosecDnsFixtureReportService.php';
 
 $fail = static function (string $message): void {
     fwrite(STDERR, $message . PHP_EOL);
@@ -39,6 +45,12 @@ $assertContains = static function ($needle, array $haystack, string $message) us
 $assertNotArrayHasKey = static function (string $key, array $array, string $message) use ($fail): void {
     if (array_key_exists($key, $array)) {
         $fail($message . ' Unexpected key ' . var_export($key, true));
+    }
+};
+
+$assertArrayHasKey = static function (string $key, array $array, string $message) use ($fail): void {
+    if (!array_key_exists($key, $array)) {
+        $fail($message . ' Missing key ' . var_export($key, true));
     }
 };
 
@@ -106,6 +118,160 @@ foreach ($payloads as $payload) {
 foreach ($payloadsByMerchant as $merchantId => $merchantPayloads) {
     $assertSame(count($groups[$merchantId]), count($merchantPayloads), 'Payload grouping should keep merchant sample counts.');
 }
+
+$httpClient = new InfosecDnsFixtureHttpClient();
+$fixtureConfig = [
+    'baseUrl' => 'https://icp-fixture.example.test',
+    'receivePath' => InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH,
+    'timeout' => 3,
+];
+$fixtureClient = [
+    'app_key' => 'fixture-app-key',
+    'secret' => 'fixture-app-secret',
+];
+$signedRequest = $httpClient->buildSignedRequest(
+    [$payloads[0]],
+    $fixtureConfig,
+    $fixtureClient,
+    '1760000000',
+    'nonce-for-base-string-check'
+);
+
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SERVER['REQUEST_URI'] = InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH . '?ignored=1';
+$authBaseString = (new InfosecDnsApiAuthService())->baseString(
+    null,
+    '1760000000',
+    'nonce-for-base-string-check',
+    $signedRequest['raw_body']
+);
+$assertSame($authBaseString, $signedRequest['base_string'], 'Fixture HTTP signature base string should match auth service semantics.');
+$assertSame(
+    hash_hmac('sha256', $signedRequest['base_string'], $fixtureClient['secret']),
+    $signedRequest['headers']['X-Sign'],
+    'Fixture HTTP signature should use HMAC-SHA256.'
+);
+$assertArrayHasKey('X-App-Key', $signedRequest['headers'], 'Signed request should include app key header.');
+$assertArrayHasKey('X-Timestamp', $signedRequest['headers'], 'Signed request should include timestamp header.');
+$assertArrayHasKey('X-Nonce', $signedRequest['headers'], 'Signed request should include nonce header.');
+$assertArrayHasKey('X-Sign', $signedRequest['headers'], 'Signed request should include signature header.');
+
+$nonceA = $httpClient->buildSignedRequest([$payloads[0]], $fixtureConfig, $fixtureClient)['nonce'];
+$nonceB = $httpClient->buildSignedRequest([$payloads[0]], $fixtureConfig, $fixtureClient)['nonce'];
+if ($nonceA === $nonceB) {
+    $fail('Fixture HTTP client must generate a fresh nonce per request.');
+}
+
+$legacyRequest = $httpClient->buildSignedRequest(
+    [$payloads[0]],
+    [
+        'baseUrl' => 'https://icp-fixture.example.test',
+        'receivePath' => InfosecDnsFixtureHttpClient::LEGACY_RECEIVE_PATH,
+    ],
+    $fixtureClient
+);
+$assertSame(InfosecDnsFixtureHttpClient::LEGACY_RECEIVE_PATH, $legacyRequest['path'], 'Fixture HTTP client should support legacy receive path.');
+
+$reportService = new InfosecDnsFixtureReportService();
+$report = $reportService->summarize([
+    [
+        'merchant_id' => 25001,
+        'path' => InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH,
+        'payloads' => [$payloadsByMerchant[25001][0], $payloadsByMerchant[25001][1]],
+        'result' => [
+            'success' => true,
+            'code' => 'OK',
+            'message' => '批量接收成功。',
+            'response' => [
+                'success' => true,
+                'code' => 'OK',
+                'data' => [
+                    'items' => [
+                        [
+                            'success' => true,
+                            'code' => 'OK',
+                            'message' => '接收成功。',
+                            'data' => ['index' => 0, 'id' => 101, 'third_id' => 25000001],
+                        ],
+                        [
+                            'success' => true,
+                            'code' => 'DUPLICATE',
+                            'message' => '当前记录已经入库，无需再次入库。',
+                            'data' => ['index' => 1, 'id' => 102, 'third_id' => 25000002],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ],
+    [
+        'merchant_id' => 25002,
+        'path' => InfosecDnsFixtureHttpClient::LEGACY_RECEIVE_PATH,
+        'payloads' => [$payloadsByMerchant[25002][0], $payloadsByMerchant[25002][1]],
+        'result' => [
+            'success' => true,
+            'code' => 'PARTIAL_FAILED',
+            'message' => '部分接收失败。',
+            'response' => [
+                'success' => true,
+                'code' => 'PARTIAL_FAILED',
+                'data' => [
+                    'items' => [
+                        [
+                            'success' => false,
+                            'code' => 'PARAM_INVALID',
+                            'message' => 'ip 和 domain_list 不能同时为空。',
+                            'data' => ['index' => 0, 'third_id' => 25010001],
+                        ],
+                        [
+                            'success' => true,
+                            'code' => 'OK',
+                            'message' => '接收成功。',
+                            'data' => ['index' => 1, 'id' => 201, 'third_id' => 25010002],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ],
+    [
+        'merchant_id' => 25001,
+        'path' => InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH,
+        'payloads' => [$payloadsByMerchant[25001][2]],
+        'result' => [
+            'success' => false,
+            'code' => 'JSON_INVALID',
+            'message' => 'Response is not valid JSON.',
+            'request' => [
+                'path' => InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH,
+                'app_key' => 'fixture-app-key',
+                'nonce' => 'safe-to-report-nonce',
+            ],
+        ],
+    ],
+], $summary);
+
+$assertSame(3, $report['batch_count'], 'Report should count request batches.');
+$assertSame(5, $report['sent_count'], 'Report should count sent payloads.');
+$assertSame(3, $report['merchant_counts'][25001], 'Report should aggregate merchant impact count.');
+$assertSame(2, $report['merchant_counts'][25002], 'Report should aggregate second merchant impact count.');
+$assertSame(2, $report['ok_count'], 'Report should aggregate OK items.');
+$assertSame(1, $report['duplicate_count'], 'Report should aggregate DUPLICATE items.');
+$assertSame(2, $report['failed_count'], 'Report should aggregate item and HTTP/JSON failures.');
+$assertContains(101, $report['ids'], 'Report should collect OK returned IDs.');
+$assertContains(102, $report['ids'], 'Report should collect duplicate returned IDs.');
+$assertContains(201, $report['ids'], 'Report should collect later returned IDs.');
+$assertSame('PARAM_INVALID', $report['failures'][0]['code'], 'Report should keep failure code.');
+$assertSame(0, $report['failures'][0]['index'], 'Report should keep failure index.');
+$assertSame(25010001, $report['failures'][0]['third_id'], 'Report should keep failure third_id.');
+$assertSame('JSON_INVALID', $report['failures'][1]['code'], 'Report should classify JSON failures.');
+$assertSame($summary['sample_count'], $report['coverage']['sample_count'], 'Report should include coverage matrix summary.');
+$assertFalse = static function ($actual, string $message) use ($fail): void {
+    if ($actual !== false) {
+        $fail($message . ' Expected false, got ' . var_export($actual, true));
+    }
+};
+$assertFalse($report['all_success_or_duplicate'], 'Report should flag non-OK failure summary.');
 
 echo 'fixture smoke passed: merchants=' . $summary['merchant_count']
     . ' samples=' . $summary['sample_count']
