@@ -99,7 +99,7 @@
   3. `php tests/infosec/InfosecDnsFixtureSmoke.php` → 输出 fixture smoke passed 且覆盖签名 base string 和报告聚合
 
 ## task-05 · 新建 infosec-dns-fixture console 命令
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - commands/InfosecDnsFixtureController.php (新建)
