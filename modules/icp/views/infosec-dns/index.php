@@ -5,6 +5,7 @@ use app\common\models\infosec\InfosecDns;
 use app\common\services\infosec\InfosecDnsStatus;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 use yii\widgets\LinkPager;
 
@@ -13,10 +14,12 @@ use yii\widgets\LinkPager;
 /** @var yii\data\Pagination $pagination */
 /** @var array $filters */
 /** @var array $statusMaps */
+/** @var array $filterOptions */
+/** @var array $merchantOptions */
 /** @var array $merchantContext */
 
-$this->title = '信安漏覆盖清单';
-$this->params['breadcrumbs'][] = '信安漏覆盖';
+$this->title = '漏覆盖发现';
+$this->params['breadcrumbs'][] = '漏覆盖发现';
 $this->params['breadcrumbs'][] = $this->title;
 $this->registerJsFile('@web/js/icp/infosec-dns/index.js', ['depends' => [IcpAsset::class]]);
 
@@ -37,6 +40,8 @@ $filterValue = static function (array $filters, string $key): string {
     return is_scalar($value) ? (string)$value : '';
 };
 
+$currentMerchantId = (string)($merchantContext['merchant_id'] ?? '');
+
 $withAllOption = static function (array $map, string $label): array {
     $options = ['' => $label];
     foreach ($map as $value => $text) {
@@ -45,6 +50,32 @@ $withAllOption = static function (array $map, string $label): array {
 
     return $options;
 };
+
+$normalizeOptions = static function (array $map): array {
+    $options = [];
+    foreach ($map as $value => $text) {
+        $value = (string)$value;
+        $options[$value] = (string)$text;
+    }
+
+    return $options;
+};
+
+$merchantSelectOptions = $normalizeOptions($merchantOptions ?? []);
+if ($currentMerchantId !== '' && !array_key_exists($currentMerchantId, $merchantSelectOptions)) {
+    $merchantSelectOptions[$currentMerchantId] = '商户 ' . $currentMerchantId;
+}
+
+$provinceCity = is_array($filterOptions['provinceCity'] ?? null) ? $filterOptions['provinceCity'] : [];
+$provinceCityJson = Json::encode($provinceCity);
+$selectedCity = $filterValue($filters, 'city_name');
+$cityOptions = $normalizeOptions(is_array($filterOptions['city'] ?? null) ? $filterOptions['city'] : []);
+if ($selectedCity !== '' && !array_key_exists($selectedCity, $cityOptions)) {
+    $cityOptions[$selectedCity] = $selectedCity;
+}
+$emptyBatchNoFilter = '__batch_no_empty__';
+$batchFilterOptions = $normalizeOptions(is_array($filterOptions['batch'] ?? null) ? $filterOptions['batch'] : []);
+$batchOptions = $withAllOption([$emptyBatchNoFilter => '无批次'] + $batchFilterOptions, '全部批次号');
 
 $badgeClass = static function (string $type, int $value): string {
     $classes = [
@@ -68,11 +99,13 @@ $badgeClass = static function (string $type, int $value): string {
     return $classes[$type][$value] ?? 'badge-light';
 };
 
-$renderBadge = static function (string $type, int $value, array $map) use ($badgeClass): string {
-    $label = $map[$value] ?? (string)$value;
+$renderBadge = static function (string $type, $value, array $map) use ($badgeClass): string {
+    $rawValue = is_scalar($value) ? trim((string)$value) : '';
+    $statusValue = is_numeric($rawValue) ? (int)$rawValue : $rawValue;
+    $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
 
     return Html::tag('span', Html::encode($label), [
-        'class' => 'badge ' . $badgeClass($type, $value),
+        'class' => 'badge ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
     ]);
 };
 
@@ -84,16 +117,118 @@ $displayText = static function ($value, string $fallback = '-'): string {
     $text = trim((string)$value);
     return $text === '' ? $fallback : $text;
 };
+
+$splitDomainList = static function ($value): array {
+    $text = trim((string)$value);
+    if ($text === '') {
+        return [];
+    }
+
+    $parts = preg_split('/[|,\x{FF0C}\s]+/u', $text) ?: [];
+    $domains = [];
+    $seen = [];
+    foreach ($parts as $part) {
+        $domain = trim((string)$part);
+        if ($domain === '') {
+            continue;
+        }
+
+        $key = strtolower($domain);
+        if (isset($seen[$key])) {
+            continue;
+        }
+
+        $seen[$key] = true;
+        $domains[] = $domain;
+    }
+
+    return $domains;
+};
+
+$safeUrl = static function (string $domain): string {
+    $value = trim($domain);
+    if ($value === '') {
+        return '';
+    }
+
+    $scheme = parse_url($value, PHP_URL_SCHEME);
+    if ($scheme !== false && $scheme !== null && $scheme !== '') {
+        $scheme = strtolower($scheme);
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return '';
+        }
+
+        return filter_var($value, FILTER_VALIDATE_URL) ? $value : '';
+    }
+
+    if (strpos($value, '//') === 0) {
+        $value = 'https:' . $value;
+    } else {
+        $value = 'http://' . ltrim($value, '/');
+    }
+
+    return filter_var($value, FILTER_VALIDATE_URL) ? $value : '';
+};
+
+$renderDomainLinks = static function (array $domains) use ($safeUrl): string {
+    if ($domains === []) {
+        return Html::tag('span', Html::encode('-'), ['class' => 'text-muted']);
+    }
+
+    $items = [];
+    foreach ($domains as $domain) {
+        $url = $safeUrl($domain);
+        $items[] = Html::tag('div', $url === ''
+            ? Html::tag('span', Html::encode($domain), ['class' => 'text-muted'])
+            : Html::a(Html::encode($domain), $url, [
+                'target' => '_blank',
+                'rel' => 'noopener noreferrer',
+                'data-role' => 'domain-url',
+            ]), [
+            'class' => 'infosec-dns-domain-item',
+        ]);
+    }
+
+    return Html::tag('div', implode('', $items), ['class' => 'infosec-dns-domain-list']);
+};
+
+$firstSafeUrl = static function (array $domains) use ($safeUrl): string {
+    foreach ($domains as $domain) {
+        $url = $safeUrl($domain);
+        if ($url !== '') {
+            return $url;
+        }
+    }
+
+    return '';
+};
+
+$merchantLabel = static function (InfosecDns $model) use ($merchantSelectOptions, $displayText): string {
+    $merchantId = (string)$model->merchant_id;
+    return $merchantSelectOptions[$merchantId] ?? $displayText($merchantId === '' ? null : '商户 ' . $merchantId);
+};
+
+$foundTime = static function (InfosecDns $model) use ($displayText): string {
+    foreach ([$model->check_date, $model->created_time, $model->updated_time] as $value) {
+        $text = $displayText($value, '');
+        if ($text !== '') {
+            return $text;
+        }
+    }
+
+    return '-';
+};
 ?>
 <div class="infosec-dns-page"
      data-infosec-dns-page
      data-batch-status-url="<?= Html::encode($batchStatusUrl) ?>"
      data-export-limit="<?= Html::encode((string)$exportLimit) ?>"
+     data-province-city="<?= Html::encode($provinceCityJson) ?>"
      data-csrf-param="<?= Html::encode($csrfParam) ?>"
      data-csrf-token="<?= Html::encode($csrfToken) ?>">
     <div class="card infosec-dns-filter-card">
         <div class="card-header d-flex align-items-center justify-content-between infosec-dns-card-header">
-            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖筛选') ?></h3>
+            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现筛选') ?></h3>
             <span class="badge badge-light infosec-dns-total">
                 <?= Html::encode('共 ' . $totalCount . ' 条') ?>
             </span>
@@ -125,62 +260,67 @@ $displayText = static function ($value, string $fallback = '-'): string {
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-isp"><?= Html::encode('运营商') ?></label>
-                        <?= Html::textInput('isp', $filterValue($filters, 'isp'), [
+                        <?= Html::dropDownList('isp', $filterValue($filters, 'isp'), $withAllOption($filterOptions['isp'] ?? [], '全部运营商'), [
                             'id' => 'infosec-dns-isp',
                             'class' => 'form-control',
-                            'placeholder' => '移动 / 联通 / 电信',
                         ]) ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-province"><?= Html::encode('省份') ?></label>
-                        <?= Html::textInput('province_name', $filterValue($filters, 'province_name'), [
+                        <?= Html::dropDownList('province_name', $filterValue($filters, 'province_name'), $withAllOption($filterOptions['province'] ?? [], '全部省份'), [
                             'id' => 'infosec-dns-province',
                             'class' => 'form-control',
-                            'placeholder' => '省份',
+                            'data-role' => 'province-filter',
                         ]) ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-city"><?= Html::encode('城市') ?></label>
-                        <?= Html::textInput('city_name', $filterValue($filters, 'city_name'), [
+                        <?= Html::dropDownList('city_name', $selectedCity, $withAllOption($cityOptions, '全部城市'), [
                             'id' => 'infosec-dns-city',
                             'class' => 'form-control',
-                            'placeholder' => '城市',
+                            'data-role' => 'city-filter',
                         ]) ?>
                     </div>
                     <div class="form-group">
-                        <label for="infosec-dns-merchant"><?= Html::encode('商户') ?></label>
-                        <?= Html::textInput('merchant_id', $canSelectMerchant ? $filterValue($filters, 'merchant_id') : (string)($merchantContext['merchant_id'] ?? ''), [
-                            'id' => 'infosec-dns-merchant',
-                            'class' => 'form-control',
-                            'placeholder' => '商户 ID',
-                            'readonly' => !$canSelectMerchant,
-                        ]) ?>
+                        <label for="infosec-dns-merchant"><?= Html::encode('数据来源/商户') ?></label>
+                        <?php if ($canSelectMerchant): ?>
+                            <?= Html::dropDownList('merchant_id', $currentMerchantId, $merchantSelectOptions, [
+                                'id' => 'infosec-dns-merchant',
+                                'class' => 'form-control',
+                            ]) ?>
+                        <?php else: ?>
+                            <?= Html::hiddenInput('merchant_id', $currentMerchantId) ?>
+                            <?= Html::dropDownList('merchant_id_display', $currentMerchantId, $merchantSelectOptions, [
+                                'id' => 'infosec-dns-merchant',
+                                'class' => 'form-control',
+                                'disabled' => true,
+                            ]) ?>
+                        <?php endif; ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-batch"><?= Html::encode('批次号') ?></label>
-                        <?= Html::textInput('batch_no', $filterValue($filters, 'batch_no'), [
+                        <?= Html::dropDownList('batch_no', $filterValue($filters, 'batch_no'), $batchOptions, [
                             'id' => 'infosec-dns-batch',
                             'class' => 'form-control',
-                            'placeholder' => '批次号',
                         ]) ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-status"><?= Html::encode('业务状态') ?></label>
-                        <?= Html::dropDownList('status', $filterValue($filters, 'status'), $withAllOption($statusMaps['statusMap'] ?? [], '全部业务状态'), [
+                        <?= Html::dropDownList('status', $filterValue($filters, 'status'), $withAllOption($filterOptions['status'] ?? $statusMaps['statusMap'] ?? [], '全部业务状态'), [
                             'id' => 'infosec-dns-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-filter-status"><?= Html::encode('处理状态') ?></label>
-                        <?= Html::dropDownList('filter_status', $filterValue($filters, 'filter_status'), $withAllOption($statusMaps['filterStatusMap'] ?? [], '全部处理状态'), [
+                        <?= Html::dropDownList('filter_status', $filterValue($filters, 'filter_status'), $withAllOption($filterOptions['filterStatus'] ?? $statusMaps['filterStatusMap'] ?? [], '全部处理状态'), [
                             'id' => 'infosec-dns-filter-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
                     <div class="form-group">
                         <label for="infosec-dns-export-status"><?= Html::encode('导出状态') ?></label>
-                        <?= Html::dropDownList('is_export', $filterValue($filters, 'is_export'), $withAllOption($statusMaps['exportStatusMap'] ?? [], '全部导出状态'), [
+                        <?= Html::dropDownList('is_export', $filterValue($filters, 'is_export'), $withAllOption($filterOptions['exportStatus'] ?? $statusMaps['exportStatusMap'] ?? [], '全部导出状态'), [
                             'id' => 'infosec-dns-export-status',
                             'class' => 'form-control',
                         ]) ?>
@@ -214,9 +354,14 @@ $displayText = static function ($value, string $fallback = '-'): string {
 
     <div class="card infosec-dns-list-card">
         <div class="card-header d-flex flex-wrap align-items-center infosec-dns-card-header infosec-dns-list-header">
-            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖数据') ?></h3>
+            <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现数据') ?></h3>
             <div class="infosec-dns-batch-actions ml-auto">
                 <div class="input-group input-group-sm infosec-dns-batch-control">
+                    <div class="input-group-prepend">
+                        <button class="btn btn-outline-secondary" type="button" data-role="batch-open">
+                            <?= Html::encode('批量打开') ?>
+                        </button>
+                    </div>
                     <?= Html::dropDownList('batch_filter_status', '', [
                         '' => '批量处理状态',
                         (string)InfosecDnsStatus::FILTER_HANDLED => $statusMaps['filterStatusMap'][InfosecDnsStatus::FILTER_HANDLED] ?? '已处理',
@@ -249,59 +394,69 @@ $displayText = static function ($value, string $fallback = '-'): string {
                                 <span class="sr-only"><?= Html::encode('全选当前页') ?></span>
                             </label>
                         </th>
-                        <th scope="col"><?= Html::encode('ID') ?></th>
-                        <th scope="col"><?= Html::encode('核查日期') ?></th>
-                        <th scope="col"><?= Html::encode('运营商') ?></th>
-                        <th scope="col"><?= Html::encode('省市') ?></th>
-                        <th scope="col"><?= Html::encode('IP') ?></th>
-                        <th scope="col"><?= Html::encode('域名') ?></th>
-                        <th scope="col"><?= Html::encode('存活端口') ?></th>
-                        <th scope="col"><?= Html::encode('批次号') ?></th>
-                        <th scope="col"><?= Html::encode('处理状态') ?></th>
-                        <th scope="col"><?= Html::encode('业务状态') ?></th>
-                        <th scope="col"><?= Html::encode('导出') ?></th>
-                        <th scope="col"><?= Html::encode('更新时间') ?></th>
+                        <th scope="col"><?= Html::encode('序号') ?></th>
+                        <th scope="col"><?= Html::encode('运营商/数据来源/批次') ?></th>
+                        <th scope="col"><?= Html::encode('IP/端口/地域') ?></th>
+                        <th scope="col"><?= Html::encode('网址') ?></th>
+                        <th scope="col"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
+                        <th scope="col"><?= Html::encode('发现时间') ?></th>
                     </tr>
                     </thead>
                     <tbody>
                     <?php if ($models === []): ?>
                         <tr>
-                            <td colspan="13">
+                            <td colspan="7">
                                 <div class="infosec-dns-empty text-muted">
                                     <?= Html::encode('暂无符合条件的漏覆盖数据。') ?>
                                 </div>
                             </td>
                         </tr>
                     <?php endif; ?>
-                    <?php foreach ($models as $model): ?>
+                    <?php foreach ($models as $rowIndex => $model): ?>
                         <?php if (!$model instanceof InfosecDns) {
                             continue;
-                        } ?>
-                        <tr>
+                        }
+                        $domains = $splitDomainList($model->domain_list);
+                        $firstUrl = $firstSafeUrl($domains);
+                        $location = trim($displayText($model->province_name, '') . ' ' . $displayText($model->city_name, '')) ?: '-';
+                        ?>
+                        <tr data-first-url="<?= Html::encode($firstUrl) ?>">
                             <td class="infosec-dns-check-cell">
                                 <?= Html::checkbox('ids[]', false, [
                                     'value' => (string)$model->id,
                                     'data-role' => 'row-check',
+                                    'data-first-url' => $firstUrl,
                                     'aria-label' => '选择 ID ' . (int)$model->id,
                                 ]) ?>
                             </td>
-                            <td class="infosec-dns-id-cell"><?= Html::encode((string)(int)$model->id) ?></td>
-                            <td class="infosec-dns-date-cell"><?= Html::encode($displayText($model->check_date)) ?></td>
-                            <td class="infosec-dns-text-cell"><?= Html::encode($displayText($model->isp)) ?></td>
-                            <td class="infosec-dns-location-cell">
-                                <?= Html::encode(trim($displayText($model->province_name, '') . ' ' . $displayText($model->city_name, '')) ?: '-') ?>
+                            <td class="infosec-dns-id-cell">
+                                <?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?>
+                                <div class="text-muted"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
-                            <td class="infosec-dns-text-cell"><?= Html::encode($displayText($model->ip)) ?></td>
-                            <td class="infosec-dns-domain-cell"><?= Html::encode($displayText($model->domain_list)) ?></td>
-                            <td class="infosec-dns-port-cell">
-                                <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
-                                <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                            <td class="infosec-dns-meta-cell">
+                                <div><?= Html::encode($displayText($model->isp)) ?></div>
+                                <div class="text-muted"><?= Html::encode($merchantLabel($model)) ?></div>
+                                <div class="text-muted"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
-                            <td class="infosec-dns-batch-cell"><?= Html::encode($displayText($model->batch_no)) ?></td>
-                            <td><?= $renderBadge('filter_status', (int)$model->filter_status, $statusMaps['filterStatusMap'] ?? []) ?></td>
-                            <td><?= $renderBadge('status', (int)$model->status, $statusMaps['statusMap'] ?? []) ?></td>
-                            <td><?= $renderBadge('is_export', (int)$model->is_export, $statusMaps['exportStatusMap'] ?? []) ?></td>
-                            <td class="infosec-dns-date-cell"><?= Html::encode($displayText($model->updated_time)) ?></td>
+                            <td class="infosec-dns-meta-cell">
+                                <div><?= Html::encode($displayText($model->ip)) ?></div>
+                                <div class="infosec-dns-port-cell">
+                                    <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
+                                    <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                                </div>
+                                <div class="text-muted"><?= Html::encode($location) ?></div>
+                            </td>
+                            <td class="infosec-dns-domain-cell">
+                                <?= $renderDomainLinks($domains) ?>
+                            </td>
+                            <td class="infosec-dns-status-stack">
+                                <div><?= $renderBadge('is_export', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?></div>
+                                <div><?= $renderBadge('status', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?></div>
+                                <div><?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?></div>
+                            </td>
+                            <td class="infosec-dns-date-cell">
+                                <?= Html::encode($foundTime($model)) ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

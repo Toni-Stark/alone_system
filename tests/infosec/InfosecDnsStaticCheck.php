@@ -350,16 +350,30 @@ $queryPath = 'common/services/infosec/InfosecDnsQueryService.php';
 $query = $contents[$queryPath];
 $queryRules = [
     '/buildBackendQuery\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend query merchant context',
+    '/buildBackendFilterOptions\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend filter option builder',
     '/buildResultSyncQuery\s*\([^)]*\$merchantId/' => 'result sync merchant context',
     '/merchant_id/' => 'merchant_id isolation',
     '/BACKEND_DEFAULT_RANGE_DAYS/' => 'default backend date range',
     '/applyBackendDateRange\s*\(/' => 'backend date range filter',
+    '/provinceCityOptions\s*\(/' => 'province/city option builder',
+    '/statusOptions\s*\(\)/' => 'business status whitelist',
+    '/filterStatusOptions\s*\(\)/' => 'filter status whitelist',
+    '/exportStatusOptions\s*\(\)/' => 'export status whitelist',
     '/cursor_id|third_id_from|max_id|log_id/' => 'sync cursor support',
     '/filter_status[\s\S]*status/' => 'sync status filters',
 ];
 foreach ($queryRules as $pattern => $label) {
     $assertMatches($queryPath, $query, $pattern, $label);
 }
+$queryTextFilters = $extractMethod($queryPath, $query, 'applyTextFilters');
+$assertMatches($queryPath, $queryTextFilters, '/\$idKeyword\s*=\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*null\s*;/', 'numeric keyword primary id normalization');
+$assertMatches($queryPath, $queryTextFilters, '/if\s*\(\s*\$idKeyword\s*!==\s*null\s*\)\s*\{[\s\S]*\[[\'"]id[\'"]\s*=>\s*\$idKeyword\]/', 'numeric keyword primary id condition');
+$assertMatches($queryPath, $queryTextFilters, '/[\'"]third_id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'keyword third_id match semantics');
+$assertNotMatches($queryPath, $queryTextFilters, '/[\'"]id[\'"]\s*=>\s*ctype_digit\s*\(\s*\$keyword\s*\)\s*\?\s*\(int\)\s*\$keyword\s*:\s*-1/', 'non-numeric keyword primary id sentinel');
+$assertMatches($queryPath, $query, '/EMPTY_BATCH_NO_FILTER\s*=\s*[\'"]__batch_no_empty__[\'"]/', 'empty batch_no sentinel value');
+$assertMatches($queryPath, $query, '/distinctScalarOptions\s*\(\s*[\'"]batch_no[\'"][\s\S]*EMPTY_BATCH_NO_FILTER[\s\S]*无批次/', 'batch_no empty option label');
+$assertMatches($queryPath, $queryTextFilters, '/normalizeBatchNoFilter\s*\(/', 'batch_no dedicated filter normalization');
+$assertMatches($queryPath, $queryTextFilters, '/\[[\'"]batch_no[\'"]\s*=>\s*[\'"]{2}\]/', 'batch_no empty string exact query');
 
 $resultPath = 'common/services/infosec/InfosecDnsResultSyncService.php';
 $result = $contents[$resultPath];
@@ -448,6 +462,8 @@ $backendRules = [
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
     '/merchantContext\s*\(/' => 'merchant context enforcement',
+    '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
+    '/\$canSelectMerchant\s*&&\s*\$requestedMerchantId\s*>\s*0\s*\?\s*\$requestedMerchantId\s*:\s*\$identityMerchantId/' => 'super admin merchant filter falls back to explicit identity merchant',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -549,12 +565,38 @@ $viewRules = [
     '/\bcard\b/' => 'AdminLTE 3 card layout',
     '/\bform-control\b/' => 'Bootstrap 4 form controls',
     '/Html::encode\s*\(/' => 'HTML output encoding',
+    '/\$this->title\s*=\s*[\'"]漏覆盖发现[\'"]/' => '漏覆盖发现 page title',
     '/漏覆盖数据/' => 'leak coverage data page text',
+    '/漏覆盖发现/' => 'leak coverage discovery page text',
     '/data-batch-status-url/' => 'batch status endpoint hook',
+    '/data-province-city/' => 'province/city frontend hook',
+    '/Html::dropDownList\s*\(\s*[\'"]isp[\'"]/' => 'ISP dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]province_name[\'"]/' => 'province dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]city_name[\'"]/' => 'city dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]/' => 'batch dropdown filter',
+    '/__batch_no_empty__[\s\S]*无批次/' => 'batch dropdown empty batch option',
+    '/Html::dropDownList\s*\(\s*[\'"]batch_no[\'"]\s*,[\s\S]*\$batchOptions/s' => 'batch dropdown uses normalized batch options',
+    '/\$currentMerchantId\s*=\s*\(string\)\(\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\?\?\s*[\'"][\'"]\)/' => 'merchant dropdown selected value uses resolved merchant context',
+    '/Html::dropDownList\s*\(\s*[\'"]merchant_id[\'"]\s*,\s*\$currentMerchantId\s*,\s*\$merchantSelectOptions/' => 'merchant dropdown has only explicit merchant options',
+    '/Html::dropDownList\s*\(\s*[\'"]status[\'"]/' => 'business status dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]filter_status[\'"]/' => 'filter status dropdown filter',
+    '/Html::dropDownList\s*\(\s*[\'"]is_export[\'"]/' => 'export status dropdown filter',
+    '/Html::a\s*\([\s\S]*target[\'"]?\s*=>\s*[\'"]_blank[\'"][\s\S]*rel[\'"]?\s*=>\s*[\'"]noopener noreferrer[\'"]/s' => 'safe external domain links',
+    '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
+    '/data-first-url/' => 'first URL row data hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
 ];
 foreach ($viewRules as $pattern => $label) {
     $assertMatches($viewPath, $view, $pattern, $label);
 }
+$assertContainsInOrder($viewPath, $view, [
+    '序号',
+    '运营商/数据来源/批次',
+    'IP/端口/地域',
+    '网址',
+    '导出状态/业务状态/处理状态',
+    '发现时间',
+], 'infosec DNS aggregate table columns');
 
 $frontendForbidden = [
     $viewPath => $view,
@@ -568,9 +610,17 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
+$assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/confirm\s*\(/', 'batch/export confirmation');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/batchOpen[\s\S]*addEventListener\s*\(\s*[\'"]click[\'"]\s*,\s*submitBatchOpen/s', 'batch open click handler');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open\s*\([^,]+,\s*[\'"]_blank[\'"]\s*,\s*[\'"]noopener[\'"]\s*\)/', 'noopener batch window open');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/已尝试打开[\s\S]*attemptedCount/', 'attempted batch open message');
+$assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open[\s\S]{0,300}(?:===|==)\s*null|null\s*(?:===|==)[\s\S]{0,300}window\.open/', 'window.open null popup blocker check');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-first-url/', 'first URL lookup');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceCity[\s\S]*JSON\.parse[\s\S]*rebuildCityOptions/s', 'province/city linkage');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
 

@@ -14,10 +14,14 @@
     var rowChecks = root.querySelectorAll('[data-role="row-check"]');
     var batchStatus = root.querySelector('[data-role="batch-status"]');
     var batchSubmit = root.querySelector('[data-role="batch-submit"]');
+    var batchOpen = root.querySelector('[data-role="batch-open"]');
     var exportSubmit = root.querySelector('[data-role="export-submit"]');
+    var provinceFilter = root.querySelector('[data-role="province-filter"]');
+    var cityFilter = root.querySelector('[data-role="city-filter"]');
     var notice = root.querySelector('[data-role="notice"]');
     var batchStatusUrl = root.getAttribute('data-batch-status-url') || '';
     var exportLimit = Number(root.getAttribute('data-export-limit') || '0');
+    var provinceCity = {};
 
     root.__infosecDnsBound = true;
 
@@ -30,6 +34,12 @@
             return input.checked;
         }).map(function (input) {
             return input.value;
+        });
+    }
+
+    function selectedRowChecks() {
+        return asArray(rowChecks).filter(function (input) {
+            return input.checked;
         });
     }
 
@@ -82,6 +92,170 @@
         }
 
         return payload;
+    }
+
+    function closestRow(input) {
+        if (!input) {
+            return null;
+        }
+
+        if (typeof input.closest === 'function') {
+            return input.closest('tr');
+        }
+
+        var node = input.parentNode;
+        while (node && node !== root) {
+            if (node.nodeName && node.nodeName.toLowerCase() === 'tr') {
+                return node;
+            }
+            node = node.parentNode;
+        }
+
+        return null;
+    }
+
+    function normalizeOpenUrl(value) {
+        var url = String(value || '').trim();
+        var link;
+
+        if (url === '') {
+            return '';
+        }
+
+        link = document.createElement('a');
+        link.href = url;
+
+        if (link.protocol !== 'http:' && link.protocol !== 'https:') {
+            return '';
+        }
+
+        return link.href;
+    }
+
+    function firstRowUrl(input) {
+        var row = closestRow(input);
+        var url = normalizeOpenUrl(input ? input.getAttribute('data-first-url') : '');
+        var link;
+
+        if (url !== '') {
+            return url;
+        }
+
+        url = normalizeOpenUrl(row ? row.getAttribute('data-first-url') : '');
+        if (url !== '') {
+            return url;
+        }
+
+        link = row ? row.querySelector('[data-role="domain-url"], a[href]') : null;
+        return normalizeOpenUrl(link ? link.getAttribute('href') : '');
+    }
+
+    function submitBatchOpen() {
+        var checks = selectedRowChecks();
+        var attemptedCount = 0;
+        var skippedCount = 0;
+        var failedCount = 0;
+
+        if (checks.length === 0) {
+            setNotice('请先选择要打开的网址。', 'error');
+            return;
+        }
+
+        checks.forEach(function (input) {
+            var url = firstRowUrl(input);
+
+            if (url === '') {
+                skippedCount += 1;
+                return;
+            }
+
+            try {
+                window.open(url, '_blank', 'noopener');
+            } catch (error) {
+                failedCount += 1;
+                return;
+            }
+
+            attemptedCount += 1;
+        });
+
+        var message = '已尝试打开 ' + attemptedCount + ' 个网址，跳过 ' + skippedCount + ' 条无有效网址记录。';
+        if (failedCount > 0) {
+            message += ' 有 ' + failedCount + ' 条记录无法尝试打开，请稍后重试。';
+        }
+
+        setNotice(message, failedCount > 0 ? 'error' : 'info');
+    }
+
+    function parseProvinceCity() {
+        var raw = root.getAttribute('data-province-city') || '{}';
+
+        try {
+            provinceCity = JSON.parse(raw);
+        } catch (error) {
+            provinceCity = {};
+        }
+
+        if (!provinceCity || typeof provinceCity !== 'object' || Array.isArray(provinceCity)) {
+            provinceCity = {};
+        }
+    }
+
+    function appendCityOption(value, label) {
+        var option = document.createElement('option');
+
+        option.value = value;
+        option.textContent = label;
+        cityFilter.appendChild(option);
+    }
+
+    function allProvinceCities() {
+        var seen = {};
+        var cities = [];
+
+        Object.keys(provinceCity).forEach(function (province) {
+            if (!Array.isArray(provinceCity[province])) {
+                return;
+            }
+
+            provinceCity[province].forEach(function (city) {
+                var value = String(city || '').trim();
+                if (value === '' || seen[value]) {
+                    return;
+                }
+
+                seen[value] = true;
+                cities.push(value);
+            });
+        });
+
+        return cities;
+    }
+
+    function rebuildCityOptions() {
+        var selectedCity = cityFilter ? cityFilter.value : '';
+        var province = provinceFilter ? provinceFilter.value : '';
+        var cities = province === ''
+            ? allProvinceCities()
+            : (Array.isArray(provinceCity[province]) ? provinceCity[province] : []);
+
+        if (!cityFilter) {
+            return;
+        }
+
+        while (cityFilter.firstChild) {
+            cityFilter.removeChild(cityFilter.firstChild);
+        }
+
+        appendCityOption('', '全部城市');
+        cities.forEach(function (city) {
+            var value = String(city || '').trim();
+            if (value !== '') {
+                appendCityOption(value, value);
+            }
+        });
+
+        cityFilter.value = cities.indexOf(selectedCity) === -1 ? '' : selectedCity;
     }
 
     function submitBatchStatus() {
@@ -165,6 +339,15 @@
 
     if (batchSubmit && batchStatus) {
         batchSubmit.addEventListener('click', submitBatchStatus);
+    }
+
+    if (batchOpen) {
+        batchOpen.addEventListener('click', submitBatchOpen);
+    }
+
+    if (provinceFilter && cityFilter) {
+        parseProvinceCity();
+        provinceFilter.addEventListener('change', rebuildCityOptions);
     }
 
     if (exportSubmit) {
