@@ -281,11 +281,16 @@ class InfosecDnsFixtureController extends Controller
 
     private function effectiveBatchLimit(array $config): int
     {
-        $limit = $this->batchLimit > 0
+        $fixtureLimit = $this->batchLimit > 0
             ? $this->batchLimit
             : (int)($config['batchLimit'] ?? $config['batch_limit'] ?? 100);
 
-        return max(1, $limit);
+        $receiveBatchLimit = $fixtureLimit;
+        if (Yii::$app !== null) {
+            $receiveBatchLimit = (int)(Yii::$app->params['infosecApi']['receiveBatchLimit'] ?? $fixtureLimit);
+        }
+
+        return max(1, min(max(1, $fixtureLimit), max(1, $receiveBatchLimit)));
     }
 
     private function groupByBatchNo(array $samples): array

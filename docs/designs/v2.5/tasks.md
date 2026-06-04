@@ -149,7 +149,7 @@
   3. `grep -n "allow_fixture_state_fields\\|infosecDnsFixture\\|InfosecDnsFixtureController\\|fixture mode" tests/infosec/InfosecDnsPayloadSmoke.php tests/infosec/InfosecDnsStaticCheck.php` → 能命中新覆盖点
 
 ## task-07 · 增加夹具矩阵与命令切批 smoke
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04, task-05
 - 文件范围:
   - tests/infosec/InfosecDnsFixtureSmoke.php

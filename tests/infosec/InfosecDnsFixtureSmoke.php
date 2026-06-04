@@ -1,17 +1,30 @@
 <?php
 
+use app\commands\InfosecDnsFixtureController;
 use app\common\services\infosec\fixture\InfosecDnsFixtureDatasetService;
 use app\common\services\infosec\fixture\InfosecDnsFixtureHttpClient;
 use app\common\services\infosec\fixture\InfosecDnsFixtureReportService;
 use app\common\services\infosec\InfosecDnsApiAuthService;
 use app\common\services\infosec\InfosecDnsStatus;
+use yii\base\Module;
+use yii\console\Application;
+
+defined('YII_DEBUG') or define('YII_DEBUG', false);
+defined('YII_ENV') or define('YII_ENV', 'test');
 
 $root = dirname(__DIR__, 2);
+require $root . '/vendor/autoload.php';
+require $root . '/vendor/yiisoft/yii2/Yii.php';
+
+Yii::setAlias('@app', $root);
+Yii::$app = null;
+
 require $root . '/common/services/infosec/InfosecDnsApiAuthService.php';
 require $root . '/common/services/infosec/InfosecDnsStatus.php';
 require $root . '/common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
 require $root . '/common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php';
 require $root . '/common/services/infosec/fixture/InfosecDnsFixtureReportService.php';
+require $root . '/commands/InfosecDnsFixtureController.php';
 
 $fail = static function (string $message): void {
     fwrite(STDERR, $message . PHP_EOL);
@@ -21,6 +34,12 @@ $fail = static function (string $message): void {
 $assertTrue = static function ($actual, string $message) use ($fail): void {
     if ($actual !== true) {
         $fail($message . ' Expected true, got ' . var_export($actual, true));
+    }
+};
+
+$assertFalse = static function ($actual, string $message) use ($fail): void {
+    if ($actual !== false) {
+        $fail($message . ' Expected false, got ' . var_export($actual, true));
     }
 };
 
@@ -52,6 +71,33 @@ $assertArrayHasKey = static function (string $key, array $array, string $message
     if (!array_key_exists($key, $array)) {
         $fail($message . ' Missing key ' . var_export($key, true));
     }
+};
+
+$controllerMethod = static function (InfosecDnsFixtureController $controller, string $method, array $arguments = []) {
+    $reflection = new ReflectionClass($controller);
+    $reflectedMethod = $reflection->getMethod($method);
+    $reflectedMethod->setAccessible(true);
+
+    return $reflectedMethod->invokeArgs($controller, $arguments);
+};
+
+$setControllerDataset = static function (InfosecDnsFixtureController $controller, InfosecDnsFixtureDatasetService $dataset): void {
+    $reflection = new ReflectionClass($controller);
+    $property = $reflection->getProperty('datasetService');
+    $property->setAccessible(true);
+    $property->setValue($controller, $dataset);
+};
+
+$setConsoleApp = static function (array $params = []) use ($root): void {
+    Yii::$app = new Application([
+        'id' => 'fixture-smoke',
+        'basePath' => $root,
+        'params' => $params,
+    ]);
+};
+
+$fixtureController = static function (): InfosecDnsFixtureController {
+    return new InfosecDnsFixtureController('infosec-dns-fixture', new Module('fixture-smoke'));
 };
 
 $service = new InfosecDnsFixtureDatasetService();
@@ -118,6 +164,86 @@ foreach ($payloads as $payload) {
 foreach ($payloadsByMerchant as $merchantId => $merchantPayloads) {
     $assertSame(count($groups[$merchantId]), count($merchantPayloads), 'Payload grouping should keep merchant sample counts.');
 }
+
+$controllerConfig = [
+    'baseUrl' => 'https://icp-fixture.example.test',
+    'receivePath' => InfosecDnsFixtureHttpClient::DEFAULT_RECEIVE_PATH,
+    'batchLimit' => 4,
+    'clients' => [
+        ['merchant_id' => 25001, 'app_key' => 'merchant-a-key', 'secret' => 'merchant-a-secret'],
+        ['merchant_id' => 25002, 'app_key' => 'merchant-b-key', 'secret' => 'merchant-b-secret'],
+    ],
+];
+
+$setConsoleApp([
+    'infosecApi' => [
+        'receiveBatchLimit' => 2,
+    ],
+]);
+$controller = $fixtureController();
+$effectiveBatchLimit = $controllerMethod($controller, 'effectiveBatchLimit', [$controllerConfig]);
+$assertSame(2, $effectiveBatchLimit, 'Command batchLimit must not exceed infosecApi receiveBatchLimit.');
+
+$syntheticSamples = [];
+for ($i = 0; $i < 5; $i++) {
+    $syntheticSamples[] = array_merge($samples[0], [
+        'merchant_id' => 25001,
+        'third_id' => 25000001 + $i,
+        'batch_no' => 'V25-LC-BATCH-LIMIT',
+        'dns_index' => 'V25-LC-LIMIT-' . ($i + 1),
+    ]);
+}
+$syntheticDataset = new class($syntheticSamples) extends InfosecDnsFixtureDatasetService {
+    private array $samples;
+
+    public function __construct(array $samples)
+    {
+        $this->samples = $samples;
+    }
+
+    public function getSamples(string $profile = self::PROFILE_BASE): array
+    {
+        return $this->samples;
+    }
+};
+$setControllerDataset($controller, $syntheticDataset);
+$limitedConfig = array_merge($controllerConfig, ['batchLimit' => $effectiveBatchLimit]);
+$limitedBatches = $controllerMethod($controller, 'allBatches', [InfosecDnsFixtureDatasetService::PROFILE_BASE, $limitedConfig]);
+$assertSame(3, count($limitedBatches), 'Command should split five same-batch samples into three chunks at receiveBatchLimit=2.');
+foreach ($limitedBatches as $batch) {
+    if (count($batch['payloads']) > $effectiveBatchLimit) {
+        $fail('Command batch payload count exceeded receiveBatchLimit: ' . count($batch['payloads']));
+    }
+    if (count($batch['payloads']) > (int)$controllerConfig['batchLimit']) {
+        $fail('Command batch payload count exceeded fixture batchLimit: ' . count($batch['payloads']));
+    }
+}
+
+$setConsoleApp([
+    'infosecApi' => [
+        'receiveBatchLimit' => 10,
+    ],
+]);
+$fixtureLimitController = $fixtureController();
+$fixtureConfigLimit = $controllerMethod($fixtureLimitController, 'effectiveBatchLimit', [$controllerConfig]);
+$assertSame(4, $fixtureConfigLimit, 'Command batchLimit should use fixture config when receiveBatchLimit is higher.');
+
+$duplicateController = $fixtureController();
+$duplicateBatches = $controllerMethod($duplicateController, 'duplicateBatches', [
+    InfosecDnsFixtureDatasetService::PROFILE_BASE,
+    array_merge($controllerConfig, ['batchLimit' => 10]),
+]);
+$datasetThirdIds = array_map('intval', array_column($samples, 'third_id'));
+$duplicateThirdIds = [];
+foreach ($duplicateBatches as $batch) {
+    foreach ($batch['payloads'] as $payload) {
+        $duplicateThirdIds[] = (int)$payload['third_id'];
+        $assertContains((int)$payload['third_id'], $datasetThirdIds, 'Duplicate fixture sample must belong to fixed dataset.');
+    }
+}
+sort($duplicateThirdIds);
+$assertSame([25000001, 25010001], $duplicateThirdIds, 'Duplicate command should replay only fixed third_id samples.');
+Yii::$app = null;
 
 $httpClient = new InfosecDnsFixtureHttpClient();
 $fixtureConfig = [
@@ -266,11 +392,6 @@ $assertSame(0, $report['failures'][0]['index'], 'Report should keep failure inde
 $assertSame(25010001, $report['failures'][0]['third_id'], 'Report should keep failure third_id.');
 $assertSame('JSON_INVALID', $report['failures'][1]['code'], 'Report should classify JSON failures.');
 $assertSame($summary['sample_count'], $report['coverage']['sample_count'], 'Report should include coverage matrix summary.');
-$assertFalse = static function ($actual, string $message) use ($fail): void {
-    if ($actual !== false) {
-        $fail($message . ' Expected false, got ' . var_export($actual, true));
-    }
-};
 $assertFalse($report['all_success_or_duplicate'], 'Report should flag non-OK failure summary.');
 
 echo 'fixture smoke passed: merchants=' . $summary['merchant_count']
