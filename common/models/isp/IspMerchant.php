@@ -1,12 +1,12 @@
 <?php
 
-namespace app\common\models\infosec;
+namespace app\common\models\isp;
 
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
- * ActiveRecord model for infosec API merchant credentials.
+ * ActiveRecord model for ISP merchant API credentials.
  *
  * @property int $id
  * @property int $merchant_id
@@ -19,14 +19,14 @@ use yii\db\ActiveRecord;
  * @property string $created_time
  * @property string $updated_time
  */
-class InfosecApiMerchant extends ActiveRecord
+class IspMerchant extends ActiveRecord
 {
     public const STATUS_DISABLED = 0;
     public const STATUS_ENABLED = 1;
 
     public static function tableName()
     {
-        return '{{%infosec_api_merchant}}';
+        return '{{%isp_merchant}}';
     }
 
     public function rules()
@@ -83,7 +83,7 @@ class InfosecApiMerchant extends ActiveRecord
             'secret' => (string)$this->secret,
             'status' => $this->isEnabled(),
             'allow_fixture_state_fields' => (int)$this->allow_fixture_state_fields === 1,
-            'source' => 'infosec_api_merchant',
+            'source' => 'isp_merchant',
         ];
     }
 }

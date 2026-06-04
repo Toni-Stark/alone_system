@@ -160,9 +160,6 @@ class InfosecDnsFixtureController extends Controller
         if (!is_array($config)) {
             throw new InvalidArgumentException('infosecDnsFixture config is invalid.');
         }
-        if (empty($config['enabled'])) {
-            throw new InvalidArgumentException('infosecDnsFixture is disabled. Set ICP_PLATFORM_INFOSEC_DNS_FIXTURE_ENABLED=1 to send fixture data.');
-        }
         if (trim((string)($config['baseUrl'] ?? $config['base_url'] ?? '')) === '') {
             throw new InvalidArgumentException('infosecDnsFixture baseUrl is required.');
         }

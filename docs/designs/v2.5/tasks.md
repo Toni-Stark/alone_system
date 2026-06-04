@@ -201,8 +201,8 @@
 - 状态: done
 - 依赖: task-01, task-06, task-08
 - 文件范围:
-  - migrations/m260604_000900_create_infosec_api_merchant_table.php (新建)
-  - common/models/infosec/InfosecApiMerchant.php (新建)
+  - migrations/m260604_000900_create_isp_merchant_table.php (新建)
+  - common/models/isp/IspMerchant.php (新建)
   - common/services/infosec/InfosecDnsApiAuthService.php
   - tests/infosec/InfosecDnsStaticCheck.php
   - docs/designs/v2.5/README.md
@@ -215,12 +215,12 @@
 - 任务目的: 修复 bugfix-01 描述的问题
 - 原始描述: 当前 `/api/infosec/received` 的商户鉴权凭证只来自 `params['infosecApi']['clients']` 环境配置，导致商户信息、app key、secret、状态和夹具授权没有独立业务表维护；这会让 API 设计不可维护，也无法由商户资料提供登录凭证。期望新增独立商户信息/凭证表，至少包含 `merchant_id`、商户名称、`app_key`、`secret`、状态、是否允许夹具状态字段、备注和时间字段；`InfosecDnsApiAuthService` 优先从商户表读取启用凭证，解析出可信 `merchant_id`；fixture console 的发送端 client 可以保留环境变量作为本地发送配置，但服务端接收鉴权必须支持从商户表读取。边界是不引入旧系统商户表依赖；不把商户信息混入 staff/RBAC 表；不让请求体里的 `merchant_id` 成为可信来源；不提交真实生产 secret。验收需提供建表迁移、模型、鉴权服务改造、smoke/静态检查覆盖，并给出可执行的商户测试数据 SQL。
 - 实现入口: common/services/infosec/InfosecDnsApiAuthService.php:43, common/services/infosec/InfosecDnsApiAuthService.php:176；参考 migrations/m260529_000700_create_infosec_dns_table.php:1, common/models/infosec/InfosecDns.php:43, tests/infosec/InfosecDnsStaticCheck.php:339
-- 期望行为: 服务端 API 鉴权根据 app key 优先查询独立信安 API 商户凭证表，只接受启用且配置完整的凭证记录，使用表内 secret 校验签名并把表内 `merchant_id` 和 `allow_fixture_state_fields` 写入 auth context；仅当表内不存在匹配记录时才兼容回退到环境配置 client。fixture console 的本地发送端仍可使用 `infosecDnsFixture.clients` 环境变量配置 app key/secret，但请求体中的 `merchant_id` 不参与可信商户判定。
+- 期望行为: 服务端 API 鉴权根据 app key 优先查询独立 `isp_merchant` 商户凭证表，只接受启用且配置完整的凭证记录，使用表内 secret 校验签名并把表内 `merchant_id` 和 `allow_fixture_state_fields` 写入 auth context；仅当表内不存在匹配记录时才兼容回退到环境配置 client。fixture console 的本地发送端仍可使用 `infosecDnsFixture.clients` 环境变量配置 app key/secret，但请求体中的 `merchant_id` 不参与可信商户判定。
 - 范围边界:
   - 必须: 新增建表迁移和 ActiveRecord 模型，字段至少包含 `merchant_id`、商户名称、`app_key`、`secret`、状态、是否允许夹具状态字段、备注、创建时间和更新时间；为 `app_key` 增加唯一索引；README 给出占位符形式的可执行测试商户 SQL。
   - 不能: 不能改动与本 bug 无关的模块；不能改变 `InfosecDnsApiAuthService::baseString()` 的 METHOD/path/timestamp/nonce/body-sha256 签名语义；不能让 `allow_fixture_state_fields` 参与签名 base string 或 nonce 校验。
   - 不做: 不实现后台商户资料管理页面，不迁移或依赖旧系统商户表，不移除 fixture console 的本地发送配置。
 - 验收标准:
-  1. `php -l migrations/m260604_000900_create_infosec_api_merchant_table.php && php -l common/models/infosec/InfosecApiMerchant.php && php -l common/services/infosec/InfosecDnsApiAuthService.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 四个文件均输出 `No syntax errors detected`
-  2. `grep -n "infosec_api_merchant\\|InfosecApiMerchant\\|allow_fixture_state_fields\\|app_key\\|merchant_id" migrations/m260604_000900_create_infosec_api_merchant_table.php common/models/infosec/InfosecApiMerchant.php common/services/infosec/InfosecDnsApiAuthService.php tests/infosec/InfosecDnsStaticCheck.php docs/designs/v2.5/README.md` → 能命中独立表、模型、鉴权上下文字段和测试 SQL 说明
+  1. `php -l migrations/m260604_000900_create_isp_merchant_table.php && php -l common/models/isp/IspMerchant.php && php -l common/services/infosec/InfosecDnsApiAuthService.php && php -l tests/infosec/InfosecDnsStaticCheck.php` → 四个文件均输出 `No syntax errors detected`
+  2. `grep -n "isp_merchant\\|IspMerchant\\|allow_fixture_state_fields\\|app_key\\|merchant_id" migrations/m260604_000900_create_isp_merchant_table.php common/models/isp/IspMerchant.php common/services/infosec/InfosecDnsApiAuthService.php tests/infosec/InfosecDnsStaticCheck.php docs/designs/v2.5/README.md` → 能命中独立表、模型、鉴权上下文字段和测试 SQL 说明
   3. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出静态检查通过信息且覆盖商户凭证表优先鉴权、环境配置回退、请求体 merchant_id 不可信和敏感 secret 不落库到文档示例

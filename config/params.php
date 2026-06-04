@@ -131,8 +131,7 @@ return [
         'exportLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_EXPORT_LIMIT', 5000)),
     ],
     'infosecDnsFixture' => [
-        'enabled' => $envBool('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_ENABLED', false),
-        'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL') ?: ''), '/'),
+        'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL') ?: 'http://192.168.10.35:8080'), '/'),
         'receivePath' => (string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH') ?: '/api/infosec/received'),
         'timeout' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT', 5)),
         'batchLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT', $infosecApiReceiveBatchLimit)),

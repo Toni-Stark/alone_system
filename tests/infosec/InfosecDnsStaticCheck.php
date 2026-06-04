@@ -199,9 +199,9 @@ $assertNoLegacyAdminMenuReferences = static function (array $scanRoots) use ($ro
 
 $targets = [
     'migrations/m260529_000700_create_infosec_dns_table.php',
-    'migrations/m260604_000900_create_infosec_api_merchant_table.php',
+    'migrations/m260604_000900_create_isp_merchant_table.php',
     'common/models/infosec/InfosecDns.php',
-    'common/models/infosec/InfosecApiMerchant.php',
+    'common/models/isp/IspMerchant.php',
     'common/services/infosec/InfosecDnsStatus.php',
     'common/services/infosec/InfosecDnsPayloadService.php',
     'common/services/infosec/InfosecDnsApiAuthService.php',
@@ -268,15 +268,15 @@ foreach ($migrationRules as $pattern => $label) {
     $assertMatches($migrationPath, $migration, $pattern, $label);
 }
 
-$apiMerchantMigrationPath = 'migrations/m260604_000900_create_infosec_api_merchant_table.php';
+$apiMerchantMigrationPath = 'migrations/m260604_000900_create_isp_merchant_table.php';
 $apiMerchantMigration = $contents[$apiMerchantMigrationPath];
 $apiMerchantMigrationRules = [
-    '/class\s+m260604_000900_create_infosec_api_merchant_table\s+extends\s+Migration/' => 'infosec API merchant migration class',
-    '/\{\{%infosec_api_merchant\}\}/' => 'infosec_api_merchant table name',
-    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields[\s\S]*note[\s\S]*created_time[\s\S]*updated_time/' => 'infosec API merchant credential fields',
-    '/createIndex\s*\(\s*[\'"]uk_infosec_api_merchant_app_key[\'"]\s*,\s*\$this->tableName\s*,\s*[\'"]app_key[\'"]\s*,\s*true\s*\)/' => 'unique app_key index',
+    '/class\s+m260604_000900_create_isp_merchant_table\s+extends\s+Migration/' => 'ISP merchant migration class',
+    '/\{\{%isp_merchant\}\}/' => 'isp_merchant table name',
+    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields[\s\S]*note[\s\S]*created_time[\s\S]*updated_time/' => 'ISP merchant credential fields',
+    '/createIndex\s*\(\s*[\'"]uk_isp_merchant_app_key[\'"]\s*,\s*\$this->tableName\s*,\s*[\'"]app_key[\'"]\s*,\s*true\s*\)/' => 'unique app_key index',
     '/tableExists\s*\(\s*\$this->tableName\s*\)/' => 'safeUp table existence guard',
-    '/isInfosecApiMerchantTableOwnedByMigration\s*\(\s*\)/' => 'safeDown ownership guard',
+    '/isIspMerchantTableOwnedByMigration\s*\(\s*\)/' => 'safeDown ownership guard',
     '/dropTable\s*\(\s*\$this->tableName\s*\)/' => 'guarded safeDown drop',
     '/utf8mb4_unicode_ci/' => 'utf8mb4 table option',
 ];
@@ -303,12 +303,12 @@ foreach ($modelRules as $pattern => $label) {
 }
 $assertNotMatches($modelPath, $model, '/function\s+getDb\s*\(/i', 'custom getDb override');
 
-$apiMerchantModelPath = 'common/models/infosec/InfosecApiMerchant.php';
+$apiMerchantModelPath = 'common/models/isp/IspMerchant.php';
 $apiMerchantModel = $contents[$apiMerchantModelPath];
 $apiMerchantModelRules = [
-    '/namespace\s+app\\\\common\\\\models\\\\infosec\s*;/' => 'infosec API merchant model namespace',
-    '/class\s+InfosecApiMerchant\s+extends\s+ActiveRecord/' => 'InfosecApiMerchant ActiveRecord class',
-    '/return\s+[\'"]\{\{%infosec_api_merchant\}\}[\'"]\s*;/' => 'infosec_api_merchant tableName',
+    '/namespace\s+app\\\\common\\\\models\\\\isp\s*;/' => 'ISP merchant model namespace',
+    '/class\s+IspMerchant\s+extends\s+ActiveRecord/' => 'IspMerchant ActiveRecord class',
+    '/return\s+[\'"]\{\{%isp_merchant\}\}[\'"]\s*;/' => 'isp_merchant tableName',
     '/STATUS_DISABLED\s*=\s*0/' => 'disabled merchant status',
     '/STATUS_ENABLED\s*=\s*1/' => 'enabled merchant status',
     '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields/' => 'merchant credential attributes',
@@ -378,7 +378,7 @@ $authPath = 'common/services/infosec/InfosecDnsApiAuthService.php';
 $auth = $contents[$authPath];
 $authRules = [
     '/class\s+InfosecDnsApiAuthService\b/' => 'API auth service class',
-    '/use\s+app\\\\common\\\\models\\\\infosec\\\\InfosecApiMerchant\s*;/' => 'independent merchant credential model dependency',
+    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'independent merchant credential model dependency',
     '/app_key[\s\S]*timestamp[\s\S]*nonce[\s\S]*sign/' => 'signature input fields',
     '/hash_hmac\s*\(\s*[\'"]sha256[\'"]/' => 'HMAC-SHA256 signature',
     '/hash_equals\s*\(/' => 'constant time signature comparison',
@@ -386,7 +386,7 @@ $authRules = [
     '/merchant_id/' => 'trusted merchant context from credential source',
     '/secret/' => 'client secret lookup',
     '/allow_fixture_state_fields/' => 'fixture state fields auth context flag',
-    '/InfosecApiMerchant::findByAppKey\s*\(\s*\$appKey\s*\)/' => 'infosec_api_merchant app_key lookup',
+    '/IspMerchant::findByAppKey\s*\(\s*\$appKey\s*\)/' => 'isp_merchant app_key lookup',
     '/configuredClient\s*\(\s*\$appKey\s*\)/' => 'environment client fallback',
     '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
     '/baseString\s*\(/' => 'canonical signature base string',
@@ -432,6 +432,9 @@ $queryRules = [
     '/buildBackendFilterOptions\s*\([^)]*\$filters[^)]*\$merchantId/' => 'backend filter option builder',
     '/buildResultSyncQuery\s*\([^)]*\$merchantId/' => 'result sync merchant context',
     '/merchant_id/' => 'merchant_id isolation',
+    '/applyBackendMerchantScope\s*\(/' => 'backend all-source merchant scope helper',
+    '/if\s*\(\s*\$merchantId\s*>\s*0\s*\)\s*\{[\s\S]*merchant_id[\s\S]*\$merchantId/' => 'backend merchant filter only when selected',
+    '/buildResultSyncQuery[\s\S]*requireMerchantId\s*\(\s*\$merchantId\s*\)/' => 'result sync still requires merchant context',
     '/BACKEND_DEFAULT_RANGE_DAYS/' => 'default backend date range',
     '/applyBackendDateRange\s*\(/' => 'backend date range filter',
     '/provinceCityOptions\s*\(/' => 'province/city option builder',
@@ -540,9 +543,14 @@ $backendRules = [
     '/InfosecDnsQueryService/' => 'query service dependency',
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
+    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'ISP merchant model dependency',
     '/merchantContext\s*\(/' => 'merchant context enforcement',
     '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
-    '/\$canSelectMerchant\s*&&\s*\$requestedMerchantId\s*>\s*0\s*\?\s*\$requestedMerchantId\s*:\s*\$identityMerchantId/' => 'super admin merchant filter falls back to explicit identity merchant',
+    '/availableMerchantOptions\s*\(/' => 'merchant options loaded from ISP merchant table',
+    '/isset\s*\(\s*\$merchantOptions\[\(string\)\$requestedMerchantId\]\s*\)/' => 'requested merchant must exist in ISP merchant options',
+    '/IspMerchant::find\s*\(\s*\)[\s\S]*status[\s\S]*IspMerchant::STATUS_ENABLED/' => 'only enabled ISP merchants are selectable',
+    '/\[[\'"]0[\'"]\s*=>\s*[\'"]全部来源[\'"]\]/' => 'super admin all source merchant option',
+    '/\$merchantId\s*=\s*0\s*;/' => 'super admin default all source selection',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -778,6 +786,7 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
+$assertMatches($backendPath, $backend, '/全部来源/', 'all source merchant option label');
 $assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');
@@ -795,9 +804,9 @@ $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/in
 $readmePath = 'docs/designs/v2.5/README.md';
 $readme = $contents[$readmePath];
 $readmeRules = [
-    '/INSERT\s+INTO\s+`?infosec_api_merchant`?/i' => 'infosec API merchant test SQL',
+    '/INSERT\s+INTO\s+`?isp_merchant`?/i' => 'ISP merchant test SQL',
     '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields/' => 'test SQL merchant credential columns',
-    '/CHANGE_ME_INFOSEC_APP_KEY_A[\s\S]*CHANGE_ME_INFOSEC_APP_SECRET_A/' => 'placeholder app key and secret',
+    '/CHANGE_ME_ISP_APP_KEY_A[\s\S]*CHANGE_ME_ISP_APP_SECRET_A/' => 'placeholder app key and secret',
     '/生产环境不应配置\s+`allow_fixture_state_fields=true`/' => 'fixture state production warning',
     '/请求体中的\s+`merchant_id`\s+不作为可信商户来源/' => 'request body merchant_id untrusted documentation',
 ];

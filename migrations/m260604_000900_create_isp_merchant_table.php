@@ -3,21 +3,21 @@
 use yii\db\Migration;
 
 /**
- * Creates independent merchant credentials for infosec API authentication.
+ * Creates independent ISP merchant credentials for API authentication.
  */
-class m260604_000900_create_infosec_api_merchant_table extends Migration
+class m260604_000900_create_isp_merchant_table extends Migration
 {
     private string $tableOptions = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    private string $tableName = '{{%infosec_api_merchant}}';
+    private string $tableName = '{{%isp_merchant}}';
 
     public function safeUp()
     {
         if ($this->tableExists($this->tableName)) {
-            if ($this->isInfosecApiMerchantTableOwnedByMigration()) {
+            if ($this->isIspMerchantTableOwnedByMigration()) {
                 return;
             }
 
-            throw new RuntimeException('Table {{%infosec_api_merchant}} already exists but does not match this migration.');
+            throw new RuntimeException('Table {{%isp_merchant}} already exists but does not match this migration.');
         }
 
         $this->createTable($this->tableName, [
@@ -31,21 +31,21 @@ class m260604_000900_create_infosec_api_merchant_table extends Migration
             'note' => $this->string(2000)->notNull()->defaultValue('')->comment('备注'),
             'created_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP')->comment('创建时间'),
             'updated_time' => $this->dateTime()->notNull()->defaultExpression('CURRENT_TIMESTAMP')->append('ON UPDATE CURRENT_TIMESTAMP')->comment('更新时间'),
-        ], $this->tableOptions . " COMMENT='信安API商户凭证'");
+        ], $this->tableOptions . " COMMENT='ISP商户凭证'");
 
-        $this->createIndex('uk_infosec_api_merchant_app_key', $this->tableName, 'app_key', true);
-        $this->createIndex('idx_infosec_api_merchant_merchant_id', $this->tableName, ['merchant_id', 'id']);
-        $this->createIndex('idx_infosec_api_merchant_status', $this->tableName, ['status', 'id']);
+        $this->createIndex('uk_isp_merchant_app_key', $this->tableName, 'app_key', true);
+        $this->createIndex('idx_isp_merchant_merchant_id', $this->tableName, ['merchant_id', 'id']);
+        $this->createIndex('idx_isp_merchant_status', $this->tableName, ['status', 'id']);
     }
 
     public function safeDown()
     {
-        if ($this->isInfosecApiMerchantTableOwnedByMigration()) {
+        if ($this->isIspMerchantTableOwnedByMigration()) {
             $this->dropTable($this->tableName);
         }
     }
 
-    private function isInfosecApiMerchantTableOwnedByMigration(): bool
+    private function isIspMerchantTableOwnedByMigration(): bool
     {
         return $this->tableHasColumns($this->tableName, [
             'id',
@@ -59,9 +59,9 @@ class m260604_000900_create_infosec_api_merchant_table extends Migration
             'created_time',
             'updated_time',
         ]) && $this->tableHasIndexes($this->tableName, [
-            'uk_infosec_api_merchant_app_key',
-            'idx_infosec_api_merchant_merchant_id',
-            'idx_infosec_api_merchant_status',
+            'uk_isp_merchant_app_key',
+            'idx_isp_merchant_merchant_id',
+            'idx_isp_merchant_status',
         ]);
     }
 

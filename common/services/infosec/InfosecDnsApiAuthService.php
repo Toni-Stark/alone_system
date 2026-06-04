@@ -2,7 +2,7 @@
 
 namespace app\common\services\infosec;
 
-use app\common\models\infosec\InfosecApiMerchant;
+use app\common\models\isp\IspMerchant;
 use app\common\services\applog\AppLogService;
 use Throwable;
 use Yii;
@@ -187,12 +187,12 @@ class InfosecDnsApiAuthService
     private function merchantClient(string $appKey): ?array
     {
         try {
-            $merchant = InfosecApiMerchant::findByAppKey($appKey)->one();
+            $merchant = IspMerchant::findByAppKey($appKey)->one();
         } catch (Throwable $e) {
             return null;
         }
 
-        return $merchant instanceof InfosecApiMerchant ? $merchant->toAuthClient() : null;
+        return $merchant instanceof IspMerchant ? $merchant->toAuthClient() : null;
     }
 
     private function configuredClient(string $appKey): ?array
