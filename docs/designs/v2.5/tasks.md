@@ -1,7 +1,7 @@
 # Tasks - v2.5
 
 ## task-01 · 增加夹具客户端配置与鉴权上下文
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php

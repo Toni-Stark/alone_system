@@ -67,6 +67,7 @@ class InfosecDnsApiAuthService
             'message' => '鉴权通过。',
             'merchant_id' => $merchantId,
             'app_key' => $appKey,
+            'allow_fixture_state_fields' => !empty($client['allow_fixture_state_fields']),
         ];
     }
 

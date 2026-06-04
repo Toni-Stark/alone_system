@@ -18,7 +18,70 @@ $envBool = static function (string $name, bool $default): bool {
     return in_array(strtolower((string)$value), ['1', 'true', 'yes', 'on'], true);
 };
 
+$boolValue = static function ($value): bool {
+    if (is_bool($value)) {
+        return $value;
+    }
+
+    if (is_int($value)) {
+        return $value === 1;
+    }
+
+    if (is_string($value)) {
+        return in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    return false;
+};
+
+$envJsonArray = static function (string $name): array {
+    $value = getenv($name);
+    if ($value === false || trim((string)$value) === '') {
+        return [];
+    }
+
+    $decoded = json_decode((string)$value, true);
+
+    return is_array($decoded) ? $decoded : [];
+};
+
+$normalizeInfosecApiClient = static function (array $client) use ($boolValue): array {
+    return [
+        'merchant_id' => max(0, (int)($client['merchant_id'] ?? 0)),
+        'secret' => (string)($client['secret'] ?? ''),
+        'status' => (int)($client['status'] ?? 0),
+        'allow_fixture_state_fields' => $boolValue($client['allow_fixture_state_fields'] ?? false),
+    ];
+};
+
 $infosecApiClientAppKey = (string)(getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY') ?: '');
+$infosecApiClients = [];
+if ($infosecApiClientAppKey !== '') {
+    $infosecApiClients[$infosecApiClientAppKey] = $normalizeInfosecApiClient([
+        'merchant_id' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID', 0),
+        'secret' => getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET') ?: '',
+        'status' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS', 0),
+        'allow_fixture_state_fields' => $envBool('ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS', false),
+    ]);
+}
+
+foreach ($envJsonArray('ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON') as $clientKey => $clientConfig) {
+    if (!is_array($clientConfig)) {
+        continue;
+    }
+
+    $clientAppKey = is_int($clientKey)
+        ? (string)($clientConfig['app_key'] ?? '')
+        : (string)($clientConfig['app_key'] ?? $clientKey);
+    $clientAppKey = trim($clientAppKey);
+    if ($clientAppKey === '') {
+        continue;
+    }
+
+    $infosecApiClients[$clientAppKey] = $normalizeInfosecApiClient($clientConfig);
+}
+
+$infosecApiReceiveBatchLimit = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_RECEIVE_BATCH_LIMIT', 100));
 
 return [
     'systemName' => 'ICP Platform',
@@ -56,14 +119,8 @@ return [
     'infosecApi' => [
         'signatureWindow' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW', 300)),
         'nonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_NONCE_TTL', 300)),
-        'receiveBatchLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_RECEIVE_BATCH_LIMIT', 100)),
-        'clients' => $infosecApiClientAppKey === '' ? [] : [
-            $infosecApiClientAppKey => [
-                'merchant_id' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID', 0),
-                'secret' => getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET') ?: '',
-                'status' => $envInt('ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS', 0),
-            ],
-        ],
+        'receiveBatchLimit' => $infosecApiReceiveBatchLimit,
+        'clients' => $infosecApiClients,
     ],
     'infosecDns' => [
         'resultSyncDefaultLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_RESULT_SYNC_DEFAULT_LIMIT', 20)),
@@ -72,6 +129,14 @@ return [
         'legacySyncMaxLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_LEGACY_SYNC_MAX_LIMIT', 100)),
         'backendDefaultDateRangeDays' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_BACKEND_DEFAULT_DATE_RANGE_DAYS', 7)),
         'exportLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_EXPORT_LIMIT', 5000)),
+    ],
+    'infosecDnsFixture' => [
+        'enabled' => $envBool('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_ENABLED', false),
+        'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL') ?: ''), '/'),
+        'receivePath' => (string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH') ?: '/api/infosec/received'),
+        'timeout' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT', 5)),
+        'batchLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT', $infosecApiReceiveBatchLimit)),
+        'clients' => $envJsonArray('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON'),
     ],
     'auth' => [
         'authCookieName' => getenv('ICP_PLATFORM_AUTH_COOKIE_NAME') ?: 'icp_staff_auth',

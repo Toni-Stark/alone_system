@@ -324,12 +324,15 @@ $authRules = [
     '/NONCE_CACHE_PREFIX|cache->add|localNonces/' => 'nonce replay protection',
     '/merchant_id/' => 'trusted merchant context from client config',
     '/secret/' => 'client secret lookup',
+    '/allow_fixture_state_fields/' => 'fixture state fields auth context flag',
     '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
     '/baseString\s*\(/' => 'canonical signature base string',
 ];
 foreach ($authRules as $pattern => $label) {
     $assertMatches($authPath, $auth, $pattern, $label);
 }
+$authBaseString = $extractMethod($authPath, $auth, 'baseString');
+$assertNotMatches($authPath, $authBaseString, '/allow_fixture_state_fields/', 'fixture state flag in signature base string');
 
 $receivePath = 'common/services/infosec/InfosecDnsReceiveService.php';
 $receive = $contents[$receivePath];
@@ -495,6 +498,10 @@ $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
     '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
+    '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
+    '/allow_fixture_state_fields/' => 'fixture state fields client capability config',
+    '/infosecDnsFixture[\s\S]*enabled[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
     '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
