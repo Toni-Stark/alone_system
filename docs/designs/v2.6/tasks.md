@@ -82,7 +82,7 @@
   3. `grep -n "window.open" web/js/icp/infosec-dns/index.js` -> 能命中打开逻辑
 
 ## task-04 · ICP 插件路由、JSON 守卫与 RBAC
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - config/web.php

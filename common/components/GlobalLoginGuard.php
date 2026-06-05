@@ -19,6 +19,11 @@ class GlobalLoginGuard implements BootstrapInterface
 
     public array $publicPrefixes = [];
 
+    public array $jsonPublicRoutes = [
+        'icp/infosec-dns/plugin-task',
+        'icp/infosec-dns/plugin-result',
+    ];
+
     public string $loginRoute = 'home/user/login';
 
     public function bootstrap($app): void
@@ -70,6 +75,10 @@ class GlobalLoginGuard implements BootstrapInterface
             return true;
         }
 
+        if ($this->isJsonPublicRoute($path, $route)) {
+            return true;
+        }
+
         foreach ($this->publicPrefixes as $prefix) {
             $prefix = trim((string)$prefix, '/');
             if ($prefix !== '' && ($path === $prefix || strpos($path, $prefix . '/') === 0)) {
@@ -78,6 +87,13 @@ class GlobalLoginGuard implements BootstrapInterface
         }
 
         return false;
+    }
+
+    private function isJsonPublicRoute(string $path, string $route): bool
+    {
+        $jsonPublicRoutes = array_map(static fn($item): string => trim((string)$item, '/'), $this->jsonPublicRoutes);
+
+        return in_array($path, $jsonPublicRoutes, true) || in_array($route, $jsonPublicRoutes, true);
     }
 
     private function resolveRoute(Application $app): string
@@ -99,6 +115,7 @@ class GlobalLoginGuard implements BootstrapInterface
         return $request->isAjax
             || stripos((string)$request->contentType, 'application/json') !== false
             || strpos($accept, 'application/json') !== false
+            || $this->isJsonPublicRoute(trim((string)$request->pathInfo, '/'), $this->resolveRoute($app))
             || strpos(trim((string)$request->pathInfo, '/'), 'api/') === 0;
     }
 
