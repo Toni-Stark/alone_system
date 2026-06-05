@@ -199,7 +199,7 @@
   3. php tests/infosec/InfosecDnsPayloadSmoke.php -> 输出 InfosecDnsPayload smoke passed.
 
 ## task-09 · 更新公共路由与配置相关静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03, task-04
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php

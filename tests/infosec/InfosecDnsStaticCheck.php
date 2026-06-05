@@ -638,30 +638,59 @@ foreach ($pluginServiceRules as $pattern => $label) {
 
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
-$webRules = [
-    '/[\'"]POST api\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'current received API route',
-    '/[\'"]GET,POST api\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'current result API route',
-    '/[\'"]POST api\/icp\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'compatible received API route',
-    '/[\'"]GET,POST api\/icp\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'compatible result API route',
-    '/[\'"]GET,POST api\/icp\/violation\/info-sec-dns-sync[\'"]\s*=>\s*[\'"]api\/infosec\/info-sec-dns-sync[\'"]/' => 'compatible info-sec-dns-sync API route',
-    '/[\'"]icp\/infosec\/dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'compatible backend route',
-    '/[\'"]icp\/infosec-dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'current backend route',
+require_once $root . '/common/config/PublicRouteConfig.php';
+require_once $root . '/common/config/UrlRules.php';
+$urlRules = \app\common\config\UrlRules::rules();
+$requiredUrlRules = [
+    'POST api/infosec/received' => 'api/infosec/received',
+    'GET,POST api/infosec/result' => 'api/infosec/result',
+    'POST api/icp/infosec/received' => 'api/infosec/received',
+    'GET,POST api/icp/infosec/result' => 'api/infosec/result',
+    'GET,POST api/icp/violation/info-sec-dns-sync' => 'api/infosec/info-sec-dns-sync',
+    'icp/infosec/dns/<action>' => 'icp/infosec-dns/<action>',
+    'icp/infosec-dns/<action>' => 'icp/infosec-dns/<action>',
 ];
-foreach ($webRules as $pattern => $label) {
-    $assertMatches($webPath, $web, $pattern, $label);
+foreach ($requiredUrlRules as $pattern => $route) {
+    if (($urlRules[$pattern] ?? null) !== $route) {
+        $fail($webPath, 'missing URL rule from UrlRules: ' . $pattern);
+    }
 }
-$assertContainsInOrder($webPath, $web, [
-    'POST api/infosec/received',
-    'GET,POST api/icp/violation/info-sec-dns-sync',
-    "'api' => 'api/default/index'",
-], 'specific API routes before generic api route');
+$urlRuleKeys = array_keys($urlRules);
+$receivedOffset = array_search('POST api/infosec/received', $urlRuleKeys, true);
+$compatibleSyncOffset = array_search('GET,POST api/icp/violation/info-sec-dns-sync', $urlRuleKeys, true);
+$defaultApiOffset = array_search('api', $urlRuleKeys, true);
+if ($receivedOffset === false || $compatibleSyncOffset === false || $defaultApiOffset === false || !($receivedOffset < $compatibleSyncOffset && $compatibleSyncOffset < $defaultApiOffset)) {
+    $fail($webPath, 'specific API routes must be emitted before the generic api route by UrlRules.');
+}
+$assertMatches($webPath, $web, '/PublicRouteConfig::publicRoutes\(\)[\s\S]*PublicRouteConfig::jsonPublicRoutes\(\)/', 'web config PublicRouteConfig injection');
+$assertMatches($webPath, $web, '/UrlRules::rules\(\)/', 'web config UrlRules injection');
 $assertNotMatches($webPath, $web, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin route');
 $assertNotMatches($webPath, $web, '/plugin-url/i', 'removed plugin-url route');
 $assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers\\\\BaseController|controllers\\\\\\\\BaseController/', 'web config must not call controller methods');
 
 $guardPath = 'common/components/GlobalLoginGuard.php';
 $guard = $contents[$guardPath];
-$assertMatches('common/config/PublicRouteConfig.php', $contents['common/config/PublicRouteConfig.php'] ?? '', '/jsonPublicRoutes[\s\S]*pluginJsonRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in PublicRouteConfig');
+$publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
+$jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
+foreach (['api/infosec/received', 'api/icp/violation/info-sec-dns-sync'] as $route) {
+    if (!in_array($route, $publicRoutes, true) || !in_array($route, $jsonPublicRoutes, true)) {
+        $fail('common/config/PublicRouteConfig.php', 'API route must remain public JSON: ' . $route);
+    }
+}
+foreach (['icp/infosec-dns/plugin-task', 'icp/infosec-dns/plugin-result'] as $route) {
+    if (!in_array($route, $jsonPublicRoutes, true)) {
+        $fail('common/config/PublicRouteConfig.php', 'plugin route must remain JSON public: ' . $route);
+    }
+    if (in_array($route, $publicRoutes, true)) {
+        $fail('common/config/PublicRouteConfig.php', 'plugin route must not be flattened into page/API publicRoutes: ' . $route);
+    }
+}
+foreach (['home/default/application', 'home/default/forbidden', 'icp/infosec-dns/index', 'icp/infosec-dns/export'] as $route) {
+    if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
+        $fail('common/config/PublicRouteConfig.php', 'protected route must not be anonymous public: ' . $route);
+    }
+}
+$assertMatches('common/config/PublicRouteConfig.php', $contents['common/config/PublicRouteConfig.php'] ?? '', '/pluginJsonRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result[\s\S]*jsonPublicRoutes/', 'plugin JSON routes live in PublicRouteConfig');
 $assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';

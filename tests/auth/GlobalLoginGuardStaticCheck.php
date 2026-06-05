@@ -36,6 +36,9 @@ if (strpos($webConfig, 'UrlRules::rules()') === false) {
 
 $publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
 $jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
+$pageRoutes = \app\common\config\PublicRouteConfig::pageRoutes();
+$apiRoutes = \app\common\config\PublicRouteConfig::apiRoutes();
+$pluginJsonRoutes = \app\common\config\PublicRouteConfig::pluginJsonRoutes();
 $urlRules = \app\common\config\UrlRules::rules();
 
 $removedSwitchRoute = implode('/', ['home', 'default', 'switch-application']);
@@ -70,14 +73,27 @@ foreach ($requiredPublicRoutes as $route) {
     if (!in_array($route, $publicRoutes, true)) {
         $fail('Missing public auth route: ' . $route);
     }
+    if (!in_array($route, $pageRoutes, true)) {
+        $fail('Public auth route must be classified as a page route: ' . $route);
+    }
 }
 
-if (in_array('home/default/forbidden', $publicRoutes, true)) {
-    $fail('home/default/forbidden must require login.');
-}
+$protectedRoutes = [
+    'home/default/forbidden',
+    'home/default/application',
+    'home/user/profile',
+    'home/user/wechat-open-bind-config',
+    'home/user/wechat-open-bind-callback',
+    'home/user/wechat-open-unbind',
+    'icp/infosec-dns/index',
+    'icp/infosec-dns/export',
+    'icp/infosec-dns/audit-helper',
+];
 
-if (in_array('home/default/application', $publicRoutes, true)) {
-    $fail('home/default/application must require login.');
+foreach ($protectedRoutes as $route) {
+    if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
+        $fail($route . ' must require login.');
+    }
 }
 
 $requiredJsonPublicRoutes = [
@@ -93,6 +109,21 @@ $requiredJsonPublicRoutes = [
 foreach ($requiredJsonPublicRoutes as $route) {
     if (!in_array($route, $jsonPublicRoutes, true)) {
         $fail('Missing JSON public route: ' . $route);
+    }
+}
+
+foreach ($apiRoutes as $route) {
+    if (!in_array($route, $publicRoutes, true) || !in_array($route, $jsonPublicRoutes, true)) {
+        $fail('API public route must remain both public and JSON: ' . $route);
+    }
+}
+
+foreach ($pluginJsonRoutes as $route) {
+    if (!in_array($route, $jsonPublicRoutes, true)) {
+        $fail('Plugin route must remain JSON public: ' . $route);
+    }
+    if (in_array($route, $publicRoutes, true)) {
+        $fail('Plugin JSON route should be classified through jsonPublicRoutes, not page/api publicRoutes: ' . $route);
     }
 }
 
@@ -119,6 +150,14 @@ foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {
     if (strpos($guardSource, $needle) === false) {
         $fail('GlobalLoginGuard is missing required behavior: ' . $needle);
     }
+}
+
+if (preg_match('/jsonPublicRoutes\s*=\s*\[/', $guardSource) === 1) {
+    $fail('GlobalLoginGuard must not keep an internal jsonPublicRoutes default array.');
+}
+
+if (strpos($guardSource, 'isJsonPublicRoute') === false || strpos($guardSource, 'Response::FORMAT_JSON') === false) {
+    $fail('GlobalLoginGuard must preserve JSON public route response semantics.');
 }
 
 if (strpos($guardSource, 'app\\modules\\') !== false || strpos($guardSource, 'app\\\\modules\\\\') !== false) {

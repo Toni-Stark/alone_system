@@ -109,9 +109,13 @@ $extractMethod = static function (string $contents, string $methodName) use ($ex
     return $extractBalancedBlock($contents, $openOffset, '{', '}');
 };
 
+require_once $root . '/common/config/PublicRouteConfig.php';
+require_once $root . '/common/config/UrlRules.php';
+
 $targets = [
-    'config/params.php',
     'config/web.php',
+    'common/config/PublicRouteConfig.php',
+    'common/config/UrlRules.php',
     'modules/home/controllers/UserController.php',
     'modules/home/views/user/login.php',
     'modules/home/views/user/profile.php',
@@ -124,7 +128,6 @@ foreach ($targets as $target) {
     $contents[$target] = $read($target);
 }
 
-$params = $contents['config/params.php'];
 $webConfig = $contents['config/web.php'];
 $controller = $contents['modules/home/controllers/UserController.php'];
 $loginView = $contents['modules/home/views/user/login.php'];
@@ -132,7 +135,14 @@ $profileView = $contents['modules/home/views/user/profile.php'];
 $loginJs = $contents['web/js/auth/login.js'];
 $bindJs = $contents['web/js/auth/wechat-bind.js'];
 
-$publicRoutes = $extractArrayBlock($params, 'publicRoutes');
+if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos($webConfig, 'UrlRules::rules()') === false) {
+    $fail('config/web.php must consume PublicRouteConfig and UrlRules for wechat-open routes.');
+}
+
+$publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
+$jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
+$urlRules = \app\common\config\UrlRules::rules();
+
 $requiredPublicRoutes = [
     'home/user/wechat-open-config',
     'home/user/wechat-open-callback',
@@ -145,13 +155,16 @@ $forbiddenPublicRoutes = [
 ];
 
 foreach ($requiredPublicRoutes as $route) {
-    $assertMatches($publicRoutes, '/[\'"]' . preg_quote($route, '/') . '[\'"]/', 'public route ' . $route, 'config/params.php');
+    if (!in_array($route, $publicRoutes, true)) {
+        $fail('Missing public route from PublicRouteConfig: ' . $route);
+    }
 }
 foreach ($forbiddenPublicRoutes as $route) {
-    $assertNotMatches($publicRoutes, '/[\'"]' . preg_quote($route, '/') . '[\'"]/', 'protected route in auth.publicRoutes: ' . $route, 'config/params.php');
+    if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
+        $fail('Protected wechat route must not be public: ' . $route);
+    }
 }
 
-$urlRules = $extractArrayBlock($webConfig, 'rules');
 $requiredUrlRules = [
     'home/user/wechat-open-config',
     'home/user/wechat-open-callback',
@@ -161,8 +174,9 @@ $requiredUrlRules = [
     'home/user/wechat-open-unbind',
 ];
 foreach ($requiredUrlRules as $route) {
-    $pattern = '/[\'"]' . preg_quote($route, '/') . '[\'"]\s*=>\s*[\'"]' . preg_quote($route, '/') . '[\'"]/';
-    $assertMatches($urlRules, $pattern, 'URL rule ' . $route, 'config/web.php');
+    if (($urlRules[$route] ?? null) !== $route) {
+        $fail('Missing or changed URL rule from UrlRules: ' . $route);
+    }
 }
 
 $assertNotMatches($controller, '/enableCsrfValidation\s*=\s*false/i', 'CSRF validation disablement in UserController', 'modules/home/controllers/UserController.php');

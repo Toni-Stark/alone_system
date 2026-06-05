@@ -43,6 +43,17 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
     }
 };
 
+$appConfigSource = file_get_contents($root . '/common/config/AppConfig.php');
+$appMenuServiceSource = file_get_contents($root . '/common/services/menu/AppMenuService.php');
+if (!is_string($appConfigSource) || !is_string($appMenuServiceSource)) {
+    $fail('Unable to read AppConfig or AppMenuService source.');
+}
+$assertTrue(strpos($appMenuServiceSource, 'AppConfig::applications()') !== false, 'AppMenuService should read applications from AppConfig.');
+$assertTrue(
+    preg_match('/Yii::\$app->params\s*\[\s*[\'"]applications[\'"]\s*\]/', $appMenuServiceSource) !== 1,
+    'AppMenuService should not read applications from global params.'
+);
+
 $resetApplicationsCache = static function (): void {
     $reflection = new ReflectionClass(AppMenuService::class);
     $property = $reflection->getProperty('applications');
