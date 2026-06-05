@@ -224,7 +224,7 @@
   3. php tests/auth/LoginStaticCheck.php -> 输出 Login static check passed.
 
 ## task-10 · 更新信安与后台上下文验收检查
-- 状态: pending
+- 状态: done
 - 依赖: task-04, task-06, task-08, task-09
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php
