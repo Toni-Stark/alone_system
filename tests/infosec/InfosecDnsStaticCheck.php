@@ -640,6 +640,7 @@ $webRules = [
     '/[\'"]GET,POST api\/icp\/violation\/info-sec-dns-sync[\'"]\s*=>\s*[\'"]api\/infosec\/info-sec-dns-sync[\'"]/' => 'compatible info-sec-dns-sync API route',
     '/[\'"]icp\/infosec\/dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'compatible backend route',
     '/[\'"]icp\/infosec-dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'current backend route',
+    '/jsonPublicRoutes[\s\S]*BaseController::jsonPublicRoutes\s*\(\s*\)/' => 'global guard JSON public routes injected from ICP BaseController in config',
 ];
 foreach ($webRules as $pattern => $label) {
     $assertMatches($webPath, $web, $pattern, $label);

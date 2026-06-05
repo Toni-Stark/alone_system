@@ -2,7 +2,6 @@
 
 namespace app\common\components;
 
-use app\modules\icp\controllers\BaseController as IcpBaseController;
 use Yii;
 use yii\base\BootstrapInterface;
 use yii\base\Event;
@@ -89,8 +88,7 @@ class GlobalLoginGuard implements BootstrapInterface
 
     private function isJsonPublicRoute(string $path, string $route): bool
     {
-        $jsonPublicRoutes = array_merge($this->jsonPublicRoutes, IcpBaseController::jsonPublicRoutes());
-        $jsonPublicRoutes = array_map(static fn($item): string => trim((string)$item, '/'), $jsonPublicRoutes);
+        $jsonPublicRoutes = array_map(static fn($item): string => trim((string)$item, '/'), $this->jsonPublicRoutes);
 
         return in_array($path, $jsonPublicRoutes, true) || in_array($route, $jsonPublicRoutes, true);
     }

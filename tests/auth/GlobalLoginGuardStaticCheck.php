@@ -72,4 +72,8 @@ foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {
     }
 }
 
+if (strpos($guardSource, 'app\\modules\\') !== false || strpos($guardSource, 'app\\\\modules\\\\') !== false) {
+    $fail('GlobalLoginGuard must not depend on module/controller classes.');
+}
+
 echo "GlobalLoginGuard static check passed.\n";
