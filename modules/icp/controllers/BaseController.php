@@ -7,14 +7,6 @@ use yii\filters\VerbFilter;
 
 class BaseController extends StaffBaseController
 {
-    public static function jsonPublicRoutes(): array
-    {
-        return [
-            'icp/infosec-dns/plugin-task',
-            'icp/infosec-dns/plugin-result',
-        ];
-    }
-
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();

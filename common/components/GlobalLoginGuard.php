@@ -19,7 +19,10 @@ class GlobalLoginGuard implements BootstrapInterface
 
     public array $publicPrefixes = [];
 
-    public array $jsonPublicRoutes = [];
+    public array $jsonPublicRoutes = [
+        'icp/infosec-dns/plugin-task',
+        'icp/infosec-dns/plugin-result',
+    ];
 
     public string $loginRoute = 'home/user/login';
 

@@ -222,6 +222,7 @@ $targets = [
     'web/css/icp/admin.css',
     'config/web.php',
     'config/params.php',
+    'common/components/GlobalLoginGuard.php',
     'common/services/menu/AppMenuService.php',
     'commands/InfosecDnsFixtureController.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
@@ -547,8 +548,6 @@ $assertMatches($apiPath, $extractMethod($apiPath, $api, 'actionInfoSecDnsSync'),
 
 $backendPath = 'modules/icp/controllers/InfosecDnsController.php';
 $backend = $contents[$backendPath];
-$icpBasePath = 'modules/icp/controllers/BaseController.php';
-$icpBase = $contents[$icpBasePath];
 $backendRules = [
     '/class\s+InfosecDnsController\s+extends\s+BaseController\b/' => 'InfosecDnsController BaseController inheritance',
     '/VerbFilter::class/' => 'backend verb filter',
@@ -594,8 +593,6 @@ $backendRules = [
 foreach ($backendRules as $pattern => $label) {
     $assertMatches($backendPath, $backend, $pattern, $label);
 }
-$assertMatches($icpBasePath, $icpBase, '/jsonPublicRoutes\s*\(\s*\)\s*:\s*array/', 'ICP base JSON public routes method');
-$assertMatches($icpBasePath, $icpBase, '/icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'ICP plugin JSON public routes live in BaseController');
 $assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
 $assertNotMatches($backendPath, $backend, '/plugin-url/i', 'removed plugin-url action or helper');
 $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../plugin route literal');
@@ -640,7 +637,6 @@ $webRules = [
     '/[\'"]GET,POST api\/icp\/violation\/info-sec-dns-sync[\'"]\s*=>\s*[\'"]api\/infosec\/info-sec-dns-sync[\'"]/' => 'compatible info-sec-dns-sync API route',
     '/[\'"]icp\/infosec\/dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'compatible backend route',
     '/[\'"]icp\/infosec-dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'current backend route',
-    '/jsonPublicRoutes[\s\S]*BaseController::jsonPublicRoutes\s*\(\s*\)/' => 'global guard JSON public routes injected from ICP BaseController in config',
 ];
 foreach ($webRules as $pattern => $label) {
     $assertMatches($webPath, $web, $pattern, $label);
@@ -652,6 +648,12 @@ $assertContainsInOrder($webPath, $web, [
 ], 'specific API routes before generic api route');
 $assertNotMatches($webPath, $web, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin route');
 $assertNotMatches($webPath, $web, '/plugin-url/i', 'removed plugin-url route');
+$assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers\\\\BaseController|controllers\\\\\\\\BaseController/', 'web config must not call controller methods');
+
+$guardPath = 'common/components/GlobalLoginGuard.php';
+$guard = $contents[$guardPath];
+$assertMatches($guardPath, $guard, '/jsonPublicRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in GlobalLoginGuard');
+$assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];

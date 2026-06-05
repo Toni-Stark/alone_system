@@ -45,7 +45,6 @@ $config = [
         'globalLoginGuard' => [
             'class' => 'app\\common\\components\\GlobalLoginGuard',
             'publicRoutes' => $params['auth']['publicRoutes'],
-            'jsonPublicRoutes' => \app\modules\icp\controllers\BaseController::jsonPublicRoutes(),
         ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',

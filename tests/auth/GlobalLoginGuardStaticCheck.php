@@ -76,4 +76,8 @@ if (strpos($guardSource, 'app\\modules\\') !== false || strpos($guardSource, 'ap
     $fail('GlobalLoginGuard must not depend on module/controller classes.');
 }
 
+if (strpos($webConfig, 'BaseController::jsonPublicRoutes') !== false || strpos($webConfig, 'controllers\\BaseController') !== false || strpos($webConfig, 'controllers\\\\BaseController') !== false) {
+    $fail('config/web.php must not call controller methods.');
+}
+
 echo "GlobalLoginGuard static check passed.\n";
