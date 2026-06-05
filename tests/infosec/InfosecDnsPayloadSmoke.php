@@ -71,6 +71,33 @@ if (!class_exists('InfosecDnsSmokeCache')) {
     {
         private array $values = [];
 
+        public function set($key, $value, $duration = 0): bool
+        {
+            $this->values[(string)$key] = [
+                'value' => $value,
+                'expires_at' => (int)$duration > 0 ? time() + (int)$duration : 0,
+            ];
+
+            return true;
+        }
+
+        public function get($key)
+        {
+            $key = (string)$key;
+            if (!array_key_exists($key, $this->values)) {
+                return false;
+            }
+
+            $expiresAt = (int)($this->values[$key]['expires_at'] ?? 0);
+            if ($expiresAt > 0 && $expiresAt < time()) {
+                unset($this->values[$key]);
+
+                return false;
+            }
+
+            return $this->values[$key]['value'];
+        }
+
         public function add($key, $value, $duration = 0): bool
         {
             $key = (string)$key;
@@ -80,7 +107,7 @@ if (!class_exists('InfosecDnsSmokeCache')) {
 
             $this->values[$key] = [
                 'value' => $value,
-                'duration' => (int)$duration,
+                'expires_at' => (int)$duration > 0 ? time() + (int)$duration : 0,
             ];
 
             return true;
@@ -277,10 +304,7 @@ $assertSame(10001, $duplicate['data']['third_id'], 'Duplicate result should echo
 
 Yii::$app = new InfosecDnsSmokeApp([
     'infosecDnsPlugin' => [
-        'appKey' => 'plugin-smoke-app',
-        'secret' => 'plugin-smoke-secret',
-        'signatureWindow' => 300,
-        'nonceTtl' => 300,
+        'tokenTtl' => 300,
         'submitNonceTtl' => 300,
         'defaultDataType' => 40,
     ],
@@ -317,33 +341,30 @@ $pluginTicket = [
     'id' => 501,
     'data_type' => 40,
     'msg' => 'FIND_IP_203.0.113.7',
-    'timestamp' => 1700000000,
-    'nonce' => 'nonce-smoke-plugin-1',
-    'app_key' => 'plugin-smoke-app',
 ];
-$pluginBaseString = $invokeController('pluginTicketBaseString', [$pluginModel, $pluginTicket]);
-$assertContains('app_key=plugin-smoke-app', $pluginBaseString, 'Plugin ticket base string should include app_key.');
-$assertContains('data_type=40', $pluginBaseString, 'Plugin ticket base string should include data_type=40.');
-$assertContains('msg=FIND_IP_203.0.113.7', urldecode($pluginBaseString), 'Plugin ticket base string should include msg IP.');
-$pluginSignature = $invokeController('signPluginTicket', [$pluginModel, $pluginTicket, 'plugin-smoke-secret']);
-$assertSame(hash_hmac('sha256', $pluginBaseString, 'plugin-smoke-secret'), $pluginSignature, 'Plugin task ticket HMAC should match canonical base string.');
-$assertSame(64, strlen($pluginSignature), 'Plugin task ticket HMAC should be sha256 hex.');
+$pluginToken = $invokeController('issuePluginToken', [$pluginModel, 'FIND_IP_203.0.113.7']);
+$assertSame(64, strlen($pluginToken), 'Plugin token should be 64 hex chars.');
+$pluginCacheKey = $invokeController('pluginTokenCacheKey', [$pluginToken]);
+$pluginTokenContext = Yii::$app->cache->get($pluginCacheKey);
+$assertTrue(is_array($pluginTokenContext), 'Plugin token context should be stored in cache.');
+$assertSame(501, $pluginTokenContext['id'], 'Plugin token context should include task id.');
+$assertSame(88, $pluginTokenContext['merchant_id'], 'Plugin token context should include merchant id.');
+$assertSame('FIND_IP_203.0.113.7', $pluginTokenContext['msg'], 'Plugin token context should include msg.');
 $assertSame(40, $invokeController('pluginDataType'), 'Plugin default data_type should be 40.');
 $assertSame('203.0.113.7', $invokeController('pluginMsgIp', ['FIND_IP_203.0.113.7']), 'Plugin msg should expose matching IP.');
 $assertSame('', $invokeController('pluginMsgIp', ['FIND_IP_not-an-ip']), 'Plugin msg should reject invalid IP.');
 $assertSame('', $invokeController('pluginMsgIp', ['WRONG_203.0.113.7']), 'Plugin msg should reject wrong prefix.');
 
-$normalizedTicket = $invokeController('normalizePluginTicket', [$pluginTicket + ['sign' => $pluginSignature]]);
+$normalizedTicket = $invokeController('normalizePluginTicket', [$pluginTicket + ['token' => $pluginToken]]);
 $assertSame(501, $normalizedTicket['id'], 'Plugin ticket should normalize id.');
 $assertSame(40, $normalizedTicket['data_type'], 'Plugin ticket should normalize data_type.');
-$assertSame(strtolower($pluginSignature), $normalizedTicket['sign'], 'Plugin ticket should normalize signature.');
+$assertSame($pluginToken, $normalizedTicket['token'], 'Plugin ticket should normalize token.');
 
 $expiredTicket = $pluginTicket;
-$expiredTicket['timestamp'] = time() - 301;
-$expiredTicket['sign'] = str_repeat('a', 64);
+$expiredTicket['token'] = str_repeat('a', 64);
 $expiredAuth = $invokeController('verifyPluginTicket', [$expiredTicket]);
-$assertFalse($expiredAuth['success'], 'Expired plugin task ticket should fail before DB lookup.');
-$assertSame('SIGN_EXPIRED', $expiredAuth['code'], 'Expired plugin task ticket should return SIGN_EXPIRED.');
+$assertFalse($expiredAuth['success'], 'Expired plugin token should fail before DB lookup.');
+$assertSame('SIGN_EXPIRED', $expiredAuth['code'], 'Expired plugin token should return SIGN_EXPIRED.');
 
 $taskPayload = $invokeController('pluginTaskPayload', [$pluginModel, $pluginTicket]);
 $assertSame(501, $taskPayload['task_id'], 'Plugin task payload should expose task_id.');

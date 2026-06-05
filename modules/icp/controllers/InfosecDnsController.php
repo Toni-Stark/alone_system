@@ -84,7 +84,7 @@ class InfosecDnsController extends BaseController
             'filterOptions' => $filterOptions,
             'merchantOptions' => $this->merchantOptions($merchantContext),
             'merchantContext' => $merchantContext,
-            'pluginVerifyUrls' => $this->pluginVerifyUrls($dataProvider->getModels(), $merchantContext),
+            'pluginVerifyUrls' => $this->pluginVerifyUrls($dataProvider->getModels()),
         ]);
     }
 
@@ -280,6 +280,7 @@ class InfosecDnsController extends BaseController
                 'id' => (int)$ticket['id'],
                 'data_type' => (int)$ticket['data_type'],
                 'msg' => (string)$ticket['msg'],
+                'token' => (string)$ticket['token'],
                 'plugin_task_api' => Url::to(['/icp/infosec-dns/plugin-task'], false),
                 'plugin_result_api' => Url::to(['/icp/infosec-dns/plugin-result'], false),
             ];
@@ -434,7 +435,7 @@ class InfosecDnsController extends BaseController
         return $options;
     }
 
-    private function pluginVerifyUrls(array $models, array $merchantContext): array
+    private function pluginVerifyUrls(array $models): array
     {
         $urls = [];
         foreach ($models as $model) {
@@ -442,7 +443,7 @@ class InfosecDnsController extends BaseController
                 continue;
             }
 
-            $url = $this->pluginVerifyIframeUrlById((int)$model->id, $merchantContext);
+            $url = $this->pluginVerifyIframeUrlById((int)$model->id);
             if ($url !== '') {
                 $urls[(int)$model->id] = $url;
             }
@@ -451,14 +452,14 @@ class InfosecDnsController extends BaseController
         return $urls;
     }
 
-    private function pluginVerifyIframeUrlById(int $id, array $merchantContext): string
+    private function pluginVerifyIframeUrlById(int $id): string
     {
         if ($id <= 0) {
             return '';
         }
 
         $model = InfosecDns::findOne($id);
-        if (!$model instanceof InfosecDns || !$model->canPluginJudge() || !$this->canAccessPluginModel($model, $merchantContext)) {
+        if (!$model instanceof InfosecDns || !$model->canPluginJudge()) {
             return '';
         }
 
@@ -468,20 +469,23 @@ class InfosecDnsController extends BaseController
         }
 
         $config = $this->pluginConfig();
-        if ($config['app_key'] === '' || $config['secret'] === '') {
+        if (!Yii::$app->has('cache')) {
             return '';
         }
 
         try {
+            $msg = self::PLUGIN_MSG_PREFIX . $ip;
+            $token = $this->issuePluginToken($model, $msg);
+            if ($token === '') {
+                return '';
+            }
+
             $ticket = [
                 'id' => (int)$model->id,
                 'data_type' => $this->pluginDataType(),
-                'msg' => self::PLUGIN_MSG_PREFIX . $ip,
-                'timestamp' => time(),
-                'nonce' => bin2hex(random_bytes(16)),
-                'app_key' => $config['app_key'],
+                'msg' => $msg,
+                'token' => $token,
             ];
-            $ticket['sign'] = $this->signPluginTicket($model, $ticket, $config['secret']);
         } catch (Throwable $e) {
             $this->logPluginEvent('SIGN_URL_FAILED', [
                 'task_id' => (int)$model->id,
@@ -498,51 +502,69 @@ class InfosecDnsController extends BaseController
         return $baseUrl === '' ? $path : $baseUrl . $path;
     }
 
-    private function canAccessPluginModel(InfosecDns $model, array $merchantContext): bool
+    private function issuePluginToken(InfosecDns $model, string $msg): string
     {
-        $merchantId = (int)($merchantContext['merchant_id'] ?? 0);
-        if ($merchantId > 0) {
-            return (int)$model->merchant_id === $merchantId;
+        if (!Yii::$app->has('cache')) {
+            return '';
         }
 
-        return !empty($merchantContext['can_select_merchant']);
+        $token = bin2hex(random_bytes(32));
+        $config = $this->pluginConfig();
+        $ttl = (int)$config['token_ttl'];
+        $context = [
+            'scope' => self::PLUGIN_SCOPE,
+            'id' => (int)$model->id,
+            'merchant_id' => (int)$model->merchant_id,
+            'data_type' => $this->pluginDataType(),
+            'msg' => $msg,
+            'ip' => trim((string)$model->ip),
+            'expires_at' => time() + $ttl,
+        ];
+
+        $cacheKey = $this->pluginTokenCacheKey($token);
+        $stored = method_exists(Yii::$app->cache, 'set')
+            ? Yii::$app->cache->set($cacheKey, $context, $ttl)
+            : Yii::$app->cache->add($cacheKey, $context, $ttl);
+
+        return $stored ? $token : '';
     }
 
     private function verifyPluginTicket(array $params): array
     {
         $ticket = $this->normalizePluginTicket($params);
         if ($ticket === []) {
-            return $this->pluginAuthFailure('AUTH_FAILED', '任务票据参数缺失或格式非法。');
+            return $this->pluginAuthFailure('AUTH_FAILED', '任务 token 缺失或格式非法。');
         }
 
-        $config = $this->pluginConfigForAppKey($ticket['app_key']);
-        if ($config['secret'] === '') {
-            return $this->pluginAuthFailure('AUTH_FAILED', '任务票据客户端无效。');
+        if (!Yii::$app->has('cache')) {
+            return $this->pluginAuthFailure('AUTH_FAILED', '任务 token 不可用。');
         }
 
-        $now = time();
-        if (abs($now - (int)$ticket['timestamp']) > (int)$config['signature_window']) {
-            return $this->pluginAuthFailure('SIGN_EXPIRED', '任务票据已过期。');
+        $context = Yii::$app->cache->get($this->pluginTokenCacheKey((string)$ticket['token']));
+        if (!is_array($context) || ($context['scope'] ?? '') !== self::PLUGIN_SCOPE) {
+            return $this->pluginAuthFailure('SIGN_EXPIRED', '任务 token 已过期或无效。');
         }
 
-        $model = InfosecDns::findOne((int)$ticket['id']);
-        if (!$model instanceof InfosecDns) {
-            return $this->pluginAuthFailure('AUTH_FAILED', '任务票据无效。');
+        if ((int)($context['expires_at'] ?? 0) < time()) {
+            return $this->pluginAuthFailure('SIGN_EXPIRED', '任务 token 已过期。');
         }
 
-        $expected = $this->signPluginTicket($model, $ticket, $config['secret']);
-        if (!hash_equals($expected, strtolower((string)$ticket['sign']))) {
-            $this->logPluginEvent('AUTH_FAILED', [
-                'task_id' => (int)$ticket['id'],
-                'app_key' => (string)$ticket['app_key'],
-            ]);
+        if (
+            (int)$ticket['id'] !== (int)($context['id'] ?? 0)
+            || (int)$ticket['data_type'] !== (int)($context['data_type'] ?? 0)
+            || (string)$ticket['msg'] !== (string)($context['msg'] ?? '')
+        ) {
+            return $this->pluginAuthFailure('AUTH_FAILED', '任务 token 内容不匹配。');
+        }
 
-            return $this->pluginAuthFailure('AUTH_FAILED', '任务票据签名无效。');
+        $model = InfosecDns::findOne((int)$context['id']);
+        if (!$model instanceof InfosecDns || (int)$model->merchant_id !== (int)($context['merchant_id'] ?? 0)) {
+            return $this->pluginAuthFailure('AUTH_FAILED', '任务 token 无效。');
         }
 
         $msgIp = $this->pluginMsgIp((string)$ticket['msg']);
         if ((int)$ticket['data_type'] !== $this->pluginDataType() || strcasecmp($msgIp, trim((string)$model->ip)) !== 0) {
-            return $this->pluginAuthFailure('AUTH_FAILED', '任务票据内容不匹配。');
+            return $this->pluginAuthFailure('AUTH_FAILED', '任务 token 内容不匹配。');
         }
 
         return [
@@ -556,17 +578,10 @@ class InfosecDnsController extends BaseController
     {
         $id = $this->positiveInteger($params['id'] ?? $params['task_id'] ?? null);
         $dataType = $this->positiveInteger($params['data_type'] ?? null);
-        $timestamp = $this->positiveInteger($params['timestamp'] ?? null);
         $msg = $this->trimScalar($params['msg'] ?? '');
-        $nonce = $this->trimScalar($params['nonce'] ?? '');
-        $appKey = $this->trimScalar($params['app_key'] ?? '');
-        $sign = strtolower($this->trimScalar($params['sign'] ?? ''));
+        $token = $this->trimScalar($params['token'] ?? '');
 
-        if ($id <= 0 || $dataType <= 0 || $timestamp <= 0 || $msg === '' || $appKey === '' || $sign === '') {
-            return [];
-        }
-
-        if (!$this->isPluginNonce($nonce) || !preg_match('/^[a-f0-9]{64}$/', $sign)) {
+        if ($id <= 0 || $dataType <= 0 || $msg === '' || !$this->isPluginToken($token)) {
             return [];
         }
 
@@ -574,11 +589,18 @@ class InfosecDnsController extends BaseController
             'id' => $id,
             'data_type' => $dataType,
             'msg' => $msg,
-            'timestamp' => $timestamp,
-            'nonce' => $nonce,
-            'app_key' => $appKey,
-            'sign' => $sign,
+            'token' => $token,
         ];
+    }
+
+    private function isPluginToken(string $token): bool
+    {
+        return preg_match('/^[a-f0-9]{64}$/', $token) === 1;
+    }
+
+    private function pluginTokenCacheKey(string $token): string
+    {
+        return 'infosec_dns_plugin:token:' . hash('sha256', $token);
     }
 
     private function isPluginNonce(string $nonce): bool
@@ -588,74 +610,17 @@ class InfosecDnsController extends BaseController
         return $length >= 8 && $length <= 128 && preg_match('/^[A-Za-z0-9._:-]+$/', $nonce) === 1;
     }
 
-    private function signPluginTicket(InfosecDns $model, array $ticket, string $secret): string
-    {
-        return hash_hmac('sha256', $this->pluginTicketBaseString($model, $ticket), $secret);
-    }
-
-    private function pluginTicketBaseString(InfosecDns $model, array $ticket): string
-    {
-        $payload = [
-            'app_key' => (string)($ticket['app_key'] ?? ''),
-            'data_type' => (int)($ticket['data_type'] ?? 0),
-            'id' => (int)($ticket['id'] ?? 0),
-            'ip' => trim((string)$model->ip),
-            'merchant_id' => (int)$model->merchant_id,
-            'msg' => (string)($ticket['msg'] ?? ''),
-            'nonce' => (string)($ticket['nonce'] ?? ''),
-            'scope' => self::PLUGIN_SCOPE,
-            'timestamp' => (int)($ticket['timestamp'] ?? 0),
-        ];
-        ksort($payload);
-
-        return http_build_query($payload, '', '&', PHP_QUERY_RFC3986);
-    }
-
     private function pluginConfig(): array
     {
         $plugin = is_array(Yii::$app->params['infosecDnsPlugin'] ?? null) ? Yii::$app->params['infosecDnsPlugin'] : [];
         $api = is_array(Yii::$app->params['infosecApi'] ?? null) ? Yii::$app->params['infosecApi'] : [];
 
         return [
-            'app_key' => trim((string)($plugin['appKey'] ?? $plugin['app_key'] ?? '')),
-            'secret' => (string)($plugin['secret'] ?? ''),
-            'signature_window' => max(1, (int)($plugin['signatureWindow'] ?? $api['signatureWindow'] ?? 300)),
-            'nonce_ttl' => max(1, (int)($plugin['nonceTtl'] ?? $api['nonceTtl'] ?? 300)),
+            'token_ttl' => max(1, (int)($plugin['tokenTtl'] ?? $plugin['signatureWindow'] ?? $api['signatureWindow'] ?? 300)),
             'submit_nonce_ttl' => max(1, (int)($plugin['submitNonceTtl'] ?? $plugin['nonceTtl'] ?? $api['nonceTtl'] ?? 300)),
             'default_data_type' => max(1, (int)($plugin['defaultDataType'] ?? 40)),
             'open_url_base' => (string)($plugin['openUrlBase'] ?? ''),
-            'clients' => is_array($plugin['clients'] ?? null) ? $plugin['clients'] : [],
         ];
-    }
-
-    private function pluginConfigForAppKey(string $appKey): array
-    {
-        $config = $this->pluginConfig();
-        $clients = is_array($config['clients'] ?? null) ? $config['clients'] : [];
-        foreach ($clients as $clientKey => $client) {
-            if (!is_array($client)) {
-                continue;
-            }
-
-            $clientAppKey = is_int($clientKey)
-                ? (string)($client['app_key'] ?? $client['appKey'] ?? '')
-                : (string)($client['app_key'] ?? $client['appKey'] ?? $clientKey);
-            if ($clientAppKey !== $appKey) {
-                continue;
-            }
-
-            $status = (int)($client['status'] ?? 1);
-            $config['secret'] = $status === 1 ? (string)($client['secret'] ?? '') : '';
-            $config['app_key'] = $appKey;
-
-            return $config;
-        }
-
-        if ($appKey !== (string)$config['app_key']) {
-            $config['secret'] = '';
-        }
-
-        return $config;
     }
 
     private function pluginDataType(): int

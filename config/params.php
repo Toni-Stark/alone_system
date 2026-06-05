@@ -84,8 +84,6 @@ foreach ($envJsonArray('ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON') as $clientKey =>
 $infosecApiReceiveBatchLimit = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_RECEIVE_BATCH_LIMIT', 100));
 $infosecApiSignatureWindow = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW', 300));
 $infosecApiNonceTtl = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_NONCE_TTL', 300));
-$infosecDnsPluginAppKey = trim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_APP_KEY') ?: 'infosec-dns-plugin'));
-$infosecDnsPluginSecret = (string)(getenv('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_SECRET') ?: (getenv('ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET') ?: ''));
 
 return [
     'systemName' => 'ICP Platform',
@@ -135,14 +133,10 @@ return [
         'exportLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_EXPORT_LIMIT', 5000)),
     ],
     'infosecDnsPlugin' => [
-        'signatureWindow' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_SIGNATURE_WINDOW', $infosecApiSignatureWindow)),
-        'nonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_NONCE_TTL', $infosecApiNonceTtl)),
+        'tokenTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_TOKEN_TTL', $infosecApiSignatureWindow)),
         'submitNonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_SUBMIT_NONCE_TTL', $infosecApiNonceTtl)),
         'defaultDataType' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_DATA_TYPE', 40)),
-        'appKey' => $infosecDnsPluginAppKey,
-        'secret' => $infosecDnsPluginSecret,
         'openUrlBase' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_OPEN_URL_BASE') ?: ''), '/'),
-        'clients' => $envJsonArray('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_CLIENTS_JSON'),
     ],
     'infosecDnsFixture' => [
         'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL') ?: 'http://192.168.10.35:8080'), '/'),

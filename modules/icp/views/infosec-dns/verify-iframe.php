@@ -14,6 +14,7 @@ $verifyPayload = $hasPayload ? [
     'id' => (int)($payload['id'] ?? 0),
     'data_type' => (int)($payload['data_type'] ?? 0),
     'msg' => (string)($payload['msg'] ?? ''),
+    'token' => (string)($payload['token'] ?? ''),
     'plugin_task_api' => (string)($payload['plugin_task_api'] ?? ''),
     'plugin_result_api' => (string)($payload['plugin_result_api'] ?? ''),
 ] : [];

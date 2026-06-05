@@ -562,9 +562,10 @@ $backendRules = [
     '/actionVerifyIframe\s*\(/' => 'verify-iframe action',
     '/actionPluginTask\s*\(/' => 'plugin-task action',
     '/actionPluginResult\s*\(/' => 'plugin-result action',
-    '/verifyPluginTicket\s*\(/' => 'plugin ticket verification',
-    '/signPluginTicket\s*\(/' => 'plugin task ticket HMAC signing',
-    '/pluginTicketBaseString\s*\(/' => 'plugin task ticket canonical base string',
+    '/issuePluginToken\s*\(/' => 'plugin token issuing',
+    '/verifyPluginTicket\s*\(/' => 'plugin token verification',
+    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key',
+    '/isPluginToken\s*\(/' => 'plugin token format check',
     '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard',
     '/pluginDataType\s*\(\)[\s\S]*default_data_type[\s\S]*40/' => 'plugin data_type=40 default',
     '/PLUGIN_MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
@@ -590,18 +591,24 @@ foreach ($backendRules as $pattern => $label) {
 $assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
 $assertNotMatches($backendPath, $backend, '/plugin-url/i', 'removed plugin-url action or helper');
 $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../plugin route literal');
+$assertNotMatches($backendPath, $backend, '/signPluginTicket\s*\(/', 'removed plugin HMAC signing helper');
+$assertNotMatches($backendPath, $backend, '/pluginTicketBaseString\s*\(/', 'removed plugin canonical base string helper');
+$assertNotMatches($backendPath, $backend, '/hash_equals\s*\(/', 'removed plugin constant time signature compare');
 
+$pluginTokenIssue = $extractMethod($backendPath, $backend, 'issuePluginToken');
+$assertMatches($backendPath, $pluginTokenIssue, '/random_bytes\s*\(\s*32\s*\)/', 'plugin token random bytes');
+$assertMatches($backendPath, $pluginTokenIssue, '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/', 'plugin token cache key usage');
+$assertMatches($backendPath, $pluginTokenIssue, '/cache->(?:set|add)\s*\(/', 'plugin token cache storage');
 $pluginTicketVerification = $extractMethod($backendPath, $backend, 'verifyPluginTicket');
 $assertContainsInOrder($backendPath, $pluginTicketVerification, [
     'normalizePluginTicket($params)',
-    'pluginConfigForAppKey',
+    'pluginTokenCacheKey',
     'SIGN_EXPIRED',
     'InfosecDns::findOne',
-    'signPluginTicket',
-    'hash_equals',
     'pluginMsgIp',
-], 'plugin task ticket verification order');
-$assertMatches($backendPath, $pluginTicketVerification, '/abs\s*\(\s*\$now\s*-\s*\(int\)\$ticket\[[\'"]timestamp[\'"]\]\s*\)\s*>\s*\(int\)\$config\[[\'"]signature_window[\'"]\]/', 'plugin timestamp expiration check');
+], 'plugin token verification order');
+$assertMatches($backendPath, $pluginTicketVerification, '/cache->get\s*\(/', 'plugin token cache lookup');
+$assertMatches($backendPath, $pluginTicketVerification, '/expires_at/', 'plugin token expiration check');
 $assertMatches($backendPath, $pluginTicketVerification, '/\(int\)\$ticket\[[\'"]data_type[\'"]\]\s*!==\s*\$this->pluginDataType\s*\(\)/', 'plugin data_type match check');
 $assertMatches($backendPath, $pluginTicketVerification, '/strcasecmp\s*\(\s*\$msgIp\s*,\s*trim\s*\(\s*\(string\)\$model->ip\s*\)\s*\)\s*!==\s*0/', 'plugin msg IP match check');
 $pluginSubmitNonce = $extractMethod($backendPath, $backend, 'registerPluginSubmitNonce');
@@ -651,6 +658,7 @@ $paramsRules = [
     '/infosecDnsFixture[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
     '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
     '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
+    '/infosecDnsPlugin[\s\S]*tokenTtl[\s\S]*submitNonceTtl[\s\S]*defaultDataType/' => 'infosec DNS plugin token config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
 ];
