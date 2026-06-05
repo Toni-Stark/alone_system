@@ -3,8 +3,7 @@
 namespace app\modules\icp\controllers;
 
 use app\common\models\infosec\InfosecDns;
-use app\common\models\isp\IspMerchant;
-use app\common\services\auth\StaffIdentity;
+use app\common\services\backend\BackendRequestContextService;
 use app\common\services\infosec\InfosecDnsAuditHelperService;
 use app\common\services\infosec\InfosecDnsExportService;
 use app\common\services\infosec\InfosecDnsQueryService;
@@ -19,10 +18,8 @@ use yii\web\Response;
 
 class InfosecDnsController extends BaseController
 {
-    private const DEFAULT_PAGE_SIZE = 20;
-    private const MAX_PAGE_SIZE = 100;
-
     private $chromePlugService;
+    private $requestContextService;
 
     public function beforeAction($action): bool
     {
@@ -61,14 +58,15 @@ class InfosecDnsController extends BaseController
 
     public function actionIndex(): string
     {
+        $contextService = $this->requestContextService();
         $queryService = new InfosecDnsQueryService();
-        $filters = $this->requestParams();
-        $merchantContext = $this->merchantContext($filters);
+        $filters = $contextService->requestParams();
+        $merchantContext = $contextService->merchantContext($filters);
         $filterOptions = $queryService->buildBackendFilterOptions($filters, $merchantContext['merchant_id']);
         $dataProvider = new ActiveDataProvider([
             'query' => $queryService->buildBackendQuery($filters, $merchantContext['merchant_id']),
             'pagination' => [
-                'pageSize' => $this->pageSize($filters['page_size'] ?? null),
+                'pageSize' => $contextService->pageSize($filters['page_size'] ?? null),
                 'pageSizeParam' => 'page_size',
             ],
         ]);
@@ -87,12 +85,13 @@ class InfosecDnsController extends BaseController
 
     public function actionExport()
     {
-        $filters = $this->requestParams();
-        $merchantContext = $this->merchantContext($filters);
+        $contextService = $this->requestContextService();
+        $filters = $contextService->requestParams();
+        $merchantContext = $contextService->merchantContext($filters);
         $result = (new InfosecDnsExportService())->export(
             $filters,
             $merchantContext['merchant_id'],
-            $this->operatorContext()
+            $contextService->operatorContext()
         );
 
         if (empty($result['success'])) {
@@ -113,7 +112,8 @@ class InfosecDnsController extends BaseController
 
     public function actionBatchStatus(): array
     {
-        $params = $this->requestParams();
+        $contextService = $this->requestContextService();
+        $params = $contextService->requestParams();
         $filterStatus = $this->normalizeFilterStatus($params['filter_status'] ?? $params['status'] ?? null);
         if ($filterStatus === null) {
             return $this->jsonResult(false, 'PARAM_INVALID', '处理状态非法。');
@@ -122,10 +122,10 @@ class InfosecDnsController extends BaseController
         try {
             $result = (new InfosecDnsAuditHelperService())->markStatus(
                 $this->normalizeIds($params['ids'] ?? $params['id'] ?? []),
-                $this->merchantContext($params)['merchant_id'],
+                $contextService->merchantContext($params)['merchant_id'],
                 $filterStatus,
-                $this->trimScalar($params['remark'] ?? $params['note'] ?? ''),
-                $this->operatorContext()
+                $contextService->trimScalar($params['remark'] ?? $params['note'] ?? ''),
+                $contextService->operatorContext()
             );
         } catch (Throwable $e) {
             Yii::error([
@@ -141,7 +141,7 @@ class InfosecDnsController extends BaseController
 
     public function actionPluginTask(): array
     {
-        $params = $this->requestParams();
+        $params = $this->requestContextService()->requestParams();
         $plugin = $this->pluginService();
 
         try {
@@ -186,7 +186,8 @@ class InfosecDnsController extends BaseController
 
     public function actionPluginResult(): array
     {
-        $params = $this->requestParams();
+        $contextService = $this->requestContextService();
+        $params = $contextService->requestParams();
         $plugin = $this->pluginService();
 
         try {
@@ -200,7 +201,7 @@ class InfosecDnsController extends BaseController
                 return $plugin->failure('AUTH_FAILED', '任务票据无效。');
             }
 
-            $submitNonce = $this->trimScalar($params['submit_nonce'] ?? '');
+            $submitNonce = $contextService->trimScalar($params['submit_nonce'] ?? '');
             if (!$plugin->registerPluginSubmitNonce((int)$model->id, $submitNonce)) {
                 return $plugin->failure('REPLAY_REJECTED', '结果提交已被防重放策略拒绝。');
             }
@@ -261,7 +262,7 @@ class InfosecDnsController extends BaseController
     public function actionVerifyIframe(): string
     {
         $plugin = $this->pluginService();
-        $ticket = $plugin->normalizePluginTicket($this->requestParams());
+        $ticket = $plugin->normalizePluginTicket($this->requestContextService()->requestParams());
         $payload = [];
         $error = '';
 
@@ -286,13 +287,14 @@ class InfosecDnsController extends BaseController
 
     public function actionAuditHelper(): array
     {
-        $params = $this->requestParams();
+        $contextService = $this->requestContextService();
+        $params = $contextService->requestParams();
 
         try {
             $result = (new InfosecDnsAuditHelperService())->handle(
                 $params,
-                $this->merchantContext($params)['merchant_id'],
-                $this->operatorContext()
+                $contextService->merchantContext($params)['merchant_id'],
+                $contextService->operatorContext()
             );
         } catch (Throwable $e) {
             Yii::error([
@@ -304,74 +306,6 @@ class InfosecDnsController extends BaseController
         }
 
         return $this->normalizeJsonResult($result);
-    }
-
-    private function requestParams(): array
-    {
-        $request = Yii::$app->request;
-        $params = $request->isPost ? $request->post() : $request->get();
-        if (stripos((string)$request->contentType, 'application/json') === false) {
-            return is_array($params) ? $params : [];
-        }
-
-        $decoded = json_decode((string)$request->rawBody, true);
-        if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
-            return is_array($params) ? $params : [];
-        }
-
-        return array_replace(is_array($params) ? $params : [], $decoded);
-    }
-
-    private function merchantContext(array $params): array
-    {
-        $identity = $this->staffIdentity();
-        $identityMerchantId = $identity === null ? 0 : (int)$identity->merchant_id;
-        $canSelectMerchant = $identity !== null && $identity->isSuperAdmin();
-        $merchantOptions = $this->availableMerchantOptions($identityMerchantId, $canSelectMerchant);
-        $requestedMerchantId = $this->positiveInteger($params['merchant_id'] ?? null);
-        $merchantId = $identityMerchantId;
-        if ($canSelectMerchant) {
-            if ($requestedMerchantId > 0 && isset($merchantOptions[(string)$requestedMerchantId])) {
-                $merchantId = $requestedMerchantId;
-            } else {
-                $merchantId = 0;
-            }
-        } elseif ($identityMerchantId > 0 && !isset($merchantOptions[(string)$identityMerchantId])) {
-            $merchantOptions[(string)$identityMerchantId] = '商户 ' . $identityMerchantId;
-        }
-
-        return [
-            'merchant_id' => $merchantId,
-            'identity_merchant_id' => $identityMerchantId,
-            'can_select_merchant' => $canSelectMerchant,
-            'merchant_options' => $merchantOptions,
-        ];
-    }
-
-    private function operatorContext(): array
-    {
-        $identity = $this->staffIdentity();
-        if ($identity === null) {
-            return [];
-        }
-
-        return [
-            'uid' => (int)$identity->uid,
-            'merchant_id' => (int)$identity->merchant_id,
-            'login_name' => (string)$identity->login_name,
-            'display_name' => $identity->displayName(),
-        ];
-    }
-
-    private function staffIdentity(): ?StaffIdentity
-    {
-        if (!Yii::$app->has('staffAuth')) {
-            return null;
-        }
-
-        $identity = Yii::$app->staffAuth->getIdentity();
-
-        return $identity instanceof StaffIdentity ? $identity : null;
     }
 
     private function statusMaps(): array
@@ -390,41 +324,6 @@ class InfosecDnsController extends BaseController
     private function merchantOptions(array $merchantContext): array
     {
         return is_array($merchantContext['merchant_options'] ?? null) ? $merchantContext['merchant_options'] : [];
-    }
-
-    private function availableMerchantOptions(int $identityMerchantId, bool $canSelectMerchant): array
-    {
-        $options = $canSelectMerchant ? ['0' => '全部来源'] : [];
-        $query = IspMerchant::find()
-            ->select(['merchant_id', 'merchant_name'])
-            ->andWhere(['status' => IspMerchant::STATUS_ENABLED])
-            ->orderBy(['merchant_id' => SORT_ASC, 'id' => SORT_ASC])
-            ->asArray();
-
-        if (!$canSelectMerchant) {
-            if ($identityMerchantId <= 0) {
-                return [];
-            }
-            $query->andWhere(['merchant_id' => $identityMerchantId]);
-        }
-
-        try {
-            $rows = $query->all();
-        } catch (Throwable $e) {
-            return $options;
-        }
-
-        foreach ($rows as $row) {
-            $merchantId = (int)($row['merchant_id'] ?? 0);
-            if ($merchantId <= 0) {
-                continue;
-            }
-
-            $name = trim((string)($row['merchant_name'] ?? ''));
-            $options[(string)$merchantId] = $name === '' ? '商户 ' . $merchantId : $name;
-        }
-
-        return $options;
     }
 
     private function pluginVerifyUrls(array $models): array
@@ -451,33 +350,12 @@ class InfosecDnsController extends BaseController
         }
 
         $model = InfosecDns::findOne($id);
-        if (!$model instanceof InfosecDns || !$model->canPluginJudge()) {
-            return '';
-        }
-
-        $ip = trim((string)$model->ip);
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            return '';
-        }
-
-        if (!Yii::$app->has('cache')) {
+        if (!$model instanceof InfosecDns) {
             return '';
         }
 
         try {
-            $plugin = $this->pluginService();
-            $msg = $plugin->pluginMsgForIp($ip);
-            $token = $plugin->issuePluginToken($model, $msg);
-            if ($token === '') {
-                return '';
-            }
-
-            $ticket = [
-                'id' => (int)$model->id,
-                'data_type' => $plugin->pluginDataType(),
-                'msg' => $msg,
-                'token' => $token,
-            ];
+            $ticket = $this->pluginService()->pluginVerifyTicket($model);
         } catch (Throwable $e) {
             $this->pluginService()->logPluginEvent('SIGN_URL_FAILED', [
                 'task_id' => (int)$model->id,
@@ -485,6 +363,10 @@ class InfosecDnsController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
+            return '';
+        }
+
+        if ($ticket === []) {
             return '';
         }
 
@@ -502,14 +384,13 @@ class InfosecDnsController extends BaseController
         return $this->chromePlugService;
     }
 
-    private function pageSize($value): int
+    private function requestContextService(): BackendRequestContextService
     {
-        $pageSize = $this->positiveInteger($value);
-        if ($pageSize <= 0) {
-            return self::DEFAULT_PAGE_SIZE;
+        if (!$this->requestContextService instanceof BackendRequestContextService) {
+            $this->requestContextService = new BackendRequestContextService();
         }
 
-        return min($pageSize, self::MAX_PAGE_SIZE);
+        return $this->requestContextService;
     }
 
     private function normalizeFilterStatus($value): ?int
@@ -561,20 +442,7 @@ class InfosecDnsController extends BaseController
 
     private function positiveInteger($value): int
     {
-        if (!is_scalar($value) || !preg_match('/^\d+$/', (string)$value)) {
-            return 0;
-        }
-
-        return (int)$value;
-    }
-
-    private function trimScalar($value): string
-    {
-        if (!is_scalar($value)) {
-            return '';
-        }
-
-        return trim((string)$value);
+        return $this->requestContextService()->positiveInteger($value);
     }
 
     private function normalizeJsonResult(array $result): array

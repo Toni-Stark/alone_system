@@ -352,6 +352,12 @@ $verifiedAuth = $pluginService->verifyPluginTicket($pluginTicket + ['token' => $
 $assertTrue($verifiedAuth['success'], 'Plugin ticket should verify via plugin service.');
 $assertSame($pluginModel, $verifiedAuth['model'], 'Plugin ticket should resolve model through plugin service.');
 
+$verifyTicket = $pluginService->pluginVerifyTicket($pluginModel);
+$assertSame(501, $verifyTicket['id'] ?? null, 'Plugin verify ticket should expose task id.');
+$assertSame(40, $verifyTicket['data_type'] ?? null, 'Plugin verify ticket should expose data_type=40.');
+$assertSame('FIND_IP_203.0.113.7', $verifyTicket['msg'] ?? null, 'Plugin verify ticket should expose msg.');
+$assertSame(64, strlen((string)($verifyTicket['token'] ?? '')), 'Plugin verify ticket should issue a token.');
+
 $expiredTicket = $pluginTicket;
 $expiredTicket['token'] = str_repeat('a', 64);
 $expiredAuth = $pluginService->verifyPluginTicket($expiredTicket);
@@ -494,4 +500,4 @@ $assertNotContains('local-sign-value', $filteredJson, 'Filtered JSON must not ex
 $assertNotContains('local-token-value', $filteredJson, 'Filtered JSON must not expose token.');
 $assertNotContains('local-cookie-value', $filteredJson, 'Filtered JSON must not expose Cookie.');
 
-echo 'Infosec DNS payload/auth/idempotency/audit-helper smoke passed.' . PHP_EOL;
+echo 'InfosecDnsPayload smoke passed.' . PHP_EOL;

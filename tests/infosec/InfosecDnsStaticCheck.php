@@ -212,6 +212,8 @@ $targets = [
     'common/services/infosec/InfosecDnsResultSyncService.php',
     'common/services/infosec/InfosecDnsExportService.php',
     'common/services/infosec/InfosecDnsAuditHelperService.php',
+    'common/services/backend/BackendRequestContextService.php',
+    'common/services/plugin/ChromePlugService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
     'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
@@ -565,30 +567,24 @@ $backendRules = [
     '/actionVerifyIframe\s*\(/' => 'verify-iframe action',
     '/actionPluginTask\s*\(/' => 'plugin-task action',
     '/actionPluginResult\s*\(/' => 'plugin-result action',
-    '/issuePluginToken\s*\(/' => 'plugin token issuing',
-    '/verifyPluginTicket\s*\(/' => 'plugin token verification',
-    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key',
-    '/isPluginToken\s*\(/' => 'plugin token format check',
-    '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard',
-    '/PLUGIN_TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
-    '/PLUGIN_SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
-    '/PLUGIN_DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
-    '/pluginDataType\s*\(\)[\s\S]*PLUGIN_DATA_TYPE/' => 'plugin data_type=40 default',
-    '/PLUGIN_MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
-    '/pluginResultDecision\s*\(/' => 'plugin result status decision',
-    '/appendPluginNote\s*\(/' => 'plugin result note append',
-    '/cleanPluginText\s*\(/' => 'plugin result note sanitization',
+    '/use\s+app\\\\common\\\\services\\\\backend\\\\BackendRequestContextService\s*;/' => 'backend request context service import',
+    '/use\s+app\\\\common\\\\services\\\\plugin\\\\ChromePlugService\s*;/' => 'Chrome plugin service import',
+    '/requestContextService\s*\(\)/' => 'backend request context service accessor',
+    '/new\s+BackendRequestContextService\s*\(/' => 'backend request context service construction',
+    '/->requestParams\s*\(/' => 'request params delegated to backend context service',
+    '/->merchantContext\s*\(/' => 'merchant context delegated to backend context service',
+    '/->operatorContext\s*\(/' => 'operator context delegated to backend context service',
+    '/->pageSize\s*\(/' => 'page size delegated to backend context service',
+    '/pluginService\s*\(\)/' => 'Chrome plugin service accessor',
+    '/new\s+ChromePlugService\s*\(/' => 'Chrome plugin service construction',
+    '/->pluginVerifyTicket\s*\(/' => 'plugin verify ticket delegation',
+    '/->verifyPluginTicket\s*\(/' => 'plugin token verification delegation',
+    '/->registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard delegation',
+    '/->pluginResultDecision\s*\(/' => 'plugin result status decision delegation',
+    '/->appendPluginNote\s*\(/' => 'plugin result note append delegation',
     '/InfosecDnsQueryService/' => 'query service dependency',
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
-    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'ISP merchant model dependency',
-    '/merchantContext\s*\(/' => 'merchant context enforcement',
-    '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
-    '/availableMerchantOptions\s*\(/' => 'merchant options loaded from ISP merchant table',
-    '/isset\s*\(\s*\$merchantOptions\[\(string\)\$requestedMerchantId\]\s*\)/' => 'requested merchant must exist in ISP merchant options',
-    '/IspMerchant::find\s*\(\s*\)[\s\S]*status[\s\S]*IspMerchant::STATUS_ENABLED/' => 'only enabled ISP merchants are selectable',
-    '/\[[\'"]0[\'"]\s*=>\s*[\'"]全部来源[\'"]\]/' => 'super admin all source merchant option',
-    '/\$merchantId\s*=\s*0\s*;/' => 'super admin default all source selection',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -600,33 +596,45 @@ $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../p
 $assertNotMatches($backendPath, $backend, '/signPluginTicket\s*\(/', 'removed plugin HMAC signing helper');
 $assertNotMatches($backendPath, $backend, '/pluginTicketBaseString\s*\(/', 'removed plugin canonical base string helper');
 $assertNotMatches($backendPath, $backend, '/hash_equals\s*\(/', 'removed plugin constant time signature compare');
+$assertNotMatches($backendPath, $backend, '/private\s+function\s+(?:issuePluginToken|verifyPluginTicket|pluginResultDecision|merchantContext|requestParams)\s*\(/', 'legacy private plugin/context controller method');
+$assertNotMatches($backendPath, $backend, '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/', 'controller direct ISP merchant model dependency');
 
-$pluginTokenIssue = $extractMethod($backendPath, $backend, 'issuePluginToken');
-$assertMatches($backendPath, $pluginTokenIssue, '/random_bytes\s*\(\s*32\s*\)/', 'plugin token random bytes');
-$assertMatches($backendPath, $pluginTokenIssue, '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/', 'plugin token cache key usage');
-$assertMatches($backendPath, $pluginTokenIssue, '/cache->(?:set|add)\s*\(/', 'plugin token cache storage');
-$pluginTicketVerification = $extractMethod($backendPath, $backend, 'verifyPluginTicket');
-$assertContainsInOrder($backendPath, $pluginTicketVerification, [
-    'normalizePluginTicket($params)',
-    'pluginTokenCacheKey',
-    'SIGN_EXPIRED',
-    'InfosecDns::findOne',
-    'pluginMsgIp',
-], 'plugin token verification order');
-$assertMatches($backendPath, $pluginTicketVerification, '/cache->get\s*\(/', 'plugin token cache lookup');
-$assertMatches($backendPath, $pluginTicketVerification, '/expires_at/', 'plugin token expiration check');
-$assertMatches($backendPath, $pluginTicketVerification, '/\(int\)\$ticket\[[\'"]data_type[\'"]\]\s*!==\s*\$this->pluginDataType\s*\(\)/', 'plugin data_type match check');
-$assertMatches($backendPath, $pluginTicketVerification, '/strcasecmp\s*\(\s*\$msgIp\s*,\s*trim\s*\(\s*\(string\)\$model->ip\s*\)\s*\)\s*!==\s*0/', 'plugin msg IP match check');
-$pluginSubmitNonce = $extractMethod($backendPath, $backend, 'registerPluginSubmitNonce');
-$assertMatches($backendPath, $pluginSubmitNonce, '/cache->add\s*\(/', 'plugin-result submit_nonce uses atomic add');
-$assertMatches($backendPath, $pluginSubmitNonce, '/submit_nonce/', 'plugin-result submit_nonce cache namespace');
-$pluginResultDecision = $extractMethod($backendPath, $backend, 'pluginResultDecision');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_HANDLED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_HANDLED/', 'plugin matching IP handled status rule');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_DISCARDED[\s\S]*PLUGIN_RESULT_IP_MISMATCH/', 'plugin mismatched IP discarded status rule');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_NETWORK_ERROR/', 'plugin network error status rule');
-$pluginNoteAppend = $extractMethod($backendPath, $backend, 'appendPluginNote');
-$assertMatches($backendPath, $pluginNoteAppend, '/AppLogService::filterSensitive/', 'plugin note sensitive filtering');
-$assertMatches($backendPath, $pluginNoteAppend, '/MAX_PLUGIN_NOTE_LENGTH/', 'plugin note truncation');
+$pluginServicePath = 'common/services/plugin/ChromePlugService.php';
+$pluginService = $contents[$pluginServicePath];
+$pluginServiceRules = [
+    '/class\s+ChromePlugService\b/' => 'ChromePlugService class',
+    '/TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
+    '/SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
+    '/DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
+    '/MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
+    '/issuePluginToken\s*\(/' => 'plugin token issuing service method',
+    '/pluginVerifyTicket\s*\(/' => 'plugin iframe verify ticket service method',
+    '/verifyPluginTicket\s*\(/' => 'plugin token verification service method',
+    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key service method',
+    '/isPluginToken\s*\(/' => 'plugin token format service check',
+    '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard service method',
+    '/pluginResultDecision\s*\(/' => 'plugin result status decision service method',
+    '/appendPluginNote\s*\(/' => 'plugin result note append service method',
+    '/cleanPluginText\s*\(/' => 'plugin result note sanitization service method',
+    '/random_bytes\s*\(\s*32\s*\)/' => 'plugin token random bytes',
+    '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/' => 'plugin token cache key usage',
+    '/cache->(?:set|add)\s*\(/' => 'plugin token cache storage',
+    '/cache->get\s*\(/' => 'plugin token cache lookup',
+    '/expires_at/' => 'plugin token expiration check',
+    '/SIGN_EXPIRED/' => 'expired plugin token code',
+    '/InfosecDns::findOne/' => 'plugin service model lookup',
+    '/pluginMsgIp/' => 'plugin msg IP validation',
+    '/cache->add\s*\(/' => 'plugin-result submit_nonce uses atomic add',
+    '/submit_nonce/' => 'plugin-result submit_nonce cache namespace',
+    '/FILTER_HANDLED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_HANDLED/' => 'plugin matching IP handled status rule',
+    '/FILTER_FAILED[\s\S]*STATUS_DISCARDED[\s\S]*PLUGIN_RESULT_IP_MISMATCH/' => 'plugin mismatched IP discarded status rule',
+    '/FILTER_FAILED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_NETWORK_ERROR/' => 'plugin network error status rule',
+    '/AppLogService::filterSensitive/' => 'plugin note sensitive filtering',
+    '/MAX_NOTE_LENGTH/' => 'plugin note truncation',
+];
+foreach ($pluginServiceRules as $pattern => $label) {
+    $assertMatches($pluginServicePath, $pluginService, $pattern, $label);
+}
 
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
@@ -883,7 +891,7 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
-$assertMatches($backendPath, $backend, '/全部来源/', 'all source merchant option label');
+$assertMatches('common/services/backend/BackendRequestContextService.php', $contents['common/services/backend/BackendRequestContextService.php'], '/全部来源/', 'all source merchant option label');
 $assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');

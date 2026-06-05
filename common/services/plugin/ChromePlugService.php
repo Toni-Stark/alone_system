@@ -53,6 +53,31 @@ class ChromePlugService
         return $stored ? $token : '';
     }
 
+    public function pluginVerifyTicket(InfosecDns $model): array
+    {
+        if (!$model->canPluginJudge()) {
+            return [];
+        }
+
+        $ip = trim((string)$model->ip);
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return [];
+        }
+
+        $msg = $this->pluginMsgForIp($ip);
+        $token = $this->issuePluginToken($model, $msg);
+        if ($token === '') {
+            return [];
+        }
+
+        return [
+            'id' => (int)$model->id,
+            'data_type' => $this->pluginDataType(),
+            'msg' => $msg,
+            'token' => $token,
+        ];
+    }
+
     public function verifyPluginTicket(array $params): array
     {
         $ticket = $this->normalizePluginTicket($params);

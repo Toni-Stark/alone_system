@@ -174,7 +174,7 @@
   3. grep -n "class ChromePlugService" common/services/plugin/ChromePlugService.php -> 命中 1 行
 
 ## task-08 · 瘦身信安漏覆盖控制器编排
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-07
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php
