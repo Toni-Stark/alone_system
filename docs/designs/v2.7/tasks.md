@@ -51,7 +51,7 @@
   3. php tests/menu/AppMenuServiceSmoke.php -> 输出 AppMenuService smoke passed.
 
 ## task-03 · 收敛公共路由与 URL 规则入口
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/config/PublicRouteConfig.php (新建)

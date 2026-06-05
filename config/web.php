@@ -1,5 +1,11 @@
 <?php
 
+use app\common\config\PublicRouteConfig;
+use app\common\config\UrlRules;
+
+require_once dirname(__DIR__) . '/common/config/PublicRouteConfig.php';
+require_once dirname(__DIR__) . '/common/config/UrlRules.php';
+
 $params = require __DIR__ . '/params.php';
 $paramsLocalFile = __DIR__ . '/params-local.php';
 if (is_file($paramsLocalFile)) {
@@ -44,7 +50,9 @@ $config = [
         ],
         'globalLoginGuard' => [
             'class' => 'app\\common\\components\\GlobalLoginGuard',
-            'publicRoutes' => $params['auth']['publicRoutes'],
+            'publicRoutes' => PublicRouteConfig::publicRoutes(),
+            'publicPrefixes' => PublicRouteConfig::publicPrefixes(),
+            'jsonPublicRoutes' => PublicRouteConfig::jsonPublicRoutes(),
         ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',
@@ -64,34 +72,7 @@ $config = [
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
-            'rules' => [
-                '' => 'home/default/application',
-                'home/user/login' => 'home/user/login',
-                'home/user/captcha' => 'home/user/captcha',
-                'home/user/wechat-open-config' => 'home/user/wechat-open-config',
-                'home/user/wechat-open-callback' => 'home/user/wechat-open-callback',
-                'home/user/profile' => 'home/user/profile',
-                'home/user/wechat-open-bind-config' => 'home/user/wechat-open-bind-config',
-                'home/user/wechat-open-bind-callback' => 'home/user/wechat-open-bind-callback',
-                'home/user/wechat-open-unbind' => 'home/user/wechat-open-unbind',
-                'home/user/logout' => 'home/user/logout',
-                'home/default/application' => 'home/default/application',
-                'home/default/forbidden' => 'home/default/forbidden',
-                'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
-                'icp' => 'icp/default/index',
-                'icp/infosec/dns/<action>' => 'icp/infosec-dns/<action>',
-                'icp/infosec-dns/verify-iframe' => 'icp/infosec-dns/verify-iframe',
-                'GET,POST icp/infosec-dns/plugin-task' => 'icp/infosec-dns/plugin-task',
-                'POST icp/infosec-dns/plugin-result' => 'icp/infosec-dns/plugin-result',
-                'icp/infosec-dns/<action>' => 'icp/infosec-dns/<action>',
-                'isp' => 'isp/default/index',
-                'POST api/infosec/received' => 'api/infosec/received',
-                'GET,POST api/infosec/result' => 'api/infosec/result',
-                'POST api/icp/infosec/received' => 'api/infosec/received',
-                'GET,POST api/icp/infosec/result' => 'api/infosec/result',
-                'GET,POST api/icp/violation/info-sec-dns-sync' => 'api/infosec/info-sec-dns-sync',
-                'api' => 'api/default/index',
-            ],
+            'rules' => UrlRules::rules(),
         ],
         'assetManager' => [
             'basePath' => '@webroot/assets',
