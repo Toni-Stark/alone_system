@@ -101,7 +101,7 @@
   3. php tests/infosec/InfosecDnsFixtureSmoke.php -> 输出 InfosecDnsFixture smoke passed.
 
 ## task-05 · 新建公共后台请求上下文服务
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/backend/BackendRequestContextService.php (新建)
