@@ -1,9 +1,5 @@
 <?php
 
-use app\common\config\PublicRouteConfig;
-
-require_once dirname(__DIR__) . '/common/config/PublicRouteConfig.php';
-
 $params = require __DIR__ . '/params.php';
 $paramsLocalFile = __DIR__ . '/params-local.php';
 if (is_file($paramsLocalFile)) {
@@ -17,6 +13,7 @@ if (is_file($dbLocalFile)) {
 }
 $dbComponents = $dbConfig['components'] ?? [];
 $webRouter = require __DIR__ . '/web-router.php';
+$webRouterComponents = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
 
 $config = [
     'id' => 'icp-platform-web',
@@ -47,12 +44,6 @@ $config = [
             'rememberExpire' => $params['auth']['rememberExpire'],
             'captchaExpire' => $params['auth']['captchaExpire'],
         ],
-        'globalLoginGuard' => [
-            'class' => 'app\\common\\components\\GlobalLoginGuard',
-            'publicRoutes' => PublicRouteConfig::publicRoutes(),
-            'publicPrefixes' => PublicRouteConfig::publicPrefixes(),
-            'jsonPublicRoutes' => PublicRouteConfig::jsonPublicRoutes(),
-        ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',
         ],
@@ -68,16 +59,11 @@ $config = [
                 ],
             ],
         ],
-        'urlManager' => [
-            'enablePrettyUrl' => true,
-            'showScriptName' => false,
-            'rules' => $webRouter,
-        ],
         'assetManager' => [
             'basePath' => '@webroot/assets',
             'baseUrl' => '@web/assets',
         ],
-    ], $dbComponents),
+    ], $webRouterComponents, $dbComponents),
     'modules' => [
         'home' => [
             'class' => 'app\\modules\\home\\Module',

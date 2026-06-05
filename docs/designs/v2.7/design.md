@@ -14,8 +14,8 @@
 
 - 修改 `config/web.php`
   - 保留 `params-local.php` 的 `array_replace_recursive` 合并机制。
-  - 将 `urlManager.rules` 拆成按职责命名的规则数组，再合并给 Yii 消费；分组包括 home/rbac、ICP 兼容路由、信安漏覆盖插件路由、外部 API 路由、默认模块入口。
-  - `globalLoginGuard` 不再直接只传平铺 `publicRoutes`，改为消费统一公共路由配置输出。
+  - 引入 `config/web-router.php` 返回的 Web 组件配置，并通过 `array_replace_recursive` 合并到 `components`。
+  - `globalLoginGuard` 和 `urlManager` 都由 `web-router.php` 提供，`web.php` 不再直接维护公开路由或 URL rules。
 
 - 修改 `config/console.php`
   - 保留与 web 一致的 `params-local.php` 合并机制。
@@ -43,19 +43,16 @@
   - 继续通过 `AppMenuService::applications()` 获取标准化应用定义。
   - 保持员工状态、授权 app_id 和模块注册状态过滤，不把应用配置集中化误用成授权结果。
 
-- 新建 `common/config/PublicRouteConfig.php` 或等价公共路由配置入口
-  - 统一维护公开页面、外部 API 公开入口、JSON 公开入口三类路由。
-  - 明确不包含 `home/default/application`、`home/default/forbidden` 等受保护后台页面。
-
 - 修改 `common/components/GlobalLoginGuard.php`
-  - 移除组件内部硬编码的 `jsonPublicRoutes` 默认来源，改由统一公共路由配置注入或服务标准化输出。
+  - 移除组件内部硬编码的 `jsonPublicRoutes` 默认来源，改由 `config/web-router.php` 中的 `globalLoginGuard` 组件配置注入。
   - 保留 JSON/API 未登录时返回 `401 + UNAUTHENTICATED` 的响应结构。
   - 保持不依赖模块控制器类，继续通过 path/route 判断公开范围和 JSON 响应期望。
 
 - 新建 `config/web-router.php`
-  - 作为 Web URL rules 的专用配置文件，返回 Yii `urlManager.rules` 可直接消费的数组。
-  - 按 home/rbac、ICP 兼容、插件、API、默认模块等职责在文件内分组组装。
-  - 输出最终仍是 Yii `urlManager.rules` 可消费的规则数组，不改变 pretty URL、HTTP method 限制、兼容路径或路由目标。
+  - 作为 Web 路由与路由守卫组件的专用配置文件，返回 `components` 数组。
+  - 在文件内统一维护公开页面、外部 API 公开入口、JSON 公开入口三类路由，并配置到 `globalLoginGuard`。
+  - 在文件内按 home/rbac、ICP 兼容、插件、API、默认模块等职责分组组装 `urlManager.rules`。
+  - 输出最终仍是 Yii components 可消费的配置，不改变 pretty URL、HTTP method 限制、兼容路径或路由目标。
 
 - 修改 `common/services/infosec/InfosecDnsApiAuthService.php`
   - `client()` 只查询 `IspMerchant::findByAppKey()`，删除 `configuredClient()` 和 `Yii::$app->params['infosecApi']['clients']` 回退。
@@ -132,11 +129,11 @@
   - 原因：当前菜单结构已经沉淀在 `AppMenuService`，完全迁移为数据库或远端配置会扩大风险；本版本只解决应用基础定义和菜单元数据双入口问题。
   - 边界：`AppMenuService::applications()` 只标准化应用定义，`ApplicationAccessService` 仍负责员工授权和模块注册过滤。
 
-- 公共路由按类别统一维护，`GlobalLoginGuard` 只消费标准化结果。
+- 公共路由按类别统一维护在 `config/web-router.php`，`GlobalLoginGuard` 只消费组件注入结果。
   - 原因：当前 `auth.publicRoutes` 和组件内 `jsonPublicRoutes` 分散，容易新增公开入口时漏改。
-  - 边界：公开页面、外部 API、JSON 公开入口可以分类，但必须由同一个配置入口输出；受保护后台页面不得进入公开集合。
+  - 边界：公开页面、外部 API、JSON 公开入口可以分类，但必须由 `web-router.php` 的 `globalLoginGuard` 配置输出；受保护后台页面不得进入公开集合。
 
-- URL 规则只做结构拆分，不改最终规则语义，并放在 `config/web-router.php` 而不是 `common/config`。
+- URL 规则只做结构拆分，不改最终规则语义，并放在 `config/web-router.php` 的 `urlManager` 组件配置中，而不是 `common/config`。
   - 原因：该版本目标是可维护性，不是重构路由行为。
   - 边界：pretty URL、HTTP method 限制、兼容路由目标和插件/API 路径必须逐项保持。
 

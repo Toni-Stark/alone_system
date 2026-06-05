@@ -109,12 +109,9 @@ $extractMethod = static function (string $contents, string $methodName) use ($ex
     return $extractBalancedBlock($contents, $openOffset, '{', '}');
 };
 
-require_once $root . '/common/config/PublicRouteConfig.php';
-
 $targets = [
     'config/web.php',
     'config/web-router.php',
-    'common/config/PublicRouteConfig.php',
     'modules/home/controllers/UserController.php',
     'modules/home/views/user/login.php',
     'modules/home/views/user/profile.php',
@@ -134,15 +131,19 @@ $profileView = $contents['modules/home/views/user/profile.php'];
 $loginJs = $contents['web/js/auth/login.js'];
 $bindJs = $contents['web/js/auth/wechat-bind.js'];
 
-if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos($webConfig, "require __DIR__ . '/web-router.php'") === false) {
-    $fail('config/web.php must consume PublicRouteConfig and config/web-router.php for wechat-open routes.');
+if (strpos($webConfig, "require __DIR__ . '/web-router.php'") === false || strpos($webConfig, '$webRouterComponents') === false) {
+    $fail('config/web.php must consume components from config/web-router.php for wechat-open routes.');
 }
 
-$publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
-$jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
-$urlRules = require $root . '/config/web-router.php';
+$webRouter = require $root . '/config/web-router.php';
+$components = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
+$guardConfig = is_array($components['globalLoginGuard'] ?? null) ? $components['globalLoginGuard'] : [];
+$urlManager = is_array($components['urlManager'] ?? null) ? $components['urlManager'] : [];
+$publicRoutes = is_array($guardConfig['publicRoutes'] ?? null) ? $guardConfig['publicRoutes'] : [];
+$jsonPublicRoutes = is_array($guardConfig['jsonPublicRoutes'] ?? null) ? $guardConfig['jsonPublicRoutes'] : [];
+$urlRules = is_array($urlManager['rules'] ?? null) ? $urlManager['rules'] : null;
 if (!is_array($urlRules)) {
-    $fail('config/web-router.php must return URL rules array.');
+    $fail('config/web-router.php must return components.urlManager.rules array.');
 }
 
 $requiredPublicRoutes = [
@@ -158,7 +159,7 @@ $forbiddenPublicRoutes = [
 
 foreach ($requiredPublicRoutes as $route) {
     if (!in_array($route, $publicRoutes, true)) {
-        $fail('Missing public route from PublicRouteConfig: ' . $route);
+        $fail('Missing public route from config/web-router.php: ' . $route);
     }
 }
 foreach ($forbiddenPublicRoutes as $route) {

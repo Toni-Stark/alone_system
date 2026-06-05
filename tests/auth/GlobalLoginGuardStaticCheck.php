@@ -9,11 +9,9 @@ $fail = static function (string $message): void {
 
 $webConfig = file_get_contents($root . '/config/web.php');
 $guardSource = file_get_contents($root . '/common/components/GlobalLoginGuard.php');
-$publicRouteConfigSource = file_get_contents($root . '/common/config/PublicRouteConfig.php');
 $webRouterSource = file_get_contents($root . '/config/web-router.php');
-require_once $root . '/common/config/PublicRouteConfig.php';
 
-if ($webConfig === false || $guardSource === false || $publicRouteConfigSource === false || $webRouterSource === false) {
+if ($webConfig === false || $guardSource === false || $webRouterSource === false) {
     $fail('Unable to read global login guard files.');
 }
 
@@ -21,26 +19,46 @@ if (strpos($webConfig, "'bootstrap' => ['log', 'globalLoginGuard']") === false) 
     $fail('globalLoginGuard must be registered in application bootstrap.');
 }
 
-if (strpos($webConfig, "app\\\\common\\\\components\\\\GlobalLoginGuard") === false) {
-    $fail('GlobalLoginGuard component must be configured in config/web.php.');
+if (strpos($webRouterSource, "app\\\\common\\\\components\\\\GlobalLoginGuard") === false) {
+    $fail('GlobalLoginGuard component must be configured in config/web-router.php.');
 }
 
-if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos($webConfig, 'PublicRouteConfig::jsonPublicRoutes()') === false) {
-    $fail('config/web.php must inject public and JSON routes from PublicRouteConfig.');
+if (strpos($webConfig, '$webRouterComponents') === false || strpos($webConfig, 'array_replace_recursive') === false) {
+    $fail('config/web.php must merge components from config/web-router.php.');
 }
 
-if (strpos($webConfig, "require __DIR__ . '/web-router.php'") === false || strpos($webConfig, "'rules' => \$webRouter") === false) {
-    $fail('config/web.php must inject urlManager rules from config/web-router.php.');
+if (strpos($webRouterSource, "'globalLoginGuard'") === false || strpos($webRouterSource, "'urlManager'") === false) {
+    $fail('config/web-router.php must define globalLoginGuard and urlManager components.');
 }
 
-$publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
-$jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
-$pageRoutes = \app\common\config\PublicRouteConfig::pageRoutes();
-$apiRoutes = \app\common\config\PublicRouteConfig::apiRoutes();
-$pluginJsonRoutes = \app\common\config\PublicRouteConfig::pluginJsonRoutes();
-$urlRules = require $root . '/config/web-router.php';
-if (!is_array($urlRules)) {
-    $fail('config/web-router.php must return URL rules array.');
+$webRouter = require $root . '/config/web-router.php';
+$components = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
+$guardConfig = is_array($components['globalLoginGuard'] ?? null) ? $components['globalLoginGuard'] : [];
+$urlManager = is_array($components['urlManager'] ?? null) ? $components['urlManager'] : [];
+$publicRoutes = is_array($guardConfig['publicRoutes'] ?? null) ? $guardConfig['publicRoutes'] : null;
+$jsonPublicRoutes = is_array($guardConfig['jsonPublicRoutes'] ?? null) ? $guardConfig['jsonPublicRoutes'] : null;
+$pageRoutes = [
+    'home/user/login',
+    'home/user/captcha',
+    'home/user/wechat-open-config',
+    'home/user/wechat-open-callback',
+    'home/user/logout',
+    'home/default/error',
+];
+$apiRoutes = [
+    'api/infosec/received',
+    'api/icp/infosec/received',
+    'api/infosec/result',
+    'api/icp/infosec/result',
+    'api/icp/violation/info-sec-dns-sync',
+];
+$pluginJsonRoutes = [
+    'icp/infosec-dns/plugin-task',
+    'icp/infosec-dns/plugin-result',
+];
+$urlRules = is_array($urlManager['rules'] ?? null) ? $urlManager['rules'] : null;
+if (!is_array($webRouter) || !is_array($urlRules)) {
+    $fail('config/web-router.php must return components.urlManager.rules array.');
 }
 
 $removedSwitchRoute = implode('/', ['home', 'default', 'switch-application']);
@@ -60,8 +78,8 @@ foreach ($forbiddenWebConfigNeedles as $needle => $label) {
     }
 }
 
-if (!is_array($publicRoutes)) {
-    $fail('PublicRouteConfig public routes must be configured.');
+if (!is_array($publicRoutes) || !is_array($jsonPublicRoutes)) {
+    $fail('config/web-router.php globalLoginGuard public routes must be configured.');
 }
 
 $requiredPublicRoutes = [
@@ -150,6 +168,10 @@ foreach ($requiredUrlRules as $pattern => $route) {
 
 if (is_file($root . '/common/config/UrlRules.php')) {
     $fail('URL rules must live in config/web-router.php, not common/config/UrlRules.php.');
+}
+
+if (is_file($root . '/common/config/PublicRouteConfig.php')) {
+    $fail('Public routes must live in config/web-router.php, not common/config/PublicRouteConfig.php.');
 }
 
 foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {

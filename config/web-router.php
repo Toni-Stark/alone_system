@@ -1,5 +1,37 @@
 <?php
 
+$pagePublicRoutes = [
+    'home/user/login',
+    'home/user/captcha',
+    'home/user/wechat-open-config',
+    'home/user/wechat-open-callback',
+    'home/user/logout',
+    'home/default/error',
+];
+
+$apiPublicRoutes = [
+    'api/infosec/received',
+    'api/icp/infosec/received',
+    'api/infosec/result',
+    'api/icp/infosec/result',
+    'api/icp/violation/info-sec-dns-sync',
+];
+
+$pluginJsonRoutes = [
+    'icp/infosec-dns/plugin-task',
+    'icp/infosec-dns/plugin-result',
+];
+
+$publicRoutes = array_values(array_unique(array_merge(
+    $pagePublicRoutes,
+    $apiPublicRoutes
+)));
+
+$jsonPublicRoutes = array_values(array_unique(array_merge(
+    $apiPublicRoutes,
+    $pluginJsonRoutes
+)));
+
 $homeRules = [
     '' => 'home/default/application',
     'home/user/login' => 'home/user/login',
@@ -52,9 +84,25 @@ $defaultModuleRules = [
     'api' => 'api/default/index',
 ];
 
-return $homeRules
+$rules = $homeRules
     + $rbacRules
     + $icpRules
     + $moduleRules
     + $apiRules
     + $defaultModuleRules;
+
+return [
+    'components' => [
+        'globalLoginGuard' => [
+            'class' => 'app\\common\\components\\GlobalLoginGuard',
+            'publicRoutes' => $publicRoutes,
+            'publicPrefixes' => [],
+            'jsonPublicRoutes' => $jsonPublicRoutes,
+        ],
+        'urlManager' => [
+            'enablePrettyUrl' => true,
+            'showScriptName' => false,
+            'rules' => $rules,
+        ],
+    ],
+];
