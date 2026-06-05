@@ -3,7 +3,7 @@
 namespace app\common\services\menu;
 
 use app\assets\IcpAsset;
-use Yii;
+use app\common\config\AppConfig;
 
 class AppMenuService
 {
@@ -293,12 +293,7 @@ class AppMenuService
 
     private static function rawApplications(): array
     {
-        if (!class_exists(Yii::class, false) || Yii::$app === null) {
-            return [];
-        }
-
-        $params = Yii::$app->params ?? [];
-        $configured = $params['applications'] ?? [];
+        $configured = AppConfig::applications();
 
         return is_array($configured) ? $configured : [];
     }

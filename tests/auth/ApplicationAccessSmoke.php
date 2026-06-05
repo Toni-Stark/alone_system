@@ -1,5 +1,6 @@
 <?php
 
+use app\common\config\AppConfig;
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
@@ -67,43 +68,42 @@ new yii\web\Application([
             'class' => 'app\modules\isp\Module',
         ],
     ],
-    'params' => [
-        'applications' => [
-            1 => [
-                'module' => 'icp',
-                'label' => 'ICP',
-                'brand' => 'ICP Platform',
-                'homeUrl' => '/icp',
-            ],
-            2 => [
-                'module' => 'isp',
-                'label' => 'ISP',
-                'brand' => 'ISP Platform',
-                'homeUrl' => '/isp',
-                'description' => '接入商信息核查系统',
-            ],
-            'embedded-app-id' => [
-                'app_id' => 3,
-                'module' => 'icp',
-                'label' => 'Embedded ICP',
-                'brand' => 'Embedded ICP Platform',
-                'homeUrl' => '/embedded-icp',
-            ],
-            99 => [
-                'module' => 'missing-module',
-                'label' => 'Missing',
-                'brand' => 'Missing',
-                'homeUrl' => '/missing',
-            ],
-            'invalid-app-id' => [
-                'app_id' => 0,
-                'module' => 'icp',
-                'label' => 'Invalid',
-                'homeUrl' => '/invalid',
-            ],
-            'invalid-config',
-        ],
+]);
+
+AppConfig::setApplicationsForTest([
+    1 => [
+        'module' => 'icp',
+        'label' => 'ICP',
+        'brand' => 'ICP Platform',
+        'homeUrl' => '/icp',
     ],
+    2 => [
+        'module' => 'isp',
+        'label' => 'ISP',
+        'brand' => 'ISP Platform',
+        'homeUrl' => '/isp',
+        'description' => '接入商信息核查系统',
+    ],
+    'embedded-app-id' => [
+        'app_id' => 3,
+        'module' => 'icp',
+        'label' => 'Embedded ICP',
+        'brand' => 'Embedded ICP Platform',
+        'homeUrl' => '/embedded-icp',
+    ],
+    99 => [
+        'module' => 'missing-module',
+        'label' => 'Missing',
+        'brand' => 'Missing',
+        'homeUrl' => '/missing',
+    ],
+    'invalid-app-id' => [
+        'app_id' => 0,
+        'module' => 'icp',
+        'label' => 'Invalid',
+        'homeUrl' => '/invalid',
+    ],
+    'invalid-config',
 ]);
 
 $fail = static function (string $message): void {

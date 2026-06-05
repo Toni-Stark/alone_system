@@ -1,7 +1,7 @@
 # Tasks - v2.7
 
 ## task-01 · 规整全局与环境配置边界
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php
@@ -26,7 +26,7 @@
   3. php -r '$p=require "config/params.php"; if (!isset($p["auth"], $p["systemName"])) exit(1);' -> 退出码 0
 
 ## task-02 · 建立应用配置单一入口
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/config/AppConfig.php (新建)
@@ -148,30 +148,30 @@
   2. grep -n "private function requestParams\\|private function merchantContext\\|private function pageSize" modules/icp/controllers/SystemController.php -> 无匹配
   3. php tests/applog/AppLogStaticCheck.php -> 输出 AppLog static check passed.
 
-## task-07 · 抽取信安漏覆盖插件服务
+## task-07 · 抽取 Chrome 插件通用服务
 - 状态: pending
 - 依赖: task-05
 - 文件范围:
-  - common/services/infosec/InfosecDnsPluginService.php (新建)
+  - common/services/plugin/ChromePlugService.php (新建)
   - modules/icp/controllers/InfosecDnsController.php
   - common/services/infosec/InfosecDnsStatus.php
-  - tests/infosec/InfosecDnsPluginServiceSmoke.php (新建)
+  - tests/plugin/ChromePlugServiceSmoke.php (新建)
   - tests/infosec/InfosecDnsPayloadSmoke.php
 - 关键约束:
   - 不能改变 plugin token TTL=300、submit nonce TTL=300、默认 data_type=40、缓存 key 语义或 FIND_IP_ msg 前缀。
   - 不能改变插件 JSON 成功/失败结构中的 success、code、message、data。
   - 必须保持结果判定：IP 匹配为 handled，IP 不一致为 discarded，网络错误为 failed + normal。
-- 任务目的: 对应信安漏覆盖控制器职责拆分目标，将插件票据、任务 payload、防重放、结果决策、备注追加和事件日志沉淀到可测试服务。
+- 任务目的: 对应信安漏覆盖控制器职责拆分目标，将 Chrome 插件票据、任务 payload、防重放、结果决策、备注追加和事件日志沉淀到可测试服务，并避免服务命名绑定单一信安漏覆盖模块。
 - 实现入口: modules/icp/controllers/InfosecDnsController.php:506; modules/icp/controllers/InfosecDnsController.php:532; modules/icp/controllers/InfosecDnsController.php:629; modules/icp/controllers/InfosecDnsController.php:641; modules/icp/controllers/InfosecDnsController.php:698
-- 期望行为: InfosecDnsPluginService 承接 issuePluginToken、normalize/verify ticket、register submit nonce、pluginTaskPayload、pluginResultDecision、appendPluginNote、cleanPluginText、logPluginEvent 等插件逻辑，控制器只调用服务并负责 action 编排与响应格式。
+- 期望行为: ChromePlugService 承接当前信安漏覆盖插件的 issuePluginToken、normalize/verify ticket、register submit nonce、pluginTaskPayload、pluginResultDecision、appendPluginNote、cleanPluginText、logPluginEvent 等插件逻辑，控制器只调用服务并负责 action 编排与响应格式；服务命名保持通用，后续可承接其他 Chrome 插件场景。
 - 范围边界:
   - 必须: smoke 覆盖 token/ticket、任务 payload、submit nonce、结果决策、JSON 成功/失败结构和事件日志上下文字段。
   - 不能: 不能改动外部插件接口路径、HTTP method 或 CSRF 边界。
   - 不做: 不重写 InfosecDnsReceiveService、InfosecDnsResultSyncService 或 audit helper 业务流。
 - 验收标准:
-  1. php -l common/services/infosec/InfosecDnsPluginService.php && php -l tests/infosec/InfosecDnsPluginServiceSmoke.php -> 均输出 No syntax errors detected
-  2. php tests/infosec/InfosecDnsPluginServiceSmoke.php -> 输出 InfosecDnsPluginService smoke passed.
-  3. grep -n "class InfosecDnsPluginService" common/services/infosec/InfosecDnsPluginService.php -> 命中 1 行
+  1. php -l common/services/plugin/ChromePlugService.php && php -l tests/plugin/ChromePlugServiceSmoke.php -> 均输出 No syntax errors detected
+  2. php tests/plugin/ChromePlugServiceSmoke.php -> 输出 ChromePlugService smoke passed.
+  3. grep -n "class ChromePlugService" common/services/plugin/ChromePlugService.php -> 命中 1 行
 
 ## task-08 · 瘦身信安漏覆盖控制器编排
 - 状态: pending
@@ -179,7 +179,7 @@
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php
   - common/services/backend/BackendRequestContextService.php
-  - common/services/infosec/InfosecDnsPluginService.php
+  - common/services/plugin/ChromePlugService.php
   - tests/infosec/InfosecDnsStaticCheck.php
   - tests/infosec/InfosecDnsPayloadSmoke.php
 - 关键约束:
@@ -188,7 +188,7 @@
   - 必须保留插件接口 JSON 响应和非插件后台动作的登录保护语义。
 - 任务目的: 对应信安漏覆盖控制器职责拆分目标，让控制器只保留请求读取、服务调用、响应格式和视图渲染。
 - 实现入口: modules/icp/controllers/InfosecDnsController.php:68; modules/icp/controllers/InfosecDnsController.php:94; modules/icp/controllers/InfosecDnsController.php:120; modules/icp/controllers/InfosecDnsController.php:148; modules/icp/controllers/InfosecDnsController.php:192
-- 期望行为: InfosecDnsController 列表、导出、批量状态和 audit-helper 继续复用既有 Query/Export/AuditHelper 服务，公共上下文逻辑调用 BackendRequestContextService，插件 action 和 iframe payload 调用 InfosecDnsPluginService，控制器私有插件与上下文方法被删除或缩减为薄包装。
+- 期望行为: InfosecDnsController 列表、导出、批量状态和 audit-helper 继续复用既有 Query/Export/AuditHelper 服务，公共上下文逻辑调用 BackendRequestContextService，插件 action 和 iframe payload 调用 ChromePlugService，控制器私有插件与上下文方法被删除或缩减为薄包装。
 - 范围边界:
   - 必须: beforeAction()、verbs()、视图参数 pluginVerifyUrls、导出 sendContentAsFile 行为保持兼容。
   - 不能: 不能改变 InfosecDns 状态枚举或 canPluginJudge() 业务判断。
@@ -229,7 +229,7 @@
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php
   - tests/infosec/InfosecDnsFixtureSmoke.php
-  - tests/infosec/InfosecDnsPluginServiceSmoke.php
+  - tests/plugin/ChromePlugServiceSmoke.php
   - tests/backend/BackendRequestContextSmoke.php
   - tests/applog/AppLogStaticCheck.php
 - 关键约束:
@@ -238,12 +238,12 @@
   - 必须保证所有新增 smoke 在无真实外部服务时可运行。
 - 任务目的: 对应可观测性与验收目标，补齐配置迁移、商户表鉴权、夹具发送端、插件服务和公共上下文的机械验证。
 - 实现入口: tests/infosec/InfosecDnsStaticCheck.php:655; tests/infosec/InfosecDnsStaticCheck.php:661; tests/infosec/InfosecDnsFixtureSmoke.php:179; tests/applog/AppLogStaticCheck.php:325
-- 期望行为: InfosecDnsStaticCheck 断言新服务存在、控制器复用公共上下文和插件服务、params.php 清理旧运行配置、auth service 不读 params clients；FixtureSmoke 使用 params-local 覆盖后的 infosecDnsFixture；BackendRequestContextSmoke 和 PluginServiceSmoke 覆盖关键边界。
+- 期望行为: InfosecDnsStaticCheck 断言 ChromePlugService 存在、控制器复用公共上下文和插件服务、params.php 清理旧运行配置、auth service 不读 params clients；FixtureSmoke 使用 params-local 覆盖后的 infosecDnsFixture；BackendRequestContextSmoke 和 ChromePlugServiceSmoke 覆盖关键边界。
 - 范围边界:
   - 必须: smoke 覆盖 GET/POST/JSON 合并、分页上限、普通员工商户隔离、超级管理员商户选择和插件 token/result 语义。
   - 不能: 不能要求真实生产 secret、真实外部 API 地址或远程服务可用。
   - 不做: 不新增端到端浏览器测试。
 - 验收标准:
   1. php tests/infosec/InfosecDnsStaticCheck.php -> 输出 InfosecDns static check passed.
-  2. php tests/backend/BackendRequestContextSmoke.php && php tests/infosec/InfosecDnsPluginServiceSmoke.php -> 均输出对应 smoke passed.
+  2. php tests/backend/BackendRequestContextSmoke.php && php tests/plugin/ChromePlugServiceSmoke.php -> 均输出对应 smoke passed.
   3. php tests/infosec/InfosecDnsFixtureSmoke.php && php tests/applog/AppLogStaticCheck.php -> 均输出对应 passed.

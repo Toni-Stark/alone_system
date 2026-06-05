@@ -75,14 +75,15 @@
   - 移除重复的请求参数、商户上下文、员工身份、分页和整数清洗私有方法。
   - 改为调用公共上下文服务，访问日志和错误日志查询入参、分页参数和商户筛选结果保持不变。
 
-- 新建 `common/services/infosec/InfosecDnsPluginService.php`
-  - 承接插件 token 签发、ticket 标准化与校验、任务 payload 构造、submit nonce 防重放、结果决策、备注追加、插件事件日志和 JSON 结果结构构造。
+- 新建 `common/services/plugin/ChromePlugService.php`
+  - 作为 Chrome 插件通用服务入口，当前先承接信安漏覆盖插件 token 签发、ticket 标准化与校验、任务 payload 构造、submit nonce 防重放、结果决策、备注追加、插件事件日志和 JSON 结果结构构造。
+  - 服务命名不绑定 `InfosecDns`，为后续其他模块接入 Chrome 插件能力保留扩展空间；本版本不引入其他模块的插件业务。
   - 保持 token TTL、submit nonce TTL、缓存 key 语义、默认 `data_type`、结果判定和错误码不变。
 
 - 修改 `modules/icp/controllers/InfosecDnsController.php`
   - 保留 `actionIndex`、`actionExport`、`actionBatchStatus`、`actionAuditHelper`、`actionVerifyIframe`、`actionPluginTask`、`actionPluginResult` 入口。
   - 列表、导出、批量状态继续复用现有 `InfosecDnsQueryService`、`InfosecDnsExportService`、`InfosecDnsAuditHelperService`。
-  - 插件相关 action 改为调用 `InfosecDnsPluginService`，控制器只负责读取参数、调用服务、设置响应格式和渲染视图。
+  - 插件相关 action 改为调用 `ChromePlugService`，控制器只负责读取参数、调用服务、设置响应格式和渲染视图。
   - 公共上下文逻辑改为调用 `BackendRequestContextService`，删除重复私有方法。
 
 - 修改 `tests/auth/GlobalLoginGuardStaticCheck.php`
@@ -105,7 +106,7 @@
 - 新建或修改 `tests/backend/BackendRequestContextSmoke.php`
   - 覆盖 GET/POST/JSON 合并、分页上限、普通员工商户隔离、超级管理员商户选择和异常兜底。
 
-- 新建或修改 `tests/infosec/InfosecDnsPluginServiceSmoke.php`
+- 新建或修改 `tests/plugin/ChromePlugServiceSmoke.php`
   - 覆盖 token/ticket、任务 payload、submit nonce、结果决策、JSON 成功/失败结构和事件日志上下文字段。
 
 ## 3. 数据设计
@@ -116,7 +117,7 @@
 
 ## 4. 接口设计
 
-不涉及新增或变更 API 契约，跳过。
+不涉及，跳过。
 
 既有路径、HTTP method、请求字段、响应结构和错误码保持兼容，尤其是 `/api/infosec/received`、`/api/icp/infosec/received`、`/api/infosec/result`、`/api/icp/infosec/result`、`/api/icp/violation/info-sec-dns-sync`、`/icp/infosec-dns/plugin-task`、`/icp/infosec-dns/plugin-result`。实现只改变服务端内部鉴权凭证来源、公共路由配置来源和插件逻辑承载位置。
 
