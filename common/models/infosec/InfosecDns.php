@@ -148,4 +148,10 @@ class InfosecDns extends ActiveRecord
     {
         $this->filter_status = InfosecDnsStatus::FILTER_FAILED;
     }
+
+    public function canPluginJudge(): bool
+    {
+        return (int)$this->status === InfosecDnsStatus::STATUS_NORMAL
+            && in_array((int)$this->filter_status, InfosecDnsStatus::pluginMutableFilterStatuses(), true);
+    }
 }

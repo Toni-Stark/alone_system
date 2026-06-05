@@ -117,8 +117,6 @@ return [
         'timeout' => max(1, $envInt('ICP_PLATFORM_WCC_API_TIMEOUT', 5)),
     ],
     'infosecApi' => [
-        'signatureWindow' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW', 300)),
-        'nonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_API_NONCE_TTL', 300)),
         'receiveBatchLimit' => $infosecApiReceiveBatchLimit,
         'clients' => $infosecApiClients,
     ],

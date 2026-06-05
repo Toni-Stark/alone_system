@@ -214,16 +214,18 @@ $targets = [
     'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
     'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
     'modules/api/controllers/InfosecController.php',
+    'modules/icp/controllers/BaseController.php',
     'modules/icp/controllers/InfosecDnsController.php',
     'modules/icp/views/infosec-dns/index.php',
+    'modules/icp/views/infosec-dns/verify-iframe.php',
     'web/js/icp/infosec-dns/index.js',
     'web/css/icp/admin.css',
     'config/web.php',
     'config/params.php',
+    'common/components/GlobalLoginGuard.php',
     'common/services/menu/AppMenuService.php',
     'commands/InfosecDnsFixtureController.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
-    'docs/designs/v2.5/README.md',
 ];
 
 $contents = [];
@@ -244,6 +246,22 @@ foreach ($contents as $path => $body) {
     }
     foreach ($forbiddenLegacyPatterns as $pattern => $label) {
         $assertNotMatches($path, $body, $pattern, $label);
+    }
+}
+
+$forbiddenPluginServiceNames = [
+    'InfosecDnsPluginSignatureService',
+    'InfosecDnsPluginTaskService',
+    'InfosecDnsPluginResultService',
+];
+foreach ($forbiddenPluginServiceNames as $className) {
+    $servicePath = 'common/services/infosec/' . $className . '.php';
+    if (is_file($root . '/' . $servicePath)) {
+        $fail($servicePath, 'forbidden split plugin service class file');
+    }
+
+    foreach ($contents as $path => $body) {
+        $assertNotMatches($path, $body, '/' . preg_quote($className, '/') . '/', 'split plugin service reference ' . $className);
     }
 }
 
@@ -536,10 +554,29 @@ $backendRules = [
     '/[\'"]export[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'export verb filter',
     '/[\'"]batch-status[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'batch-status POST verb filter',
     '/[\'"]audit-helper[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'audit-helper POST verb filter',
+    '/[\'"]verify-iframe[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*\]/' => 'verify-iframe GET verb filter',
+    '/[\'"]plugin-task[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'plugin-task GET/POST verb filter',
+    '/[\'"]plugin-result[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/' => 'plugin-result POST verb filter',
     '/actionIndex\s*\(/' => 'index action',
     '/actionExport\s*\(/' => 'export action',
     '/actionBatchStatus\s*\(/' => 'batch-status action',
     '/actionAuditHelper\s*\(/' => 'audit-helper action',
+    '/actionVerifyIframe\s*\(/' => 'verify-iframe action',
+    '/actionPluginTask\s*\(/' => 'plugin-task action',
+    '/actionPluginResult\s*\(/' => 'plugin-result action',
+    '/issuePluginToken\s*\(/' => 'plugin token issuing',
+    '/verifyPluginTicket\s*\(/' => 'plugin token verification',
+    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key',
+    '/isPluginToken\s*\(/' => 'plugin token format check',
+    '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard',
+    '/PLUGIN_TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
+    '/PLUGIN_SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
+    '/PLUGIN_DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
+    '/pluginDataType\s*\(\)[\s\S]*PLUGIN_DATA_TYPE/' => 'plugin data_type=40 default',
+    '/PLUGIN_MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
+    '/pluginResultDecision\s*\(/' => 'plugin result status decision',
+    '/appendPluginNote\s*\(/' => 'plugin result note append',
+    '/cleanPluginText\s*\(/' => 'plugin result note sanitization',
     '/InfosecDnsQueryService/' => 'query service dependency',
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
@@ -557,6 +594,38 @@ foreach ($backendRules as $pattern => $label) {
     $assertMatches($backendPath, $backend, $pattern, $label);
 }
 $assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
+$assertNotMatches($backendPath, $backend, '/plugin-url/i', 'removed plugin-url action or helper');
+$assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../plugin route literal');
+$assertNotMatches($backendPath, $backend, '/signPluginTicket\s*\(/', 'removed plugin HMAC signing helper');
+$assertNotMatches($backendPath, $backend, '/pluginTicketBaseString\s*\(/', 'removed plugin canonical base string helper');
+$assertNotMatches($backendPath, $backend, '/hash_equals\s*\(/', 'removed plugin constant time signature compare');
+
+$pluginTokenIssue = $extractMethod($backendPath, $backend, 'issuePluginToken');
+$assertMatches($backendPath, $pluginTokenIssue, '/random_bytes\s*\(\s*32\s*\)/', 'plugin token random bytes');
+$assertMatches($backendPath, $pluginTokenIssue, '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/', 'plugin token cache key usage');
+$assertMatches($backendPath, $pluginTokenIssue, '/cache->(?:set|add)\s*\(/', 'plugin token cache storage');
+$pluginTicketVerification = $extractMethod($backendPath, $backend, 'verifyPluginTicket');
+$assertContainsInOrder($backendPath, $pluginTicketVerification, [
+    'normalizePluginTicket($params)',
+    'pluginTokenCacheKey',
+    'SIGN_EXPIRED',
+    'InfosecDns::findOne',
+    'pluginMsgIp',
+], 'plugin token verification order');
+$assertMatches($backendPath, $pluginTicketVerification, '/cache->get\s*\(/', 'plugin token cache lookup');
+$assertMatches($backendPath, $pluginTicketVerification, '/expires_at/', 'plugin token expiration check');
+$assertMatches($backendPath, $pluginTicketVerification, '/\(int\)\$ticket\[[\'"]data_type[\'"]\]\s*!==\s*\$this->pluginDataType\s*\(\)/', 'plugin data_type match check');
+$assertMatches($backendPath, $pluginTicketVerification, '/strcasecmp\s*\(\s*\$msgIp\s*,\s*trim\s*\(\s*\(string\)\$model->ip\s*\)\s*\)\s*!==\s*0/', 'plugin msg IP match check');
+$pluginSubmitNonce = $extractMethod($backendPath, $backend, 'registerPluginSubmitNonce');
+$assertMatches($backendPath, $pluginSubmitNonce, '/cache->add\s*\(/', 'plugin-result submit_nonce uses atomic add');
+$assertMatches($backendPath, $pluginSubmitNonce, '/submit_nonce/', 'plugin-result submit_nonce cache namespace');
+$pluginResultDecision = $extractMethod($backendPath, $backend, 'pluginResultDecision');
+$assertMatches($backendPath, $pluginResultDecision, '/FILTER_HANDLED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_HANDLED/', 'plugin matching IP handled status rule');
+$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_DISCARDED[\s\S]*PLUGIN_RESULT_IP_MISMATCH/', 'plugin mismatched IP discarded status rule');
+$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_NETWORK_ERROR/', 'plugin network error status rule');
+$pluginNoteAppend = $extractMethod($backendPath, $backend, 'appendPluginNote');
+$assertMatches($backendPath, $pluginNoteAppend, '/AppLogService::filterSensitive/', 'plugin note sensitive filtering');
+$assertMatches($backendPath, $pluginNoteAppend, '/MAX_PLUGIN_NOTE_LENGTH/', 'plugin note truncation');
 
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
@@ -577,11 +646,19 @@ $assertContainsInOrder($webPath, $web, [
     'GET,POST api/icp/violation/info-sec-dns-sync',
     "'api' => 'api/default/index'",
 ], 'specific API routes before generic api route');
+$assertNotMatches($webPath, $web, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin route');
+$assertNotMatches($webPath, $web, '/plugin-url/i', 'removed plugin-url route');
+$assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers\\\\BaseController|controllers\\\\\\\\BaseController/', 'web config must not call controller methods');
+
+$guardPath = 'common/components/GlobalLoginGuard.php';
+$guard = $contents[$guardPath];
+$assertMatches($guardPath, $guard, '/jsonPublicRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in GlobalLoginGuard');
+$assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
-    '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
+    '/infosecApi[\s\S]*receiveBatchLimit[\s\S]*clients/' => 'infosec API config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
@@ -599,6 +676,11 @@ foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+$assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
+$assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
+$assertNotMatches($paramsPath, $params, '/icp\/infosec-dns\/plugin-task|icp\/infosec-dns\/plugin-result/', 'plugin JSON routes removed from params publicRoutes');
+$assertNotMatches($paramsPath, $params, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin URL config');
+$assertNotMatches($paramsPath, $params, '/plugin-url/i', 'removed plugin-url config');
 
 $fixtureDatasetPath = 'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
 $fixtureDataset = $contents[$fixtureDatasetPath];
@@ -761,6 +843,9 @@ $viewRules = [
     '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
     '/data-first-url/' => 'first URL row data hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]plugin-verify[\'"]/' => 'plugin verify button hook',
+    '/data-plugin-verify-url/' => 'plugin verify URL hook',
+    '/\$pluginVerifyUrls/' => 'plugin verify URL view input',
 ];
 foreach ($viewRules as $pattern => $label) {
     $assertMatches($viewPath, $view, $pattern, $label);
@@ -773,9 +858,26 @@ $assertContainsInOrder($viewPath, $view, [
     '导出状态/业务状态/处理状态',
     '发现时间',
 ], 'infosec DNS aggregate table columns');
+$assertNotMatches($viewPath, $view, '/plugin-url/i', 'removed plugin-url frontend hook');
+
+$iframeViewPath = 'modules/icp/views/infosec-dns/verify-iframe.php';
+$iframeView = $contents[$iframeViewPath];
+$iframeViewRules = [
+    '/Json::htmlEncode\s*\(\s*\$verifyPayload\s*\)/' => 'iframe payload HTML-safe JSON encoding',
+    '/plugin_task_api/' => 'iframe plugin-task API payload hook',
+    '/plugin_result_api/' => 'iframe plugin-result API payload hook',
+    '/__INFOSEC_DNS_VERIFY__/' => 'iframe plugin payload global hook',
+    '/data-role="infosec-dns-verify"/' => 'iframe verify root hook',
+];
+foreach ($iframeViewRules as $pattern => $label) {
+    $assertMatches($iframeViewPath, $iframeView, $pattern, $label);
+}
+$assertNotMatches($iframeViewPath, $iframeView, '/plugin-url/i', 'removed plugin-url iframe hook');
+$assertNotMatches($iframeViewPath, $iframeView, '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe iframe HTML rendering');
 
 $frontendForbidden = [
     $viewPath => $view,
+    $iframeViewPath => $iframeView,
     'web/js/icp/infosec-dns/index.js' => $contents['web/js/icp/infosec-dns/index.js'],
     'web/css/icp/admin.css' => $contents['web/css/icp/admin.css'],
 ];
@@ -796,24 +898,15 @@ $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/已尝试打开[\s\S]*attemptedCount/', 'attempted batch open message');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open[\s\S]{0,300}(?:===|==)\s*null|null\s*(?:===|==)[\s\S]{0,300}window\.open/', 'window.open null popup blocker check');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-first-url/', 'first URL lookup');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/pluginButtons[\s\S]*querySelectorAll\s*\(\s*[\'"]\[data-role="plugin-verify"\][\'"]\s*\)/', 'plugin verify button selector');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/openPluginVerify\s*\(/', 'plugin verify opener');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-plugin-verify-url/', 'plugin verify URL read');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/pluginButtons[\s\S]*addEventListener\s*\(\s*[\'"]click[\'"][\s\S]*openPluginVerify/s', 'plugin verify click handler');
+$assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/plugin-url/i', 'removed plugin-url JS hook');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceCity[\s\S]*JSON\.parse[\s\S]*rebuildCityOptions/s', 'province/city linkage');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
 $assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
-
-$readmePath = 'docs/designs/v2.5/README.md';
-$readme = $contents[$readmePath];
-$readmeRules = [
-    '/INSERT\s+INTO\s+`?isp_merchant`?/i' => 'ISP merchant test SQL',
-    '/merchant_id[\s\S]*merchant_name[\s\S]*app_key[\s\S]*secret[\s\S]*status[\s\S]*allow_fixture_state_fields/' => 'test SQL merchant credential columns',
-    '/CHANGE_ME_ISP_APP_KEY_A[\s\S]*CHANGE_ME_ISP_APP_SECRET_A/' => 'placeholder app key and secret',
-    '/生产环境不应配置\s+`allow_fixture_state_fields=true`/' => 'fixture state production warning',
-    '/请求体中的\s+`merchant_id`\s+不作为可信商户来源/' => 'request body merchant_id untrusted documentation',
-];
-foreach ($readmeRules as $pattern => $label) {
-    $assertMatches($readmePath, $readme, $pattern, $label);
-}
-$assertNotMatches($readmePath, $readme, '/AKIA[0-9A-Z]{16}|sk_live_|xox[baprs]-|-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----/', 'production-looking secret in README example');
 
 if ($failures !== []) {
     fwrite(STDERR, "Infosec DNS static checks failed:\n");
