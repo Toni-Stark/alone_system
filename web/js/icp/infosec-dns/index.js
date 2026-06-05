@@ -19,6 +19,7 @@
     var provinceFilter = root.querySelector('[data-role="province-filter"]');
     var cityFilter = root.querySelector('[data-role="city-filter"]');
     var notice = root.querySelector('[data-role="notice"]');
+    var pluginButtons = root.querySelectorAll('[data-role="plugin-verify"]');
     var batchStatusUrl = root.getAttribute('data-batch-status-url') || '';
     var exportLimit = Number(root.getAttribute('data-export-limit') || '0');
     var provinceCity = {};
@@ -187,6 +188,21 @@
         setNotice(message, failedCount > 0 ? 'error' : 'info');
     }
 
+    function openPluginVerify(button) {
+        var url = normalizeOpenUrl(button ? button.getAttribute('data-plugin-verify-url') : '');
+
+        if (url === '') {
+            setNotice('插件研判地址无效。', 'error');
+            return;
+        }
+
+        try {
+            window.open(url, '_blank', 'noopener');
+        } catch (error) {
+            setNotice('插件研判页面无法打开，请稍后重试。', 'error');
+        }
+    }
+
     function parseProvinceCity() {
         var raw = root.getAttribute('data-province-city') || '{}';
 
@@ -344,6 +360,12 @@
     if (batchOpen) {
         batchOpen.addEventListener('click', submitBatchOpen);
     }
+
+    asArray(pluginButtons).forEach(function (button) {
+        button.addEventListener('click', function () {
+            openPluginVerify(button);
+        });
+    });
 
     if (provinceFilter && cityFilter) {
         parseProvinceCity();

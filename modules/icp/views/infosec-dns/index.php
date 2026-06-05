@@ -17,6 +17,7 @@ use yii\widgets\LinkPager;
 /** @var array $filterOptions */
 /** @var array $merchantOptions */
 /** @var array $merchantContext */
+/** @var array $pluginVerifyUrls */
 
 $this->title = '漏覆盖发现';
 $this->params['breadcrumbs'][] = '漏覆盖发现';
@@ -34,6 +35,7 @@ $totalCount = $dataProvider->getTotalCount();
 $pageSize = $pagination->getPageSize();
 $currentPageCount = count($models);
 $canSelectMerchant = !empty($merchantContext['can_select_merchant']);
+$pluginVerifyUrls = is_array($pluginVerifyUrls ?? null) ? $pluginVerifyUrls : [];
 
 $filterValue = static function (array $filters, string $key): string {
     $value = $filters[$key] ?? '';
@@ -400,12 +402,13 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                         <th scope="col"><?= Html::encode('网址') ?></th>
                         <th scope="col"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
                         <th scope="col"><?= Html::encode('发现时间') ?></th>
+                        <th scope="col"><?= Html::encode('操作') ?></th>
                     </tr>
                     </thead>
                     <tbody>
                     <?php if ($models === []): ?>
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="infosec-dns-empty text-muted">
                                     <?= Html::encode('暂无符合条件的漏覆盖数据。') ?>
                                 </div>
@@ -419,6 +422,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                         $domains = $splitDomainList($model->domain_list);
                         $firstUrl = $firstSafeUrl($domains);
                         $location = trim($displayText($model->province_name, '') . ' ' . $displayText($model->city_name, '')) ?: '-';
+                        $pluginVerifyUrl = $model->canPluginJudge() ? (string)($pluginVerifyUrls[(int)$model->id] ?? '') : '';
                         ?>
                         <tr data-first-url="<?= Html::encode($firstUrl) ?>">
                             <td class="infosec-dns-check-cell">
@@ -456,6 +460,19 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             </td>
                             <td class="infosec-dns-date-cell">
                                 <?= Html::encode($foundTime($model)) ?>
+                            </td>
+                            <td class="infosec-dns-action-cell">
+                                <?php if ($pluginVerifyUrl !== ''): ?>
+                                    <?= Html::button(Html::encode('插件研判'), [
+                                        'type' => 'button',
+                                        'class' => 'btn btn-sm btn-outline-info',
+                                        'data-role' => 'plugin-verify',
+                                        'data-plugin-verify-url' => $pluginVerifyUrl,
+                                        'aria-label' => '插件研判 ID ' . (int)$model->id,
+                                    ]) ?>
+                                <?php else: ?>
+                                    <span class="text-muted"><?= Html::encode('-') ?></span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
