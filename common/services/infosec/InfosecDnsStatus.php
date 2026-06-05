@@ -30,6 +30,10 @@ class InfosecDnsStatus
     public const STATUS_DISCARDED = 0;
     public const STATUS_NORMAL = 1;
 
+    public const PLUGIN_RESULT_HANDLED = 'handled';
+    public const PLUGIN_RESULT_IP_MISMATCH = 'ip_mismatch_discarded';
+    public const PLUGIN_RESULT_NETWORK_ERROR = 'network_error';
+
     public static function ipTypeMap(): array
     {
         return [
@@ -104,6 +108,15 @@ class InfosecDnsStatus
     public static function statusOptions(): array
     {
         return array_keys(self::statusMap());
+    }
+
+    public static function pluginMutableFilterStatuses(): array
+    {
+        return [
+            self::FILTER_PENDING,
+            self::FILTER_ROBOT_PENDING,
+            self::FILTER_FAILED,
+        ];
     }
 
     public static function exportStatusOptions(): array

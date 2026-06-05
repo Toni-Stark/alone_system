@@ -2,15 +2,15 @@
 
 ## 1. 整体方案概述
 
-本版本在现有 Yii2 项目的信安漏覆盖链路上增加一条专用的 Chrome 插件研判闭环：后台 `InfosecDnsController` 继续负责员工登录、应用访问和 RBAC 保护，在列表记录上生成绑定任务、商户、`data_type=40`、`msg`、时间戳和 nonce 的短期签名研判地址；插件打开页面只作为可识别的轻量 iframe，不迁移旧系统完整页面；插件 background 再通过 `modules/api` 下的公开 JSON 接口拉取任务与提交结果。签名、有效期、nonce 防重放、商户密钥配置复用并小幅扩展现有 `InfosecDnsApiAuthService` 的 HMAC-SHA256 语义，任务查询和状态更新落在新的插件服务层，最终状态流转复用 `InfosecDnsAuditHelperService` 和 `InfosecDnsStatus`，避免后台批量处理、旧 audit-helper 和插件链路出现两套规则。
+本版本在现有 Yii2 项目的信安漏覆盖链路上增加一条专用的 Chrome 插件研判闭环：后台 `InfosecDnsController` 继续负责员工登录、应用访问和 RBAC 保护，在列表记录上生成绑定任务、商户、`data_type=40`、`msg`、时间戳和 nonce 的短期签名研判地址；插件打开页面只作为可识别的轻量 iframe，不迁移旧系统完整页面；插件 background 再通过 `modules/icp` 内部 JSON 接口拉取任务与提交结果。签名、有效期、nonce 防重放沿用现有 HMAC-SHA256 思路，但实现收敛到 `InfosecDnsController` 的私有方法，任务查询和状态更新也在 ICP 插件接口内完成，避免为一次内部联动额外增加服务类。
 
 ## 2. 涉及模块与改动范围
 
 - 修改 `modules/icp/controllers/InfosecDnsController.php`
   - 增加 `actionVerifyIframe()`：后台研判打开页，GET，仅登录员工可访问。
-  - 增加 `actionPluginUrl()` 或同等 URL 生成 action：POST/GET JSON，按记录 ID 生成短期插件研判 URL，供单条按钮和后续批量打开复用。
-  - `verbs()` 补充 `verify-iframe`、`plugin-url` 请求方法约束。
-  - 生成 URL 前使用当前 `merchantContext()`、记录归属和 `InfosecDnsStatus` 校验，不信任请求参数里的商户 ID。
+  - 增加 `actionPluginTask()` 和 `actionPluginResult()`，作为 ICP 模块内部插件 JSON 接口，不放入 `modules/api`。
+  - `verbs()` 补充 `verify-iframe`、`plugin-task`、`plugin-result` 请求方法约束。
+  - 列表渲染前使用当前 `merchantContext()`、记录归属和 `InfosecDnsStatus` 校验，直接为可研判记录生成短期签名 `verify-iframe` URL。
 
 - 新建 `modules/icp/views/infosec-dns/verify-iframe.php`
   - 输出轻量页面，保留地址栏参数供插件识别。
@@ -20,64 +20,50 @@
 - 修改 `modules/icp/views/infosec-dns/index.php`
   - 在每条可研判记录上增加插件研判按钮或链接占位。
   - 仅对 `status=STATUS_NORMAL` 且 `filter_status` 属于可研判集合的记录展示入口；不可研判记录不生成有效 URL。
-  - 将按钮所需的记录 ID、生成 URL endpoint 和打开方式交给前端 JS。
+  - 直接使用服务端生成的 `verify-iframe` 签名 URL，不再单独请求 `plugin-url`。
 
 - 修改 `web/js/icp/infosec-dns/index.js`
-  - 增加单条“打开插件研判”交互：请求 URL 生成接口，成功后 `window.open(url)`。
-  - 对 `PARAM_INVALID`、`AUTH_FAILED`、`STATUS_NOT_MUTABLE`、`NOT_FOUND`、`SERVER_ERROR` 展示当前页面已有 notice 样式，不跳转到 HTML 错误页。
+  - 增加单条“打开插件研判”交互：读取行内 `verify-iframe` 签名 URL 并 `window.open(url)`。
+  - 不再实现 `plugin-url` AJAX 请求，也不维护对应错误分支。
   - 保留现有批量状态、导出、筛选交互。
 
-- 新建 `common/services/infosec/InfosecDnsPluginSignatureService.php`
-  - 负责后台研判 URL 签发、插件接口签名校验、nonce 防重放和签名参数归一化。
-  - 签名绑定 HTTP method、path、任务 ID、`data_type`、`msg`、商户 ID、timestamp、nonce 和请求体摘要。
-  - 默认复用 `params['infosecApi']['signatureWindow']` 与 `nonceTtl`，可增加 `params['infosecDnsPlugin']` 覆盖 `signatureWindow`、`nonceTtl`、`appKey` 或 `secret` 解析策略。
+- 在 `InfosecDnsController` 中新增插件私有辅助方法
+  - 负责后台研判 URL 签发、插件接口任务票据校验、nonce 防重放、鉴权参数归一化、单条任务拉取和结果提交。
+  - 列表页签发的 `sign` 作为短期任务票据使用，绑定任务 ID、`data_type`、`msg`、商户 ID、记录 IP、timestamp、nonce、过期时间和插件场景 scope。
+  - Chrome 插件不持有 secret；`plugin-task` 和 `plugin-result` 都必须携带原始 `id`、`data_type`、`msg`、`timestamp`、`nonce`、`app_key`、`sign`，由服务端重新计算并校验。
+  - `plugin-result` 额外要求提交 `submit_nonce` 或等价请求 ID，服务端使用 cache 防止同一次结果提交被重复重放。
+  - 默认复用 `params['infosecApi']['signatureWindow']` 与 `nonceTtl`，可增加 `params['infosecDnsPlugin']` 覆盖 `signatureWindow`、`nonceTtl`、`submitNonceTtl` 和插件密钥。
   - 签名失败日志使用 `AppLogService::filterSensitive()`，不记录完整签名串和密钥。
-
-- 新建 `common/services/infosec/InfosecDnsPluginTaskService.php`
-  - 负责按签名上下文拉取单条 `InfosecDns` 任务。
   - 校验 `data_type=40`、记录存在、商户归属、业务状态正常、处理状态可研判、`msg` 中 IP 与数据库 IP 一致。
   - 解析 `domain_list` 第一项为 `domain` 和 `home_url`，格式异常时返回空域名和说明，不中断响应。
   - 可在成功拉取后把 `filter_status` 从 `FILTER_PENDING` 推进为 `FILTER_ROBOT_PENDING`；若已是 `FILTER_ROBOT_PENDING` 则保持幂等。
-
-- 新建 `common/services/infosec/InfosecDnsPluginResultService.php`
   - 负责插件结果提交参数归一化、长度限制、网络错误场景处理和响应组装。
-  - 对有真实 IP 的提交调用扩展后的 `InfosecDnsAuditHelperService` 状态决策；IP 匹配标记已处理，IP 不一致标记处理失败并废弃。
+  - 有真实 IP 时直接在插件提交逻辑中判断：IP 匹配标记已处理，IP 不一致标记处理失败并废弃。
   - 对网络错误且无真实 IP 的提交要求 `network_error` 或 `error_type` 非空，按处理失败语义写 `filter_status=FILTER_FAILED`，`status` 默认保持 `STATUS_NORMAL` 或按扩展决策废弃，最终以 `InfosecDnsStatus` 集中定义为准。
   - 重复提交相同最终结果时返回 `OK` 和当前状态，不重复追加同一摘要；状态不可变更返回 `STATUS_NOT_MUTABLE`。
-
-- 修改 `common/services/infosec/InfosecDnsAuditHelperService.php`
-  - 抽出或新增公开方法供插件结果服务复用状态决策、备注追加和可变更校验。
-  - 支持 `source=plugin`、`page_url`、`network_error`、`screenshot_url`、`summary` 等受限长度摘要写入 `note`。
-  - 保持旧 `handle()` 兼容 `task_id/id`、`ip/real_ip`、`remark/note`，不破坏现有后台 `audit-helper`。
 
 - 修改 `common/services/infosec/InfosecDnsStatus.php`
   - 如需要，补充插件结果常量或文案方法，例如 `PLUGIN_RESULT_OK`、`PLUGIN_RESULT_IP_MISMATCH`、`PLUGIN_RESULT_NETWORK_ERROR`。
   - 不改变已有状态值，避免影响 v2.0 已有数据和筛选。
 
-- 修改 `modules/api/controllers/InfosecController.php`
-  - 增加 `actionPluginTask()` 和 `actionPluginResult()`。
-  - 两个 action 均关闭 CSRF、强制 JSON 响应、捕获异常并返回稳定错误结构。
-  - `plugin-task` 只允许 GET/POST，`plugin-result` 只允许 POST。
-
 - 修改 `config/web.php`
-  - 增加后台路由：`icp/infosec-dns/verify-iframe`、`icp/infosec-dns/plugin-url`。
-  - 增加插件 API 路由：`GET,POST api/infosec/plugin-task`、`POST api/infosec/plugin-result`。
-  - 增加兼容路由：`GET,POST api/icp/infosec/plugin-task`、`POST api/icp/infosec/plugin-result`。
-  - 将插件 API 路由加入 `params['auth']['publicRoutes']`，避免未登录插件请求被全局登录守卫重定向成 HTML 登录页。
+  - 增加 ICP 模块路由：`icp/infosec-dns/verify-iframe`、`icp/infosec-dns/plugin-task`、`icp/infosec-dns/plugin-result`。
+  - 不新增 `/api/...` 路由，也不保留 `/api/icp/...` 兼容路径，避免把内部插件联动接口暴露到对外 API 模块。
+  - 插件拉取和提交接口仍需强制 JSON 响应、捕获异常并返回稳定错误结构；如全局登录守卫会把未登录请求重定向到 HTML，需要对这两个 ICP 内部签名接口做 JSON 例外处理，而不是放入 `api` 模块。
 
 - 修改 `config/params.php`
-  - 增加 `infosecDnsPlugin` 配置组：`signatureWindow`、`nonceTtl`、`defaultDataType=40`、`openUrlBase` 或签名客户端配置。
+  - 增加 `infosecDnsPlugin` 配置组：`signatureWindow`、`nonceTtl`、`submitNonceTtl`、`defaultDataType=40`、`openUrlBase` 或签名客户端配置。
   - 默认值可继承 `infosecApi` 的签名窗口和 nonce TTL，避免多套安全配置漂移。
 
 - 修改 `migrations/m260529_000800_seed_infosec_dns_rbac_actions.php` 或新建后续 RBAC seed migration
-  - 补充 `icp/infosec-dns/verify-iframe` 和 `icp/infosec-dns/plugin-url` 权限。
+  - 补充 `icp/infosec-dns/verify-iframe` 权限。
   - 建议使用新的迁移文件追加 action，避免修改已在线执行过的历史迁移；若项目尚未发布该迁移，可直接扩展当前 seed。
 
 - 新建或修改 `tests/infosec/InfosecDnsPayloadSmoke.php`
   - 增加插件签名、nonce 重放、`data_type=40`、`msg` IP 匹配、任务拉取响应字段、结果提交状态流转和幂等 smoke 覆盖。
 
 - 修改 `tests/infosec/InfosecDnsStaticCheck.php`
-  - 增加插件路由、publicRoutes、控制器 action、敏感日志过滤、状态服务复用和旧系统依赖禁用的静态检查。
+  - 增加 ICP 插件路由、控制器 action、敏感日志过滤、状态服务复用、禁止 `/api/...` 插件路由和旧系统依赖禁用的静态检查。
 
 ## 3. 数据设计
 
@@ -85,49 +71,17 @@
 
 ## 4. 接口设计
 
-### 后台生成插件研判 URL
+### 列表直接生成插件研判 URL
 
-- 路径：`GET|POST /icp/infosec-dns/plugin-url`
-- 鉴权：员工登录、应用访问和 RBAC 权限；非超级管理员只能生成本人商户记录 URL，超级管理员必须显式选择可访问商户或从记录归属确定商户。
-- 请求：
+- 信安漏覆盖列表服务端渲染时直接为可研判记录生成 `/icp/infosec-dns/verify-iframe` 签名 URL。
+- 鉴权：列表本身已经经过员工登录、应用访问和 RBAC；生成链接时仍需按当前商户上下文校验记录归属、业务状态和处理状态。
+- URL 示例：
 
-```json
-{
-  "id": 3658859
-}
+```text
+/icp/infosec-dns/verify-iframe?id=3658859&data_type=40&msg=FIND_IP_183.196.1.169&timestamp=1780624800&nonce=...&app_key=...&sign=...
 ```
 
-- 成功响应：
-
-```json
-{
-  "success": true,
-  "code": "OK",
-  "message": "插件研判地址已生成。",
-  "data": {
-    "id": 3658859,
-    "data_type": 40,
-    "merchant_id": 10001,
-    "msg": "FIND_IP_183.196.1.169",
-    "url": "/icp/infosec-dns/verify-iframe?id=3658859&data_type=40&msg=FIND_IP_183.196.1.169&timestamp=1780624800&nonce=...&app_key=...&sign=..."
-  }
-}
-```
-
-- 失败响应示例：
-
-```json
-{
-  "success": false,
-  "code": "STATUS_NOT_MUTABLE",
-  "message": "当前任务状态不允许插件研判。",
-  "data": {
-    "id": 3658859,
-    "filter_status": 1,
-    "status": 1
-  }
-}
-```
+- 不可研判记录不输出有效 URL，也不需要前端再调用一个 `plugin-url` 接口。
 
 ### 插件研判打开页
 
@@ -141,16 +95,28 @@
   "id": 3658859,
   "data_type": 40,
   "msg": "FIND_IP_183.196.1.169",
-  "plugin_task_api": "/api/infosec/plugin-task",
-  "plugin_result_api": "/api/infosec/plugin-result"
+  "plugin_task_api": "/icp/infosec-dns/plugin-task",
+  "plugin_result_api": "/icp/infosec-dns/plugin-result"
 }
 ```
 
+### 插件接口鉴权设计
+
+- `plugin-task` 和 `plugin-result` 不能依赖路由隐蔽、员工 Cookie 或请求体商户字段，也不能允许无票据请求访问。
+- 列表页生成 `verify-iframe` URL 时，由服务端生成短期任务票据：
+  - 票据字段：`id`、`merchant_id`、`data_type=40`、`msg`、记录 IP、`timestamp`、`nonce`、`app_key`、`scope=infosec_dns_plugin`。
+  - `sign = HMAC-SHA256(secret, canonical_payload)`，secret 只在服务端配置中存在，不下发给 Chrome 插件。
+  - 票据有效期默认复用 `signatureWindow`，过期返回 `SIGN_EXPIRED`。
+- `verify-iframe` 页面只把原始票据参数交给插件，不输出 secret、员工信息或 Cookie。
+- `plugin-task` 必须携带原始票据参数；服务端验签通过后，再按票据中的 `merchant_id` 和数据库记录归属查询任务。
+- `plugin-result` 必须携带原始票据参数，并额外携带 `submit_nonce` 或等价请求 ID；服务端验签、验任务、验状态后，使用 cache 写入 `plugin-result:<task_id>:<submit_nonce>` 防重放。
+- 请求体中的 `merchant_id`、`jxjm_source`、`ip` 只能作为兼容字段或研判结果字段处理，不能参与鉴权。
+- 即使票据有效，也必须二次校验记录仍存在、仍属于票据商户、`data_type=40`、`msg` 与数据库 IP 一致、状态仍可研判或可提交。
+
 ### 插件待研判数据拉取
 
-- 路径：`GET|POST /api/infosec/plugin-task`
-- 兼容路径：`GET|POST /api/icp/infosec/plugin-task`
-- 鉴权：HMAC-SHA256 签名；支持参数或请求头传 `app_key`、`timestamp`、`nonce`、`sign`。签名绑定 method、path、timestamp、nonce、任务核心参数和 body SHA-256；timestamp 超窗返回 `SIGN_EXPIRED`，nonce 重放返回 `REPLAY_REJECTED`。
+- 路径：`GET|POST /icp/infosec-dns/plugin-task`
+- 鉴权：必须携带列表页签发的短期任务票据参数 `app_key`、`timestamp`、`nonce`、`sign`。服务端重新计算 HMAC-SHA256 并校验任务、商户、IP 和状态；timestamp 超窗返回 `SIGN_EXPIRED`。
 - 请求示例：
 
 ```json
@@ -200,9 +166,8 @@
 
 ### 插件研判结果提交
 
-- 路径：`POST /api/infosec/plugin-result`
-- 兼容路径：`POST /api/icp/infosec/plugin-result`
-- 鉴权：同插件待研判数据拉取接口。签名必须覆盖请求体摘要，不能只签 URL 参数。
+- 路径：`POST /icp/infosec-dns/plugin-result`
+- 鉴权：同插件待研判数据拉取接口。除此之外必须携带 `submit_nonce` 或等价请求 ID，用于结果提交防重放；同一 `submit_nonce` 在有效期内重复提交返回 `REPLAY_REJECTED` 或幂等结果。
 - 请求示例：
 
 ```json
@@ -217,6 +182,7 @@
   "screenshot_url": "",
   "timestamp": "1780624860",
   "nonce": "plugin-result-3658859-abc",
+  "submit_nonce": "plugin-submit-3658859-001",
   "app_key": "infosec-plugin",
   "sign": "..."
 }
@@ -234,6 +200,7 @@
   "remark": "域名无法解析",
   "timestamp": "1780624860",
   "nonce": "plugin-result-3658859-def",
+  "submit_nonce": "plugin-submit-3658859-002",
   "app_key": "infosec-plugin",
   "sign": "..."
 }
@@ -279,11 +246,13 @@
 
 ## 5. 关键技术决策
 
-- 选择在当前 `modules/api/controllers/InfosecController.php` 增加插件 API，而不是在后台 `InfosecDnsController` 暴露匿名写接口。插件可能从 background 发起请求，不应依赖员工 Cookie；公开 API 路由配合 HMAC 签名可以稳定返回 JSON，并避免全局登录守卫返回 HTML。
+- 选择在当前 `modules/icp/controllers/InfosecDnsController.php` 增加插件拉取和提交接口，而不是放到 `modules/api`。`api` 模块定位为对外接口，本需求是 ICP 内部插件联动能力，应归属 ICP 模块；插件接口通过 HMAC 签名和任务归属校验保证安全，并强制返回 JSON。
 
-- 选择独立 `InfosecDnsPluginSignatureService` 包装插件任务签名，而不是直接把旧系统 `t` token 恢复成登录态。旧 token 模型无法天然绑定当前项目商户、请求路径、请求体摘要和 nonce；本版必须以任务签名和数据库归属确定可信上下文。
+- 选择在 `InfosecDnsController` 内用私有方法处理插件任务票据，而不是新增 `InfosecDnsPluginSignatureService`。该票据只服务本次 ICP 插件联动，独立服务会增加查找和维护成本；私有方法仍保留 HMAC、timestamp、nonce 和结果提交防重放校验。
 
-- 选择复用并扩展 `InfosecDnsAuditHelperService` 的状态决策，而不是在插件结果服务里重写状态流转。现有服务已经定义 IP 匹配、IP 不一致、状态不可变更和备注追加语义；插件链路只补充网络错误、页面摘要和幂等判断。
+- 选择“服务端签发短期任务票据”，而不是让 Chrome 插件持有 secret 自行签名。插件侧持有 secret 不可靠；本版本只要求插件持有由后台列表页生成的短期票据，服务端用票据绑定的任务、商户和状态做最终授权。
+
+- 选择不引入 `InfosecDnsAuditHelperService`。插件提交接口的状态规则较少，直接在 ICP 插件提交逻辑中按 `InfosecDnsStatus` 常量处理：IP 匹配为已处理，IP 不一致为失败并废弃，网络错误为失败并保留业务正常。
 
 - 选择不新增 DB 字段保存插件检测详情。当前 `infosec_dns.note`、`filter_status`、`status`、`reachable_status`、`audit_image_url`、`image_status` 已能承载本版闭环；结构化插件历史、截图明细和多次访问轨迹属于后续审计增强，不在本版扩大表结构。
 
@@ -291,13 +260,13 @@
 
 - 商户上下文只允许来自登录员工上下文、签名客户端配置、签名绑定值和数据库记录归属。请求体里的 `merchant_id`、`jxjm_source`、前端提交的记录归属均不可信，只能作为兼容字段忽略或回显。
 
-- `msg` 中 IP 不作为可信任务 IP。服务端必须以 `InfosecDns.ip` 为准；`msg` 与数据库不一致时拒绝拉取或生成 URL，避免插件被构造参数引导到跨任务研判。
+- `msg` 中 IP 不作为可信任务 IP。服务端必须以 `InfosecDns.ip` 为准；`msg` 与数据库不一致时拒绝拉取或拒绝渲染研判 URL，避免插件被构造参数引导到跨任务研判。
 
 ## 6. 风险与注意事项
 
-- 插件 API 必须加入 `publicRoutes`，否则未登录请求会被 `GlobalLoginGuard` 重定向到登录页，插件无法按 JSON 错误码处理。
+- 插件拉取和提交接口位于 ICP 模块，不进入 `api` 模块。如果插件 background 请求没有员工 Cookie，需在全局登录守卫中对这两个 ICP 内部签名接口返回 JSON 鉴权错误或允许签名鉴权通过，不能重定向成 HTML 登录页。
 
-- URL 签名的 path 绑定会让当前路径和兼容路径签名不可混用；实现时需要明确插件使用的 canonical path，或在验签服务中限定可接受的等价路径映射。
+- URL 票据绑定必须以信安漏覆盖任务为核心，不设计 `/api/...` 等价路径。`plugin-task` 和 `plugin-result` 共享同一任务票据，但 `plugin-result` 额外使用 `submit_nonce` 防止结果重复提交。
 
 - nonce 防重放依赖 `cache`。当前默认是 `FileCache`，多实例部署时需要切换共享缓存，否则同一 nonce 在不同实例间可能无法互斥。
 
@@ -307,10 +276,10 @@
 
 - `note` 字段长度有限，插件提交的页面摘要、错误栈、截图地址必须截断和脱敏；日志同样不能记录 sign、secret、Cookie、完整请求体或未脱敏长文本。
 
-- 后台生成 URL 时如果超级管理员查看“全部来源”，必须从记录读取真实 `merchant_id` 并绑定签名，不能使用 `merchant_id=0` 作为插件访问商户。
+- 列表渲染签名 URL 时如果超级管理员查看“全部来源”，必须从记录读取真实 `merchant_id` 并绑定签名，不能使用 `merchant_id=0` 作为插件访问商户。
 
 - 已处理任务重复提交要保持幂等和可解释。若提交内容与当前最终状态一致，可返回当前状态；若试图覆盖不同最终结果，应返回 `STATUS_NOT_MUTABLE`，避免插件重试覆盖人工处理结果。
 
 - 前端按钮只应作为便利入口，权限和状态校验必须在服务端再次执行。隐藏按钮不能作为安全边界。
 
-- RBAC action 追加要注意历史迁移是否已执行；线上环境更适合新增迁移追加 `plugin-url`、`verify-iframe` 权限，避免修改已执行迁移造成不同环境 schema 历史不一致。
+- RBAC action 追加要注意历史迁移是否已执行；线上环境更适合新增迁移追加 `verify-iframe` 权限，避免修改已执行迁移造成不同环境 schema 历史不一致。
