@@ -82,8 +82,6 @@ foreach ($envJsonArray('ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON') as $clientKey =>
 }
 
 $infosecApiReceiveBatchLimit = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_RECEIVE_BATCH_LIMIT', 100));
-$infosecApiSignatureWindow = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW', 300));
-$infosecApiNonceTtl = max(1, $envInt('ICP_PLATFORM_INFOSEC_API_NONCE_TTL', 300));
 
 return [
     'systemName' => 'ICP Platform',
@@ -119,8 +117,6 @@ return [
         'timeout' => max(1, $envInt('ICP_PLATFORM_WCC_API_TIMEOUT', 5)),
     ],
     'infosecApi' => [
-        'signatureWindow' => $infosecApiSignatureWindow,
-        'nonceTtl' => $infosecApiNonceTtl,
         'receiveBatchLimit' => $infosecApiReceiveBatchLimit,
         'clients' => $infosecApiClients,
     ],

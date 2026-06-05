@@ -658,7 +658,7 @@ $assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|contro
 $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
-    '/infosecApi[\s\S]*signatureWindow[\s\S]*nonceTtl[\s\S]*clients/' => 'infosec API signature config',
+    '/infosecApi[\s\S]*receiveBatchLimit[\s\S]*clients/' => 'infosec API config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
     '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
@@ -676,6 +676,7 @@ foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+$assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
 $assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
 $assertNotMatches($paramsPath, $params, '/icp\/infosec-dns\/plugin-task|icp\/infosec-dns\/plugin-result/', 'plugin JSON routes removed from params publicRoutes');
 $assertNotMatches($paramsPath, $params, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin URL config');

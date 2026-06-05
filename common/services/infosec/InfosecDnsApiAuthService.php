@@ -11,6 +11,8 @@ use yii\web\Request;
 class InfosecDnsApiAuthService
 {
     private const NONCE_CACHE_PREFIX = 'infosec_api_nonce:';
+    private const SIGNATURE_WINDOW = 300;
+    private const NONCE_TTL = 300;
     private static array $localNonces = [];
 
     public function authenticate(?Request $request = null, ?string $rawBody = null): array
@@ -207,20 +209,12 @@ class InfosecDnsApiAuthService
 
     private function signatureWindow(): int
     {
-        try {
-            return max(1, (int)(Yii::$app->params['infosecApi']['signatureWindow'] ?? 300));
-        } catch (Throwable $e) {
-            return 300;
-        }
+        return self::SIGNATURE_WINDOW;
     }
 
     private function nonceTtl(): int
     {
-        try {
-            return max(1, (int)(Yii::$app->params['infosecApi']['nonceTtl'] ?? $this->signatureWindow()));
-        } catch (Throwable $e) {
-            return 300;
-        }
+        return self::NONCE_TTL;
     }
 
     private function storeNonce(string $appKey, string $nonce): bool
