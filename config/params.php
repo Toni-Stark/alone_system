@@ -132,12 +132,6 @@ return [
         'backendDefaultDateRangeDays' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_BACKEND_DEFAULT_DATE_RANGE_DAYS', 7)),
         'exportLimit' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_EXPORT_LIMIT', 5000)),
     ],
-    'infosecDnsPlugin' => [
-        'tokenTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_TOKEN_TTL', $infosecApiSignatureWindow)),
-        'submitNonceTtl' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_SUBMIT_NONCE_TTL', $infosecApiNonceTtl)),
-        'defaultDataType' => max(1, $envInt('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_DATA_TYPE', 40)),
-        'openUrlBase' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_PLUGIN_OPEN_URL_BASE') ?: ''), '/'),
-    ],
     'infosecDnsFixture' => [
         'baseUrl' => rtrim((string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL') ?: 'http://192.168.10.35:8080'), '/'),
         'receivePath' => (string)(getenv('ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH') ?: '/api/infosec/received'),
@@ -179,8 +173,6 @@ return [
             'api/infosec/result',
             'api/icp/infosec/result',
             'api/icp/violation/info-sec-dns-sync',
-            'icp/infosec-dns/plugin-task',
-            'icp/infosec-dns/plugin-result',
         ],
     ],
 ];

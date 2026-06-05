@@ -26,6 +26,9 @@ class InfosecDnsController extends BaseController
     private const MAX_PLUGIN_TEXT_LENGTH = 1000;
     private const MAX_PLUGIN_REMARK_LENGTH = 500;
     private const MAX_PLUGIN_NOTE_LENGTH = 2000;
+    private const PLUGIN_TOKEN_TTL = 300;
+    private const PLUGIN_SUBMIT_NONCE_TTL = 300;
+    private const PLUGIN_DATA_TYPE = 40;
 
     public function beforeAction($action): bool
     {
@@ -468,7 +471,6 @@ class InfosecDnsController extends BaseController
             return '';
         }
 
-        $config = $this->pluginConfig();
         if (!Yii::$app->has('cache')) {
             return '';
         }
@@ -497,9 +499,8 @@ class InfosecDnsController extends BaseController
         }
 
         $path = Url::to(array_merge(['/icp/infosec-dns/verify-iframe'], $ticket), false);
-        $baseUrl = rtrim((string)$config['open_url_base'], '/');
 
-        return $baseUrl === '' ? $path : $baseUrl . $path;
+        return $path;
     }
 
     private function issuePluginToken(InfosecDns $model, string $msg): string
@@ -509,8 +510,7 @@ class InfosecDnsController extends BaseController
         }
 
         $token = bin2hex(random_bytes(32));
-        $config = $this->pluginConfig();
-        $ttl = (int)$config['token_ttl'];
+        $ttl = self::PLUGIN_TOKEN_TTL;
         $context = [
             'scope' => self::PLUGIN_SCOPE,
             'id' => (int)$model->id,
@@ -610,22 +610,9 @@ class InfosecDnsController extends BaseController
         return $length >= 8 && $length <= 128 && preg_match('/^[A-Za-z0-9._:-]+$/', $nonce) === 1;
     }
 
-    private function pluginConfig(): array
-    {
-        $plugin = is_array(Yii::$app->params['infosecDnsPlugin'] ?? null) ? Yii::$app->params['infosecDnsPlugin'] : [];
-        $api = is_array(Yii::$app->params['infosecApi'] ?? null) ? Yii::$app->params['infosecApi'] : [];
-
-        return [
-            'token_ttl' => max(1, (int)($plugin['tokenTtl'] ?? $plugin['signatureWindow'] ?? $api['signatureWindow'] ?? 300)),
-            'submit_nonce_ttl' => max(1, (int)($plugin['submitNonceTtl'] ?? $plugin['nonceTtl'] ?? $api['nonceTtl'] ?? 300)),
-            'default_data_type' => max(1, (int)($plugin['defaultDataType'] ?? 40)),
-            'open_url_base' => (string)($plugin['openUrlBase'] ?? ''),
-        ];
-    }
-
     private function pluginDataType(): int
     {
-        return (int)$this->pluginConfig()['default_data_type'];
+        return self::PLUGIN_DATA_TYPE;
     }
 
     private function pluginMsgIp(string $msg): string
@@ -645,7 +632,7 @@ class InfosecDnsController extends BaseController
             return false;
         }
 
-        $ttl = (int)$this->pluginConfig()['submit_nonce_ttl'];
+        $ttl = self::PLUGIN_SUBMIT_NONCE_TTL;
         $cacheKey = 'infosec_dns_plugin:submit_nonce:' . $taskId . ':' . hash('sha256', $submitNonce);
 
         return (bool)Yii::$app->cache->add($cacheKey, time(), $ttl);

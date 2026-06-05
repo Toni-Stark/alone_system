@@ -214,6 +214,7 @@ $targets = [
     'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
     'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
     'modules/api/controllers/InfosecController.php',
+    'modules/icp/controllers/BaseController.php',
     'modules/icp/controllers/InfosecDnsController.php',
     'modules/icp/views/infosec-dns/index.php',
     'modules/icp/views/infosec-dns/verify-iframe.php',
@@ -546,6 +547,8 @@ $assertMatches($apiPath, $extractMethod($apiPath, $api, 'actionInfoSecDnsSync'),
 
 $backendPath = 'modules/icp/controllers/InfosecDnsController.php';
 $backend = $contents[$backendPath];
+$icpBasePath = 'modules/icp/controllers/BaseController.php';
+$icpBase = $contents[$icpBasePath];
 $backendRules = [
     '/class\s+InfosecDnsController\s+extends\s+BaseController\b/' => 'InfosecDnsController BaseController inheritance',
     '/VerbFilter::class/' => 'backend verb filter',
@@ -567,7 +570,10 @@ $backendRules = [
     '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key',
     '/isPluginToken\s*\(/' => 'plugin token format check',
     '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard',
-    '/pluginDataType\s*\(\)[\s\S]*default_data_type[\s\S]*40/' => 'plugin data_type=40 default',
+    '/PLUGIN_TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
+    '/PLUGIN_SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
+    '/PLUGIN_DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
+    '/pluginDataType\s*\(\)[\s\S]*PLUGIN_DATA_TYPE/' => 'plugin data_type=40 default',
     '/PLUGIN_MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
     '/pluginResultDecision\s*\(/' => 'plugin result status decision',
     '/appendPluginNote\s*\(/' => 'plugin result note append',
@@ -588,6 +594,8 @@ $backendRules = [
 foreach ($backendRules as $pattern => $label) {
     $assertMatches($backendPath, $backend, $pattern, $label);
 }
+$assertMatches($icpBasePath, $icpBase, '/jsonPublicRoutes\s*\(\s*\)\s*:\s*array/', 'ICP base JSON public routes method');
+$assertMatches($icpBasePath, $icpBase, '/icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'ICP plugin JSON public routes live in BaseController');
 $assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
 $assertNotMatches($backendPath, $backend, '/plugin-url/i', 'removed plugin-url action or helper');
 $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../plugin route literal');
@@ -658,7 +666,6 @@ $paramsRules = [
     '/infosecDnsFixture[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
     '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
     '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
-    '/infosecDnsPlugin[\s\S]*tokenTtl[\s\S]*submitNonceTtl[\s\S]*defaultDataType/' => 'infosec DNS plugin token config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
 ];
@@ -666,6 +673,8 @@ foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+$assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
+$assertNotMatches($paramsPath, $params, '/icp\/infosec-dns\/plugin-task|icp\/infosec-dns\/plugin-result/', 'plugin JSON routes removed from params publicRoutes');
 $assertNotMatches($paramsPath, $params, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin URL config');
 $assertNotMatches($paramsPath, $params, '/plugin-url/i', 'removed plugin-url config');
 

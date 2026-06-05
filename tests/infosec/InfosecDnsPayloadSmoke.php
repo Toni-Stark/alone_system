@@ -302,13 +302,7 @@ $assertTrue($duplicate['success'], 'Duplicate receive result should be idempoten
 $assertSame('DUPLICATE', $duplicate['code'], 'Duplicate receive result should use DUPLICATE code.');
 $assertSame(10001, $duplicate['data']['third_id'], 'Duplicate result should echo third_id.');
 
-Yii::$app = new InfosecDnsSmokeApp([
-    'infosecDnsPlugin' => [
-        'tokenTtl' => 300,
-        'submitNonceTtl' => 300,
-        'defaultDataType' => 40,
-    ],
-]);
+Yii::$app = new InfosecDnsSmokeApp([]);
 
 $controllerReflection = new ReflectionClass(InfosecDnsController::class);
 $controller = $controllerReflection->newInstanceWithoutConstructor();

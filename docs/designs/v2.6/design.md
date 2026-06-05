@@ -32,7 +32,7 @@
   - 列表页生成随机不可预测 `token`，cache 中保存任务 ID、`data_type`、`msg`、商户 ID、记录 IP、过期时间和插件场景 scope。
   - Chrome 插件不持有 secret；`plugin-task` 和 `plugin-result` 都必须携带 `id`、`data_type`、`msg`、`token`，由服务端读取 cache 上下文并二次校验数据库记录。
   - `plugin-result` 额外要求提交 `submit_nonce` 或等价请求 ID，服务端使用 cache 防止同一次结果提交被重复重放。
-  - 可增加 `params['infosecDnsPlugin']` 覆盖 `tokenTtl`、`submitNonceTtl`。
+  - token 有效期和 submit_nonce 有效期直接使用控制器内默认常量，不增加 params 配置。
   - 鉴权失败日志使用 `AppLogService::filterSensitive()`，不记录完整 token、Cookie 等敏感字段。
   - 校验 `data_type=40`、记录存在、商户归属、业务状态正常、处理状态可研判、`msg` 中 IP 与数据库 IP 一致。
   - 解析 `domain_list` 第一项为 `domain` 和 `home_url`，格式异常时返回空域名和说明，不中断响应。
@@ -51,8 +51,8 @@
   - 不新增 `/api/...` 路由，也不保留 `/api/icp/...` 兼容路径，避免把内部插件联动接口暴露到对外 API 模块。
   - 插件拉取和提交接口仍需强制 JSON 响应、捕获异常并返回稳定错误结构；如全局登录守卫会把未登录请求重定向到 HTML，需要对这两个 ICP 内部 token 接口做 JSON 例外处理，而不是放入 `api` 模块。
 
-- 修改 `config/params.php`
-  - 增加 `infosecDnsPlugin` 配置组：`tokenTtl`、`submitNonceTtl`、`defaultDataType=40`、`openUrlBase`。
+- 不修改 `config/params.php`
+  - 不增加 `infosecDnsPlugin` 配置组；`tokenTtl`、`submitNonceTtl`、`defaultDataType=40` 直接由代码默认值控制。
 
 - 修改 `migrations/m260529_000800_seed_infosec_dns_rbac_actions.php` 或新建后续 RBAC seed migration
   - 补充 `icp/infosec-dns/verify-iframe` 权限。
@@ -106,7 +106,7 @@
 - 列表页生成 `verify-iframe` URL 时，由服务端生成随机短期 token：
   - cache 上下文字段：`id`、`merchant_id`、`data_type=40`、`msg`、记录 IP、`expires_at`、`scope=infosec_dns_plugin`。
   - token 使用 `random_bytes` 生成，不需要插件持有 secret，也不需要插件计算签名。
-  - token 有效期默认使用 `tokenTtl`，过期返回 `SIGN_EXPIRED`。
+  - token 有效期使用代码默认值 300 秒，过期返回 `SIGN_EXPIRED`。
 - `verify-iframe` 页面只把 `id`、`data_type`、`msg`、`token` 交给插件，不输出员工信息或 Cookie。
 - `plugin-task` 必须携带 token；服务端从 cache 读取任务上下文后，再按上下文中的 `merchant_id` 和数据库记录归属查询任务。
 - `plugin-result` 必须携带 token，并额外携带 `submit_nonce` 或等价请求 ID；服务端验 token、验任务、验状态后，使用 cache 写入 `plugin-result:<task_id>:<submit_nonce>` 防重放。
