@@ -125,7 +125,7 @@
   3. grep -n "function pageSize\\|function positiveInteger\\|function trimScalar" common/services/backend/BackendRequestContextService.php -> 至少命中 3 行
 
 ## task-06 · 迁移系统日志控制器到公共上下文
-- 状态: pending
+- 状态: done
 - 依赖: task-05
 - 文件范围:
   - modules/icp/controllers/SystemController.php

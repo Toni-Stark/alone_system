@@ -83,6 +83,7 @@ $assertSame('ok', $params['post_only'] ?? null, 'POST-only params should be pres
 $assertSame('yes', $params['json_only'] ?? null, 'JSON-only params should be merged.');
 $assertSame(100, $service->pageSize($params['page_size'] ?? null), 'pageSize should keep max 100.');
 $assertSame(20, $service->pageSize('0'), 'pageSize should default to 20 for invalid values.');
+$assertSame([20 => 20, 50 => 50, 100 => 100], $service->pageSizeOptions(), 'pageSizeOptions should expose supported sizes.');
 $assertSame(15, $service->positiveInteger(' 15 '), 'positiveInteger should accept trimmed digits.');
 $assertSame(0, $service->positiveInteger('-1'), 'positiveInteger should reject signed integers.');
 $assertSame('abc', $service->trimScalar(" abc \n"), 'trimScalar should trim scalar strings.');

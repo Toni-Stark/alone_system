@@ -112,6 +112,15 @@ class BackendRequestContextService
         return min($pageSize, self::MAX_PAGE_SIZE);
     }
 
+    public function pageSizeOptions(): array
+    {
+        return [
+            self::DEFAULT_PAGE_SIZE => self::DEFAULT_PAGE_SIZE,
+            50 => 50,
+            self::MAX_PAGE_SIZE => self::MAX_PAGE_SIZE,
+        ];
+    }
+
     public function positiveInteger($value): int
     {
         if (!is_scalar($value)) {

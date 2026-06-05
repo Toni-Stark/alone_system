@@ -125,6 +125,7 @@ $targets = [
     'modules/home/controllers/DefaultController.php',
     'controllers/SiteController.php',
     'common/services/applog/AppLogQueryService.php',
+    'common/services/backend/BackendRequestContextService.php',
     'modules/icp/controllers/SystemController.php',
     'modules/icp/views/system/access-log.php',
     'modules/icp/views/system/error-log.php',
@@ -298,27 +299,26 @@ $systemController = $contents[$systemControllerPath];
 $systemControllerRules = [
     '/class\s+SystemController\s+extends\s+BaseController/' => 'SystemController BaseController inheritance',
     '/use\s+app\\\\common\\\\services\\\\applog\\\\AppLogQueryService\s*;/' => 'AppLogQueryService import',
+    '/use\s+app\\\\common\\\\services\\\\backend\\\\BackendRequestContextService\s*;/' => 'BackendRequestContextService import',
     '/use\s+yii\\\\data\\\\ActiveDataProvider\s*;/' => 'ActiveDataProvider import',
-    '/private\s+const\s+DEFAULT_PAGE_SIZE\s*=\s*20\s*;/' => 'default page_size 20',
-    '/private\s+const\s+MAX_PAGE_SIZE\s*=\s*100\s*;/' => 'MAX_PAGE_SIZE 100',
     '/function\s+verbs\s*\(/' => 'verbs method',
     '/[\'"]access-log[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*\]/' => 'access-log GET verb',
     '/[\'"]error-log[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*\]/' => 'error-log GET verb',
     '/public\s+function\s+actionAccessLog\s*\(\s*\)\s*:\s*string/' => 'actionAccessLog action',
     '/public\s+function\s+actionErrorLog\s*\(\s*\)\s*:\s*string/' => 'actionErrorLog action',
+    '/new\s+BackendRequestContextService\s*\(/' => 'BackendRequestContextService usage',
     '/buildAccessLogQuery\s*\(\s*\$filters\s*,\s*\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\)/' => 'access log query service call',
     '/buildErrorLogQuery\s*\(\s*\$filters\s*,\s*\$merchantContext\[[\'"]merchant_id[\'"]\]\s*\)/' => 'error log query service call',
     '/new\s+ActiveDataProvider\s*\(/' => 'ActiveDataProvider usage',
     '/[\'"]pageSizeParam[\'"]\s*=>\s*[\'"]page_size[\'"]/' => 'page_size pagination parameter',
     '/render\s*\(\s*[\'"]access-log[\'"]/' => 'access log view render',
     '/render\s*\(\s*[\'"]error-log[\'"]/' => 'error log view render',
-    '/[\'"]dataProvider[\'"]\s*=>\s*\$dataProvider[\s\S]*[\'"]pagination[\'"]\s*=>\s*\$dataProvider->pagination[\s\S]*[\'"]filters[\'"]\s*=>\s*\$filters[\s\S]*[\'"]merchantContext[\'"]\s*=>\s*\$merchantContext[\s\S]*[\'"]pageSizeOptions[\'"]\s*=>\s*\$this->pageSizeOptions\s*\(/' => 'required view parameters',
-    '/isSuperAdmin\s*\(/' => 'super admin merchant selection',
-    '/min\s*\(\s*\$pageSize\s*,\s*self::MAX_PAGE_SIZE\s*\)/' => 'page_size capped at MAX_PAGE_SIZE',
+    '/[\'"]dataProvider[\'"]\s*=>\s*\$dataProvider[\s\S]*[\'"]pagination[\'"]\s*=>\s*\$dataProvider->pagination[\s\S]*[\'"]filters[\'"]\s*=>\s*\$filters[\s\S]*[\'"]merchantContext[\'"]\s*=>\s*\$merchantContext[\s\S]*[\'"]pageSizeOptions[\'"]\s*=>\s*\$contextService->pageSizeOptions\s*\(/' => 'required view parameters',
 ];
 foreach ($systemControllerRules as $pattern => $label) {
     $assertMatches($systemControllerPath, $systemController, $pattern, $label);
 }
+$assertNotMatches($systemControllerPath, $systemController, '/private\s+function\s+(requestParams|merchantContext|staffIdentity|pageSize|positiveInteger)\s*\(/', 'duplicated backend context private method');
 
 $accessLogAction = $extractMethod($systemControllerPath, $systemController, 'actionAccessLog');
 $assertContainsInOrder($systemControllerPath, $accessLogAction, [
@@ -337,6 +337,24 @@ $assertContainsInOrder($systemControllerPath, $errorLogAction, [
     'buildErrorLogQuery',
     'render',
 ], 'error log action query and render flow');
+
+$backendContextPath = 'common/services/backend/BackendRequestContextService.php';
+$backendContext = $contents[$backendContextPath];
+$backendContextRules = [
+    '/class\s+BackendRequestContextService\b/' => 'BackendRequestContextService class',
+    '/public\s+const\s+DEFAULT_PAGE_SIZE\s*=\s*20\s*;/' => 'default page_size 20',
+    '/public\s+const\s+MAX_PAGE_SIZE\s*=\s*100\s*;/' => 'MAX_PAGE_SIZE 100',
+    '/public\s+function\s+requestParams\s*\(\s*\)\s*:\s*array/' => 'requestParams method',
+    '/public\s+function\s+merchantContext\s*\(/' => 'merchantContext method',
+    '/public\s+function\s+staffIdentity\s*\(\s*\)\s*:\s*\?StaffIdentity/' => 'staffIdentity method',
+    '/public\s+function\s+pageSize\s*\(/' => 'pageSize method',
+    '/public\s+function\s+pageSizeOptions\s*\(\s*\)\s*:\s*array/' => 'pageSizeOptions method',
+    '/canSelectMerchant\s*\(/' => 'super admin merchant selection via identity',
+    '/min\s*\(\s*\$pageSize\s*,\s*self::MAX_PAGE_SIZE\s*\)/' => 'page_size capped at MAX_PAGE_SIZE',
+];
+foreach ($backendContextRules as $pattern => $label) {
+    $assertMatches($backendContextPath, $backendContext, $pattern, $label);
+}
 
 $appMenuServicePath = 'common/services/menu/AppMenuService.php';
 $appMenuService = $contents[$appMenuServicePath];
