@@ -10,11 +10,10 @@ $fail = static function (string $message): void {
 $webConfig = file_get_contents($root . '/config/web.php');
 $guardSource = file_get_contents($root . '/common/components/GlobalLoginGuard.php');
 $publicRouteConfigSource = file_get_contents($root . '/common/config/PublicRouteConfig.php');
-$urlRulesSource = file_get_contents($root . '/common/config/UrlRules.php');
+$webRouterSource = file_get_contents($root . '/config/web-router.php');
 require_once $root . '/common/config/PublicRouteConfig.php';
-require_once $root . '/common/config/UrlRules.php';
 
-if ($webConfig === false || $guardSource === false || $publicRouteConfigSource === false || $urlRulesSource === false) {
+if ($webConfig === false || $guardSource === false || $publicRouteConfigSource === false || $webRouterSource === false) {
     $fail('Unable to read global login guard files.');
 }
 
@@ -30,8 +29,8 @@ if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos(
     $fail('config/web.php must inject public and JSON routes from PublicRouteConfig.');
 }
 
-if (strpos($webConfig, 'UrlRules::rules()') === false) {
-    $fail('config/web.php must inject urlManager rules from UrlRules.');
+if (strpos($webConfig, "require __DIR__ . '/web-router.php'") === false || strpos($webConfig, "'rules' => \$webRouter") === false) {
+    $fail('config/web.php must inject urlManager rules from config/web-router.php.');
 }
 
 $publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
@@ -39,7 +38,10 @@ $jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
 $pageRoutes = \app\common\config\PublicRouteConfig::pageRoutes();
 $apiRoutes = \app\common\config\PublicRouteConfig::apiRoutes();
 $pluginJsonRoutes = \app\common\config\PublicRouteConfig::pluginJsonRoutes();
-$urlRules = \app\common\config\UrlRules::rules();
+$urlRules = require $root . '/config/web-router.php';
+if (!is_array($urlRules)) {
+    $fail('config/web-router.php must return URL rules array.');
+}
 
 $removedSwitchRoute = implode('/', ['home', 'default', 'switch-application']);
 $legacyMainLayout = implode('/', ['views', 'layouts', 'main.php']);
@@ -144,6 +146,10 @@ foreach ($requiredUrlRules as $pattern => $route) {
     if (($urlRules[$pattern] ?? null) !== $route) {
         $fail('Missing or changed URL rule: ' . $pattern);
     }
+}
+
+if (is_file($root . '/common/config/UrlRules.php')) {
+    $fail('URL rules must live in config/web-router.php, not common/config/UrlRules.php.');
 }
 
 foreach (['UNAUTHENTICATED', 'redirect', 'expectsJsonResponse'] as $needle) {

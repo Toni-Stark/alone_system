@@ -110,12 +110,11 @@ $extractMethod = static function (string $contents, string $methodName) use ($ex
 };
 
 require_once $root . '/common/config/PublicRouteConfig.php';
-require_once $root . '/common/config/UrlRules.php';
 
 $targets = [
     'config/web.php',
+    'config/web-router.php',
     'common/config/PublicRouteConfig.php',
-    'common/config/UrlRules.php',
     'modules/home/controllers/UserController.php',
     'modules/home/views/user/login.php',
     'modules/home/views/user/profile.php',
@@ -135,13 +134,16 @@ $profileView = $contents['modules/home/views/user/profile.php'];
 $loginJs = $contents['web/js/auth/login.js'];
 $bindJs = $contents['web/js/auth/wechat-bind.js'];
 
-if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos($webConfig, 'UrlRules::rules()') === false) {
-    $fail('config/web.php must consume PublicRouteConfig and UrlRules for wechat-open routes.');
+if (strpos($webConfig, 'PublicRouteConfig::publicRoutes()') === false || strpos($webConfig, "require __DIR__ . '/web-router.php'") === false) {
+    $fail('config/web.php must consume PublicRouteConfig and config/web-router.php for wechat-open routes.');
 }
 
 $publicRoutes = \app\common\config\PublicRouteConfig::publicRoutes();
 $jsonPublicRoutes = \app\common\config\PublicRouteConfig::jsonPublicRoutes();
-$urlRules = \app\common\config\UrlRules::rules();
+$urlRules = require $root . '/config/web-router.php';
+if (!is_array($urlRules)) {
+    $fail('config/web-router.php must return URL rules array.');
+}
 
 $requiredPublicRoutes = [
     'home/user/wechat-open-config',
@@ -175,7 +177,7 @@ $requiredUrlRules = [
 ];
 foreach ($requiredUrlRules as $route) {
     if (($urlRules[$route] ?? null) !== $route) {
-        $fail('Missing or changed URL rule from UrlRules: ' . $route);
+        $fail('Missing or changed URL rule from config/web-router.php: ' . $route);
     }
 }
 

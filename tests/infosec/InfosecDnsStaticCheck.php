@@ -203,7 +203,7 @@ $targets = [
     'common/models/infosec/InfosecDns.php',
     'common/models/isp/IspMerchant.php',
     'common/config/PublicRouteConfig.php',
-    'common/config/UrlRules.php',
+    'config/web-router.php',
     'common/services/infosec/InfosecDnsStatus.php',
     'common/services/infosec/InfosecDnsPayloadService.php',
     'common/services/infosec/InfosecDnsApiAuthService.php',
@@ -639,8 +639,10 @@ foreach ($pluginServiceRules as $pattern => $label) {
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
 require_once $root . '/common/config/PublicRouteConfig.php';
-require_once $root . '/common/config/UrlRules.php';
-$urlRules = \app\common\config\UrlRules::rules();
+$urlRules = require $root . '/config/web-router.php';
+if (!is_array($urlRules)) {
+    $fail($webPath, 'config/web-router.php must return URL rules array.');
+}
 $requiredUrlRules = [
     'POST api/infosec/received' => 'api/infosec/received',
     'GET,POST api/infosec/result' => 'api/infosec/result',
@@ -652,7 +654,7 @@ $requiredUrlRules = [
 ];
 foreach ($requiredUrlRules as $pattern => $route) {
     if (($urlRules[$pattern] ?? null) !== $route) {
-        $fail($webPath, 'missing URL rule from UrlRules: ' . $pattern);
+        $fail($webPath, 'missing URL rule from config/web-router.php: ' . $pattern);
     }
 }
 $urlRuleKeys = array_keys($urlRules);
@@ -660,10 +662,11 @@ $receivedOffset = array_search('POST api/infosec/received', $urlRuleKeys, true);
 $compatibleSyncOffset = array_search('GET,POST api/icp/violation/info-sec-dns-sync', $urlRuleKeys, true);
 $defaultApiOffset = array_search('api', $urlRuleKeys, true);
 if ($receivedOffset === false || $compatibleSyncOffset === false || $defaultApiOffset === false || !($receivedOffset < $compatibleSyncOffset && $compatibleSyncOffset < $defaultApiOffset)) {
-    $fail($webPath, 'specific API routes must be emitted before the generic api route by UrlRules.');
+    $fail($webPath, 'specific API routes must be emitted before the generic api route by config/web-router.php.');
 }
 $assertMatches($webPath, $web, '/PublicRouteConfig::publicRoutes\(\)[\s\S]*PublicRouteConfig::jsonPublicRoutes\(\)/', 'web config PublicRouteConfig injection');
-$assertMatches($webPath, $web, '/UrlRules::rules\(\)/', 'web config UrlRules injection');
+$assertMatches($webPath, $web, '/web-router\.php[\s\S]*[\'"]rules[\'"]\s*=>\s*\$webRouter/', 'web config web-router injection');
+$assertNotMatches($webPath, $web, '/UrlRules::rules|common\/config\/UrlRules|common\\\\config\\\\UrlRules/', 'removed common UrlRules injection');
 $assertNotMatches($webPath, $web, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin route');
 $assertNotMatches($webPath, $web, '/plugin-url/i', 'removed plugin-url route');
 $assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers\\\\BaseController|controllers\\\\\\\\BaseController/', 'web config must not call controller methods');

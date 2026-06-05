@@ -52,8 +52,9 @@
   - 保留 JSON/API 未登录时返回 `401 + UNAUTHENTICATED` 的响应结构。
   - 保持不依赖模块控制器类，继续通过 path/route 判断公开范围和 JSON 响应期望。
 
-- 新建 `common/config/UrlRules.php` 或等价 URL 规则配置入口
-  - 提供 `homeRules()`、`icpRules()`、`infosecPluginRules()`、`apiRules()`、`moduleRules()` 等分组方法或数组。
+- 新建 `config/web-router.php`
+  - 作为 Web URL rules 的专用配置文件，返回 Yii `urlManager.rules` 可直接消费的数组。
+  - 按 home/rbac、ICP 兼容、插件、API、默认模块等职责在文件内分组组装。
   - 输出最终仍是 Yii `urlManager.rules` 可消费的规则数组，不改变 pretty URL、HTTP method 限制、兼容路径或路由目标。
 
 - 修改 `common/services/infosec/InfosecDnsApiAuthService.php`
@@ -135,7 +136,7 @@
   - 原因：当前 `auth.publicRoutes` 和组件内 `jsonPublicRoutes` 分散，容易新增公开入口时漏改。
   - 边界：公开页面、外部 API、JSON 公开入口可以分类，但必须由同一个配置入口输出；受保护后台页面不得进入公开集合。
 
-- URL 规则只做结构拆分，不改最终规则语义。
+- URL 规则只做结构拆分，不改最终规则语义，并放在 `config/web-router.php` 而不是 `common/config`。
   - 原因：该版本目标是可维护性，不是重构路由行为。
   - 边界：pretty URL、HTTP method 限制、兼容路由目标和插件/API 路径必须逐项保持。
 

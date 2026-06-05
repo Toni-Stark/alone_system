@@ -1,10 +1,8 @@
 <?php
 
 use app\common\config\PublicRouteConfig;
-use app\common\config\UrlRules;
 
 require_once dirname(__DIR__) . '/common/config/PublicRouteConfig.php';
-require_once dirname(__DIR__) . '/common/config/UrlRules.php';
 
 $params = require __DIR__ . '/params.php';
 $paramsLocalFile = __DIR__ . '/params-local.php';
@@ -18,6 +16,7 @@ if (is_file($dbLocalFile)) {
     $dbConfig = array_replace_recursive($dbConfig, require $dbLocalFile);
 }
 $dbComponents = $dbConfig['components'] ?? [];
+$webRouter = require __DIR__ . '/web-router.php';
 
 $config = [
     'id' => 'icp-platform-web',
@@ -72,7 +71,7 @@ $config = [
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
-            'rules' => UrlRules::rules(),
+            'rules' => $webRouter,
         ],
         'assetManager' => [
             'basePath' => '@webroot/assets',

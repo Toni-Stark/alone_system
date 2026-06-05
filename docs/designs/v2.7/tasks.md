@@ -55,7 +55,7 @@
 - 依赖: task-01
 - 文件范围:
   - common/config/PublicRouteConfig.php (新建)
-  - common/config/UrlRules.php (新建)
+  - config/web-router.php (新建)
   - common/components/GlobalLoginGuard.php
   - config/web.php
   - tests/auth/GlobalLoginGuardStaticCheck.php
@@ -65,13 +65,13 @@
   - 必须保留 JSON/API 未登录时 401 + UNAUTHENTICATED 响应结构。
 - 任务目的: 对应公共路由与 URL 规则拆分目标，把公开页面、外部 API、JSON 公共入口和 URL rules 统一到明确配置入口。
 - 实现入口: common/components/GlobalLoginGuard.php:13; common/components/GlobalLoginGuard.php:22; config/web.php:45; config/web.php:64
-- 期望行为: GlobalLoginGuard 不再自带 jsonPublicRoutes 默认来源，web 配置从 PublicRouteConfig 注入公开路由和 JSON 路由，urlManager.rules 从 UrlRules 的 home/rbac、ICP 兼容、插件、API、默认模块分组组合得到。
+- 期望行为: GlobalLoginGuard 不再自带 jsonPublicRoutes 默认来源，web 配置从 PublicRouteConfig 注入公开路由和 JSON 路由，urlManager.rules 从 config/web-router.php 的 home/rbac、ICP 兼容、插件、API、默认模块分组组合得到。
 - 范围边界:
   - 必须: 插件路由 icp/infosec-dns/plugin-task 和 icp/infosec-dns/plugin-result 仍作为 JSON 公共入口参与未登录 JSON 判断。
   - 不能: 不能让公共路由配置依赖模块控制器类。
   - 不做: 不新增或删除业务 URL，只做结构拆分。
 - 验收标准:
-  1. php -l common/config/PublicRouteConfig.php && php -l common/config/UrlRules.php && php -l config/web.php -> 均输出 No syntax errors detected
+  1. php -l common/config/PublicRouteConfig.php && php -l config/web-router.php && php -l config/web.php -> 均输出 No syntax errors detected
   2. php tests/auth/GlobalLoginGuardStaticCheck.php -> 输出 GlobalLoginGuard static check passed.
   3. grep -n "jsonPublicRoutes = \\[" common/components/GlobalLoginGuard.php -> 无匹配
 
@@ -213,7 +213,7 @@
   - 必须新增受保护页面不得进入公共路由、插件/API JSON 语义不退化的检查。
 - 任务目的: 对应可观测性与验收目标，使静态检查覆盖新配置入口、公共路由入口和应用配置入口。
 - 实现入口: tests/infosec/InfosecDnsStaticCheck.php:651; tests/auth/GlobalLoginGuardStaticCheck.php:43; tests/auth/WechatOpenLoginStaticCheck.php:135; tests/auth/LoginStaticCheck.php:154; tests/menu/AppMenuServiceSmoke.php:147
-- 期望行为: 静态检查验证 PublicRouteConfig、UrlRules、AppConfig 为新入口，确认 config/params.php 不含 getenv 运行配置解析、infosecApi.clients、infosecDnsFixture，且 protected route 不匿名公开。
+- 期望行为: 静态检查验证 PublicRouteConfig、config/web-router.php、AppConfig 为新入口，确认 config/params.php 不含 getenv 运行配置解析、infosecApi.clients、infosecDnsFixture，且 protected route 不匿名公开。
 - 范围边界:
   - 必须: 保留登录、微信开放平台、菜单和信安漏覆盖既有 smoke 覆盖。
   - 不能: 不能通过放宽断言掩盖行为回归。
