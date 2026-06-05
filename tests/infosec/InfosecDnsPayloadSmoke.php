@@ -1,11 +1,13 @@
 <?php
 
+use app\common\models\infosec\InfosecDns;
 use app\common\services\applog\AppLogService;
 use app\common\services\infosec\InfosecDnsApiAuthService;
 use app\common\services\infosec\InfosecDnsAuditHelperService;
 use app\common\services\infosec\InfosecDnsPayloadService;
 use app\common\services\infosec\InfosecDnsReceiveService;
 use app\common\services\infosec\InfosecDnsStatus;
+use app\modules\icp\controllers\InfosecDnsController;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
 defined('YII_ENV') or define('YII_ENV', 'test');
@@ -63,6 +65,47 @@ $assertArrayNotHasKey = static function (string $key, array $array, string $mess
         $fail($message . ' Unexpected key ' . var_export($key, true));
     }
 };
+
+if (!class_exists('InfosecDnsSmokeCache')) {
+    class InfosecDnsSmokeCache
+    {
+        private array $values = [];
+
+        public function add($key, $value, $duration = 0): bool
+        {
+            $key = (string)$key;
+            if (array_key_exists($key, $this->values)) {
+                return false;
+            }
+
+            $this->values[$key] = [
+                'value' => $value,
+                'duration' => (int)$duration,
+            ];
+
+            return true;
+        }
+    }
+}
+
+if (!class_exists('InfosecDnsSmokeApp')) {
+    class InfosecDnsSmokeApp
+    {
+        public array $params = [];
+        public InfosecDnsSmokeCache $cache;
+
+        public function __construct(array $params)
+        {
+            $this->params = $params;
+            $this->cache = new InfosecDnsSmokeCache();
+        }
+
+        public function has($id): bool
+        {
+            return (string)$id === 'cache';
+        }
+    }
+}
 
 $payloadService = new InfosecDnsPayloadService();
 $normalized = $payloadService->normalize([
@@ -231,6 +274,139 @@ $duplicate = $duplicateResult->invoke(new InfosecDnsReceiveService($payloadServi
 $assertTrue($duplicate['success'], 'Duplicate receive result should be idempotent success.');
 $assertSame('DUPLICATE', $duplicate['code'], 'Duplicate receive result should use DUPLICATE code.');
 $assertSame(10001, $duplicate['data']['third_id'], 'Duplicate result should echo third_id.');
+
+Yii::$app = new InfosecDnsSmokeApp([
+    'infosecDnsPlugin' => [
+        'appKey' => 'plugin-smoke-app',
+        'secret' => 'plugin-smoke-secret',
+        'signatureWindow' => 300,
+        'nonceTtl' => 300,
+        'submitNonceTtl' => 300,
+        'defaultDataType' => 40,
+    ],
+]);
+
+$controllerReflection = new ReflectionClass(InfosecDnsController::class);
+$controller = $controllerReflection->newInstanceWithoutConstructor();
+$invokeController = static function (string $methodName, array $args = []) use ($controllerReflection, $controller) {
+    $method = $controllerReflection->getMethod($methodName);
+    $method->setAccessible(true);
+
+    return $method->invokeArgs($controller, $args);
+};
+$makePluginModel = static function (array $attributes): InfosecDns {
+    $modelReflection = new ReflectionClass(InfosecDns::class);
+    $model = $modelReflection->newInstanceWithoutConstructor();
+    $attributesProperty = (new ReflectionClass(\yii\db\BaseActiveRecord::class))->getProperty('_attributes');
+    $attributesProperty->setAccessible(true);
+    $attributesProperty->setValue($model, $attributes);
+
+    return $model;
+};
+
+$pluginModel = $makePluginModel([
+    'id' => 501,
+    'merchant_id' => 88,
+    'ip' => '203.0.113.7',
+    'domain_list' => 'example.com|https://www.example.com/path',
+    'filter_status' => InfosecDnsStatus::FILTER_PENDING,
+    'status' => InfosecDnsStatus::STATUS_NORMAL,
+    'note' => '',
+]);
+$pluginTicket = [
+    'id' => 501,
+    'data_type' => 40,
+    'msg' => 'FIND_IP_203.0.113.7',
+    'timestamp' => 1700000000,
+    'nonce' => 'nonce-smoke-plugin-1',
+    'app_key' => 'plugin-smoke-app',
+];
+$pluginBaseString = $invokeController('pluginTicketBaseString', [$pluginModel, $pluginTicket]);
+$assertContains('app_key=plugin-smoke-app', $pluginBaseString, 'Plugin ticket base string should include app_key.');
+$assertContains('data_type=40', $pluginBaseString, 'Plugin ticket base string should include data_type=40.');
+$assertContains('msg=FIND_IP_203.0.113.7', urldecode($pluginBaseString), 'Plugin ticket base string should include msg IP.');
+$pluginSignature = $invokeController('signPluginTicket', [$pluginModel, $pluginTicket, 'plugin-smoke-secret']);
+$assertSame(hash_hmac('sha256', $pluginBaseString, 'plugin-smoke-secret'), $pluginSignature, 'Plugin task ticket HMAC should match canonical base string.');
+$assertSame(64, strlen($pluginSignature), 'Plugin task ticket HMAC should be sha256 hex.');
+$assertSame(40, $invokeController('pluginDataType'), 'Plugin default data_type should be 40.');
+$assertSame('203.0.113.7', $invokeController('pluginMsgIp', ['FIND_IP_203.0.113.7']), 'Plugin msg should expose matching IP.');
+$assertSame('', $invokeController('pluginMsgIp', ['FIND_IP_not-an-ip']), 'Plugin msg should reject invalid IP.');
+$assertSame('', $invokeController('pluginMsgIp', ['WRONG_203.0.113.7']), 'Plugin msg should reject wrong prefix.');
+
+$normalizedTicket = $invokeController('normalizePluginTicket', [$pluginTicket + ['sign' => $pluginSignature]]);
+$assertSame(501, $normalizedTicket['id'], 'Plugin ticket should normalize id.');
+$assertSame(40, $normalizedTicket['data_type'], 'Plugin ticket should normalize data_type.');
+$assertSame(strtolower($pluginSignature), $normalizedTicket['sign'], 'Plugin ticket should normalize signature.');
+
+$expiredTicket = $pluginTicket;
+$expiredTicket['timestamp'] = time() - 301;
+$expiredTicket['sign'] = str_repeat('a', 64);
+$expiredAuth = $invokeController('verifyPluginTicket', [$expiredTicket]);
+$assertFalse($expiredAuth['success'], 'Expired plugin task ticket should fail before DB lookup.');
+$assertSame('SIGN_EXPIRED', $expiredAuth['code'], 'Expired plugin task ticket should return SIGN_EXPIRED.');
+
+$taskPayload = $invokeController('pluginTaskPayload', [$pluginModel, $pluginTicket]);
+$assertSame(501, $taskPayload['task_id'], 'Plugin task payload should expose task_id.');
+$assertSame(40, $taskPayload['data_type'], 'Plugin task payload should expose data_type=40.');
+$assertSame('example.com', $taskPayload['domain'], 'Plugin task payload should expose first valid domain.');
+$assertSame('FIND_IP_203.0.113.7', $taskPayload['msg'], 'Plugin task payload should echo signed msg.');
+
+$assertTrue($invokeController('registerPluginSubmitNonce', [501, 'submit-nonce-smoke-1']), 'First plugin submit_nonce should be accepted.');
+$assertFalse($invokeController('registerPluginSubmitNonce', [501, 'submit-nonce-smoke-1']), 'Replayed plugin submit_nonce should be rejected.');
+$assertFalse($invokeController('registerPluginSubmitNonce', [501, 'bad nonce with spaces']), 'Malformed plugin submit_nonce should be rejected.');
+
+$pluginHandled = $invokeController('pluginResultDecision', [$pluginModel, ['real_ip' => '203.0.113.7']]);
+$assertTrue($pluginHandled['success'], 'Plugin matching IP result should be accepted.');
+$assertSame(InfosecDnsStatus::PLUGIN_RESULT_HANDLED, $pluginHandled['data']['result'], 'Plugin matching IP result should be handled.');
+$assertSame(InfosecDnsStatus::FILTER_HANDLED, $pluginHandled['data']['filter_status'], 'Plugin matching IP should set handled filter status.');
+$assertSame(InfosecDnsStatus::STATUS_NORMAL, $pluginHandled['data']['status'], 'Plugin matching IP should keep normal business status.');
+
+$pluginMismatch = $invokeController('pluginResultDecision', [$pluginModel, ['real_ip' => '203.0.113.8']]);
+$assertTrue($pluginMismatch['success'], 'Plugin mismatched IP result should still produce a decision.');
+$assertSame(InfosecDnsStatus::PLUGIN_RESULT_IP_MISMATCH, $pluginMismatch['data']['result'], 'Plugin mismatched IP result should be ip_mismatch_discarded.');
+$assertSame(InfosecDnsStatus::FILTER_FAILED, $pluginMismatch['data']['filter_status'], 'Plugin mismatched IP should set failed filter status.');
+$assertSame(InfosecDnsStatus::STATUS_DISCARDED, $pluginMismatch['data']['status'], 'Plugin mismatched IP should discard record.');
+
+$pluginNetworkError = $invokeController('pluginResultDecision', [$pluginModel, ['network_error' => 'timeout token=plugin-token-value']]);
+$assertTrue($pluginNetworkError['success'], 'Plugin network error result should be accepted without real IP.');
+$assertSame(InfosecDnsStatus::PLUGIN_RESULT_NETWORK_ERROR, $pluginNetworkError['data']['result'], 'Plugin network error result should be explicit.');
+$assertSame(InfosecDnsStatus::FILTER_FAILED, $pluginNetworkError['data']['filter_status'], 'Plugin network error should set failed filter status.');
+$assertSame(InfosecDnsStatus::STATUS_NORMAL, $pluginNetworkError['data']['status'], 'Plugin network error should keep normal business status.');
+
+$pluginMissingEvidence = $invokeController('pluginResultDecision', [$pluginModel, []]);
+$assertFalse($pluginMissingEvidence['success'], 'Plugin result without real IP or error evidence should be rejected.');
+$assertSame('PARAM_INVALID', $pluginMissingEvidence['code'], 'Plugin missing evidence should return PARAM_INVALID.');
+$pluginInvalidIp = $invokeController('pluginResultDecision', [$pluginModel, ['real_ip' => 'not-an-ip']]);
+$assertFalse($pluginInvalidIp['success'], 'Plugin result with invalid real_ip should be rejected.');
+$assertSame('PARAM_INVALID', $pluginInvalidIp['code'], 'Plugin invalid real_ip should return PARAM_INVALID.');
+
+$assertFalse($makePluginModel([
+    'filter_status' => InfosecDnsStatus::FILTER_HANDLED,
+    'status' => InfosecDnsStatus::STATUS_NORMAL,
+])->canPluginJudge(), 'Handled plugin task should not be mutable.');
+$assertFalse($makePluginModel([
+    'filter_status' => InfosecDnsStatus::FILTER_ROBOT_PENDING,
+    'status' => InfosecDnsStatus::STATUS_DISCARDED,
+])->canPluginJudge(), 'Discarded plugin task should not be mutable.');
+$assertTrue($makePluginModel([
+    'filter_status' => InfosecDnsStatus::FILTER_ROBOT_PENDING,
+    'status' => InfosecDnsStatus::STATUS_NORMAL,
+])->canPluginJudge(), 'Robot pending normal plugin task should be mutable.');
+
+$pluginLongRemark = str_repeat('remark', 160);
+$pluginNote = $invokeController('appendPluginNote', ['', [
+    'source' => 'infosec-dns-plugin',
+    'result' => InfosecDnsStatus::PLUGIN_RESULT_HANDLED,
+    'token' => 'plugin-token-value',
+    'secret' => 'plugin-secret-value',
+    'sign' => 'plugin-sign-value',
+    'remark' => $pluginLongRemark,
+]]);
+$assertContains('FILTERED', $pluginNote, 'Plugin note should redact sensitive fields.');
+$assertNotContains('plugin-token-value', $pluginNote, 'Plugin note must not expose token.');
+$assertNotContains('plugin-secret-value', $pluginNote, 'Plugin note must not expose secret.');
+$assertNotContains('plugin-sign-value', $pluginNote, 'Plugin note must not expose sign.');
+$assertTrue(strlen($pluginNote) <= 2000, 'Plugin note should be truncated to storage limit.');
 
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SERVER['REQUEST_URI'] = '/api/infosec/received?ignored=1';

@@ -106,7 +106,7 @@
   3. `! grep -rn "api/icp/.*plugin\\|api/.*/plugin" config modules migrations` -> 无插件 API 路由残留
 
 ## task-05 · 插件闭环 smoke 与静态检查收口
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04
 - 文件范围:
   - tests/infosec/InfosecDnsPayloadSmoke.php
