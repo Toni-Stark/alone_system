@@ -149,7 +149,7 @@
   3. php tests/applog/AppLogStaticCheck.php -> 输出 AppLog static check passed.
 
 ## task-07 · 抽取 Chrome 插件通用服务
-- 状态: pending
+- 状态: done
 - 依赖: task-05
 - 文件范围:
   - common/services/plugin/ChromePlugService.php (新建)
