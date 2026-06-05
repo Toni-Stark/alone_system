@@ -202,6 +202,8 @@ $targets = [
     'migrations/m260604_000900_create_isp_merchant_table.php',
     'common/models/infosec/InfosecDns.php',
     'common/models/isp/IspMerchant.php',
+    'common/config/PublicRouteConfig.php',
+    'common/config/UrlRules.php',
     'common/services/infosec/InfosecDnsStatus.php',
     'common/services/infosec/InfosecDnsPayloadService.php',
     'common/services/infosec/InfosecDnsApiAuthService.php',
@@ -405,20 +407,19 @@ $authRules = [
     '/secret/' => 'client secret lookup',
     '/allow_fixture_state_fields/' => 'fixture state fields auth context flag',
     '/IspMerchant::findByAppKey\s*\(\s*\$appKey\s*\)/' => 'isp_merchant app_key lookup',
-    '/configuredClient\s*\(\s*\$appKey\s*\)/' => 'environment client fallback',
     '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
     '/baseString\s*\(/' => 'canonical signature base string',
 ];
 foreach ($authRules as $pattern => $label) {
     $assertMatches($authPath, $auth, $pattern, $label);
 }
+$assertNotMatches($authPath, $auth, '/configuredClient\s*\(/', 'environment client fallback');
+$assertNotMatches($authPath, $auth, '/infosecApi[\s\S]*clients|params\[[\'"]infosecApi[\'"]\][\s\S]*clients/', 'infosecApi clients credential source');
 $authBaseString = $extractMethod($authPath, $auth, 'baseString');
 $assertNotMatches($authPath, $authBaseString, '/allow_fixture_state_fields/', 'fixture state flag in signature base string');
 $authClientMethod = $extractMethod($authPath, $auth, 'client');
-$assertContainsInOrder($authPath, $authClientMethod, [
-    'merchantClient($appKey)',
-    'configuredClient($appKey)',
-], 'merchant credential table priority before environment fallback');
+$assertMatches($authPath, $authClientMethod, '/return\s+\$this->merchantClient\s*\(\s*\$appKey\s*\)\s*;/', 'client only uses merchant credential table');
+$assertNotMatches($authPath, $authClientMethod, '/configuredClient|Yii::\$app->params/', 'client environment fallback');
 $authAuthenticate = $extractMethod($authPath, $auth, 'authenticate');
 $assertNotMatches($authPath, $authAuthenticate, '/\$params\s*\[[\'"]merchant_id[\'"]\]/', 'request body merchant_id as trusted auth source');
 
@@ -652,29 +653,23 @@ $assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers
 
 $guardPath = 'common/components/GlobalLoginGuard.php';
 $guard = $contents[$guardPath];
-$assertMatches($guardPath, $guard, '/jsonPublicRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in GlobalLoginGuard');
+$assertMatches('common/config/PublicRouteConfig.php', $contents['common/config/PublicRouteConfig.php'] ?? '', '/jsonPublicRoutes[\s\S]*pluginJsonRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in PublicRouteConfig');
 $assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
-    '/infosecApi[\s\S]*receiveBatchLimit[\s\S]*clients/' => 'infosec API config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
-    '/foreach\s*\(\s*\$envJsonArray\s*\(\s*[\'"]ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON[\'"]\s*\)\s+as\s+\$clientKey\s*=>\s*\$clientConfig\s*\)/' => 'multi client JSON iteration',
-    '/\$clientAppKey\s*=\s*is_int\s*\(\s*\$clientKey\s*\)[\s\S]*\$clientConfig\[[\'"]app_key[\'"]/' => 'multi client app_key normalization',
-    '/\$infosecApiClients\[\$clientAppKey\]\s*=\s*\$normalizeInfosecApiClient\s*\(\s*\$clientConfig\s*\)/' => 'multi client config indexed by app key',
-    '/allow_fixture_state_fields/' => 'fixture state fields client capability config',
-    '/infosecDnsFixture[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
-    '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
-    '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
+    '/systemName/' => 'stable system name config',
+    '/auth[\s\S]*publicRoutes/' => 'auth public routes config',
     '/api\/infosec\/received/' => 'current received API public route',
     '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
 ];
 foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
+$assertNotMatches($paramsPath, $params, '/getenv\s*\(|\$envInt|\$envBool|\$envJsonArray/', 'runtime env parsing in stable params');
+$assertNotMatches($paramsPath, $params, '/infosecApi[\s\S]*clients|ICP_PLATFORM_INFOSEC_API_CLIENT/', 'server auth clients config in stable params');
+$assertNotMatches($paramsPath, $params, '/infosecDnsFixture|ICP_PLATFORM_INFOSEC_DNS_FIXTURE/', 'fixture runtime config in stable params');
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
 $assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
 $assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');

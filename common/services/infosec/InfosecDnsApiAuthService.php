@@ -178,12 +178,7 @@ class InfosecDnsApiAuthService
 
     private function client(string $appKey): ?array
     {
-        $merchantClient = $this->merchantClient($appKey);
-        if ($merchantClient !== null) {
-            return $merchantClient;
-        }
-
-        return $this->configuredClient($appKey);
+        return $this->merchantClient($appKey);
     }
 
     private function merchantClient(string $appKey): ?array
@@ -195,16 +190,6 @@ class InfosecDnsApiAuthService
         }
 
         return $merchant instanceof IspMerchant ? $merchant->toAuthClient() : null;
-    }
-
-    private function configuredClient(string $appKey): ?array
-    {
-        try {
-            $clients = Yii::$app->params['infosecApi']['clients'] ?? [];
-            return isset($clients[$appKey]) && is_array($clients[$appKey]) ? $clients[$appKey] : null;
-        } catch (Throwable $e) {
-            return null;
-        }
     }
 
     private function signatureWindow(): int

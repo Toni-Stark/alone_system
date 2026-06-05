@@ -76,7 +76,7 @@
   3. grep -n "jsonPublicRoutes = \\[" common/components/GlobalLoginGuard.php -> 无匹配
 
 ## task-04 · 清理信安 API 服务端凭证回退
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/services/infosec/InfosecDnsApiAuthService.php
