@@ -37,7 +37,7 @@
   3. `grep -n "FIND_IP_\\|data_type\\|jxjm_id\\|jxjm_source\\|AUTH_FAILED\\|SIGN_EXPIRED\\|REPLAY_REJECTED\\|FILTER_HANDLED\\|FILTER_FAILED\\|STATUS_DISCARDED" modules/icp/controllers/InfosecDnsController.php` -> 能命中鉴权、拉取字段和提交状态逻辑
 
 ## task-02 · 插件研判轻量 iframe 页面
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php

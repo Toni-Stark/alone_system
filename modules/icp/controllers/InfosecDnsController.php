@@ -267,6 +267,30 @@ class InfosecDnsController extends BaseController
         }
     }
 
+    public function actionVerifyIframe(): string
+    {
+        $ticket = $this->normalizePluginTicket($this->requestParams());
+        $payload = [];
+        $error = '';
+
+        if ($ticket === [] || (int)$ticket['data_type'] !== $this->pluginDataType() || $this->pluginMsgIp((string)$ticket['msg']) === '') {
+            $error = '研判参数缺失或格式异常。';
+        } else {
+            $payload = [
+                'id' => (int)$ticket['id'],
+                'data_type' => (int)$ticket['data_type'],
+                'msg' => (string)$ticket['msg'],
+                'plugin_task_api' => Url::to(['/icp/infosec-dns/plugin-task'], false),
+                'plugin_result_api' => Url::to(['/icp/infosec-dns/plugin-result'], false),
+            ];
+        }
+
+        return $this->renderPartial('verify-iframe', [
+            'payload' => $payload,
+            'error' => $error,
+        ]);
+    }
+
     public function actionAuditHelper(): array
     {
         $params = $this->requestParams();
