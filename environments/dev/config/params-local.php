@@ -42,27 +42,25 @@ return [
         ],
     ],
     'qiniuUpload' => [
-        'default' => [
-            'accessKey' => '',
-            'secretKey' => '',
-            'bucket' => '',
-            'domain' => '',
-        ],
-        'merchants' => [
-            'violation' => [
-                'accessKey' => '',
-                'secretKey' => '',
+        'defaultMerchantId' => 0,
+        'violationMerchantId' => 99,
+        'expires' => 3600,
+        'configs' => [
+            0 => [
+                'ak' => '',
+                'sk' => '',
+                'bucket' => [
+                    'default' => '',
+                ],
             ],
-            'not-record' => [
-                'accessKey' => '',
-                'secretKey' => '',
-                'bucket' => '',
-                'domain' => '',
+            99 => [
+                'ak' => '',
+                'sk' => '',
+                'bucket' => [
+                    'default' => '',
+                    'not-record' => '',
+                ],
             ],
         ],
-        'allowedBuckets' => [
-            'default' => '',
-        ],
-        'tokenTtl' => 0,
     ],
 ];

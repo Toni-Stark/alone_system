@@ -8,14 +8,12 @@
 
 - 修改 `composer.json` / `composer.lock`
   - 增加 `qiniu/php-sdk` 依赖，使用官方 `Qiniu\Auth::uploadToken()` 生成上传令牌，避免在业务代码中手写七牛签名算法。
-  - 如果执行环境暂时无法更新依赖，后续实现可在 `QiniuUploadTokenService` 内保留等价签名封装，但对外服务接口不变。
 
 - 新建 `common/services/upload/QiniuUploadTokenService.php`
   - 负责读取并校验 `Yii::$app->params['qiniuUpload']` 配置。
-  - 负责解析兼容 bucket：`violation`、`not-record`、默认 bucket 和显式 bucket。
-  - 负责根据解析结果选择 access key、secret key、实际上传 bucket、token 过期时间和可选 domain。
-  - 负责生成 `uptoken` 并返回统一结果数组，不向调用方暴露 secret key、access key、完整配置或内部商户密钥。
-  - 记录失败日志时使用 `AppLogService::filterSensitive()`，日志只保留 bucket、resolved_bucket、场景和错误码。
+  - 按 cms_v2 逻辑解析 bucket：默认 `default`；`violation` 切换到违规专用商户 99 并改用 `default` bucket；`not-record` 切换到违规专用商户 99。
+  - 按商户维度读取 `ak/sk/bucket`，调用 `Qiniu\Auth::uploadToken($realBucket, null, $expires)` 生成 `uptoken`。
+  - 不做 allowedBuckets、domain、手写签名 fallback 或额外 bucket 白名单抽象。
 
 - 新建 `modules/home/controllers/icp/UploadController.php`
   - 增加 `actionToken()`，作为七牛上传令牌 JSON 接口的实际处理控制器。
@@ -56,7 +54,7 @@
   - 若当前环境尚未执行历史 `m260529_000800_seed_infosec_dns_rbac_actions.php`，也可扩展历史 seed；线上更推荐新增迁移，避免已执行迁移被修改后产生环境差异。
 
 - 修改 `config/params-local.php` 示例或环境模板
-  - 只在本地配置示例中补充 `qiniuUpload` 空配置结构，不在 `config/params.php` 写真实 access key、secret key、生产 bucket、生产 domain 或专用商户配置。
+  - 只在本地配置示例中补充 `qiniuUpload` 空配置结构，不在 `config/params.php` 写真实 ak、sk、生产 bucket 或专用商户配置。
   - `config/params.php` 仍只保留稳定全局配置。
 
 - 新建或修改 `tests/infosec/InfosecDnsPayloadSmoke.php`
@@ -96,36 +94,34 @@
 
 ```php
 'qiniuUpload' => [
-    'default' => [
-        'accessKey' => '',
-        'secretKey' => '',
-        'bucket' => '',
-        'domain' => '',
-    ],
-    'merchants' => [
-        'violation' => [
-            'accessKey' => '',
-            'secretKey' => '',
+    'defaultMerchantId' => 0,
+    'violationMerchantId' => 99,
+    'expires' => 3600,
+    'configs' => [
+        0 => [
+            'ak' => '',
+            'sk' => '',
+            'bucket' => [
+                'default' => '',
+            ],
         ],
-        'not-record' => [
-            'accessKey' => '',
-            'secretKey' => '',
-            'bucket' => '',
-            'domain' => '',
+        99 => [
+            'ak' => '',
+            'sk' => '',
+            'bucket' => [
+                'default' => '',
+                'not-record' => '',
+            ],
         ],
     ],
-    'allowedBuckets' => [
-        'default' => '',
-    ],
-    'tokenTtl' => 3600,
 ]
 ```
 
 - bucket 解析规则：
-  - `bucket=violation`：选择 `merchants.violation` 的 ak/sk，实际上传 bucket 使用 `default.bucket`。
-  - `bucket=not-record`：选择 `merchants.not-record` 的 ak/sk，实际上传 bucket 优先使用 `merchants.not-record.bucket`，为空时回退 `default.bucket`。
-  - `bucket` 为空或 `default`：使用 `default` ak/sk 和 `default.bucket`。
-  - 其它 bucket：必须存在于 `allowedBuckets`，解析到明确 bucket 名后才生成 token；不存在则返回失败。
+  - `bucket=violation`：商户切换为 `violationMerchantId`，实际 bucket 改为 `default`。
+  - `bucket=not-record`：商户切换为 `violationMerchantId`，实际 bucket 保持 `not-record`。
+  - `bucket` 为空或 `default`：使用 `defaultMerchantId` 的 `default` bucket。
+  - 其它 bucket：只在对应商户配置的 `bucket` 映射中存在时可生成 token；不存在则返回配置失败。
 
 - 成功响应示例：
 
@@ -138,8 +134,7 @@
   "data": {
     "uptoken": "qiniu-upload-token",
     "bucket": "default-bucket",
-    "expires_in": 3600,
-    "domain": "https://cdn.example.com"
+    "expires_in": 3600
   }
 }
 ```
@@ -158,8 +153,7 @@
 
 - 错误码：
   - `PARAM_INVALID`：bucket 参数格式非法。
-  - `BUCKET_NOT_ALLOWED`：bucket 未配置或不在允许列表。
-  - `QINIU_CONFIG_INVALID`：ak/sk/default bucket/tokenTtl 等必要配置缺失。
+  - `QINIU_CONFIG_INVALID`：ak/sk/bucket/expires 等必要配置缺失。
   - `QINIU_TOKEN_FAILED`：SDK 生成 token 失败。
   - `SERVER_ERROR`：未预期异常。
 
@@ -258,13 +252,13 @@
 
 ## 5. 关键技术决策
 
-- 选择把 `/home/icp/upload/token` 作为公共路由处理，而不是映射到 ICP 模块受保护控制器。该接口只负责发放七牛上传令牌，不读写业务数据；安全边界通过 bucket 白名单、配置校验和敏感信息不外泄控制。
+- 选择把 `/home/icp/upload/token` 作为公共路由处理，而不是映射到 ICP 模块受保护控制器。该接口只负责发放七牛上传令牌，不读写业务数据；安全边界通过商户维度七牛配置校验和敏感信息不外泄控制。
 
 - 选择新增 `QiniuUploadTokenService` 独立处理七牛配置和 token 生成，而不是把配置解析写在控制器里。bucket 兼容规则、专用商户选择、敏感配置过滤和 token 生成失败处理属于可测试业务逻辑，放入服务后可以用 smoke 测试覆盖，不需要构造完整 Web 请求。
 
 - 选择使用官方 `qiniu/php-sdk` 生成 `uptoken`，而不是在控制器中手写七牛 put policy 签名。官方 SDK 能降低签名细节、URL-safe base64 和后续七牛规则变化带来的维护风险；业务层只关心解析出的 ak/sk/bucket/ttl。
 
-- 选择不在 `config/params.php` 写任何七牛运行参数。当前项目已经用 `params-local.php` 覆盖本地和环境差异配置，七牛 ak/sk、bucket、domain、专用商户都属于环境变量级别的敏感或可变配置，只能放在 local 配置或部署注入配置中。
+- 选择不在 `config/params.php` 写任何七牛运行参数。当前项目已经用 `params-local.php` 覆盖本地和环境差异配置，七牛 ak/sk、bucket、专用商户都属于环境变量级别的敏感或可变配置，只能放在 local 配置或部署注入配置中。
 
 - 选择截图保存接口只更新截图字段，而不是复用 `audit-helper` 或插件结果提交逻辑。`screenshot` 的输入已经是上传完成后的对象地址或 key，不承担研判状态、业务状态、备注或导出状态变更；收窄写字段可以避免补图操作意外覆盖处理结果。
 
@@ -276,11 +270,11 @@
 
 - 七牛配置缺失或配置层级不一致会直接导致 token 接口失败。实现时必须把配置校验错误转为明确错误码，不能生成空 bucket 或不可用 token。
 
-- `violation` 和 `not-record` 的旧系统 bucket 语义容易混淆。实现和测试必须固定：`violation` 使用违规专用 ak/sk 但上传 bucket 改为 default bucket；`not-record` 使用专用配置，bucket 优先用专用配置自身 bucket。
+- `violation` 和 `not-record` 的旧系统 bucket 语义容易混淆。实现和测试必须固定：`violation` 使用商户 99 但上传 bucket 改为 default；`not-record` 使用商户 99 且 bucket 保持 not-record。
 
-- `uptoken`、access key、secret key、内部商户配置都属于敏感信息。响应只能返回 `uptoken` 和非敏感 bucket/domain/ttl；日志不能记录 token、secret、完整配置数组或原始请求体中的敏感字段。
+- `uptoken`、ak、sk、内部商户配置都属于敏感信息。响应只能返回 `uptoken` 和非敏感 bucket/ttl；日志不能记录 token、secret、完整配置数组或原始请求体中的敏感字段。
 
-- `/home/icp/upload/token` 是公共路由，因此实现时必须保证只返回 `uptoken` 和非敏感 bucket/domain/ttl，不输出 ak/sk、完整配置、内部商户配置或原始错误堆栈。
+- `/home/icp/upload/token` 是公共路由，因此实现时必须保证只返回 `uptoken` 和非敏感 bucket/ttl，不输出 ak/sk、完整配置、内部商户配置或原始错误堆栈。
 
 - `screenshot` 保存接口要避免 IDOR。即使前端只展示可见记录，服务端仍必须按当前员工商户范围过滤目标记录，不能只用 `InfosecDns::findOne($id)` 后直接保存。
 

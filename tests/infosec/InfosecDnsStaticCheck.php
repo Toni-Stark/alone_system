@@ -672,21 +672,20 @@ $qiniuRules = [
     '/use\s+Qiniu\\\\Auth\s*;/' => 'Qiniu Auth SDK import',
     '/Yii::\$app->params\[[\'"]qiniuUpload[\'"]\]/' => 'qiniuUpload local params config source',
     '/createToken\s*\(/' => 'create token entry',
-    '/bucket[\s\S]*violation[\s\S]*not-record[\s\S]*allowedBuckets/' => 'compatible bucket resolver',
-    '/merchants[\s\S]*violation[\s\S]*default[\s\S]*bucket/' => 'violation uses merchant credentials with default bucket',
-    '/merchants[\s\S]*not-record[\s\S]*bucket/' => 'not-record merchant bucket support',
-    '/new\s+Auth\s*\(\s*\$resolved\[[\'"]accessKey[\'"]\]\s*,\s*\$resolved\[[\'"]secretKey[\'"]\]\s*\)/' => 'Qiniu Auth construction',
-    '/->uploadToken\s*\(\s*\$resolved\[[\'"]bucket[\'"]\]\s*,\s*null\s*,\s*\$resolved\[[\'"]ttl[\'"]\]\s*\)/' => 'SDK uploadToken call',
-    '/AppLogService::filterSensitive[\s\S]*Yii::error/' => 'Qiniu failure log sensitive filtering',
+    '/VIOLATION_BUCKET[\s\S]*NOT_RECORD_BUCKET[\s\S]*DEFAULT_VIOLATION_MERCHANT_ID/' => 'cms_v2 compatible bucket constants',
+    '/bucket\s*===\s*self::VIOLATION_BUCKET[\s\S]*violationMerchantId[\s\S]*bucket\s*=\s*self::DEFAULT_BUCKET/' => 'violation uses merchant 99 default bucket',
+    '/bucket\s*===\s*self::NOT_RECORD_BUCKET[\s\S]*violationMerchantId/' => 'not-record uses merchant 99',
+    '/merchantConfig\s*\(\s*int\s+\$merchantId\s*\)/' => 'merchant qiniu config lookup',
+    '/new\s+Auth\s*\(\s*\$ak\s*,\s*\$sk\s*\)/' => 'Qiniu Auth construction',
+    '/->uploadToken\s*\(\s*\$realBucket\s*,\s*\$key\s*,\s*\$expires\s*\)/' => 'SDK uploadToken call',
 ];
 foreach ($qiniuRules as $pattern => $label) {
     $assertMatches($qiniuPath, $qiniu, $pattern, $label);
 }
 $qiniuFailure = $extractMethod($qiniuPath, $qiniu, 'failure');
 $assertMatches($qiniuPath, $qiniuFailure, '/[\'"]uptoken[\'"]\s*=>\s*[\'"]{2}/', 'failure response has empty uptoken');
-$assertNotMatches($qiniuPath, $qiniuFailure, '/accessKey|secretKey|merchants/', 'failure response secret leakage');
-$qiniuLogFailure = $extractMethod($qiniuPath, $qiniu, 'logFailure');
-$assertNotMatches($qiniuPath, $qiniuLogFailure, '/uptoken|accessKey|secretKey|merchants|getTraceAsString/', 'Qiniu failure log secret leakage');
+$assertNotMatches($qiniuPath, $qiniuFailure, '/ak|sk|configs/', 'failure response secret leakage');
+$assertNotMatches($qiniuPath, $qiniu, '/allowedBuckets|tokenGenerator|generateCompatibleUploadToken|urlSafeBase64|hash_hmac|filterSensitive/', 'Qiniu token service should stay close to cms_v2 logic');
 
 $uploadPath = 'modules/home/controllers/icp/UploadController.php';
 $upload = $contents[$uploadPath];
@@ -796,7 +795,7 @@ $assertNotMatches($paramsPath, $params, '/infosecDnsFixture|ICP_PLATFORM_INFOSEC
 $assertNotMatches($paramsPath, $params, '/publicRoutes|api\/infosec\/received|api\/icp\/violation\/info-sec-dns-sync/', 'public routes in stable params');
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
 $assertNotMatches($paramsPath, $params, '/qiniuUpload|QINIU|七牛/i', 'Qiniu runtime config in stable params');
-$assertNotMatches($paramsPath, $params, '/[\'"](?:accessKey|secretKey|uptoken|bucket)[\'"]\s*=>/', 'Qiniu key or bucket config in stable params');
+$assertNotMatches($paramsPath, $params, '/[\'"](?:ak|sk|uptoken|bucket)[\'"]\s*=>/', 'Qiniu key or bucket config in stable params');
 $assertNotMatches($paramsPath, $params, '/[\'"][A-Za-z0-9_\-]{32,}[\'"]/', 'long secret literal in stable params');
 $assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
 $assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
@@ -810,9 +809,10 @@ foreach ([
     'environments/test/config/params-local.php',
 ] as $localParamsPath) {
     $localParams = $contents[$localParamsPath];
-    $assertMatches($localParamsPath, $localParams, '/[\'"]qiniuUpload[\'"]\s*=>\s*\[[\s\S]*[\'"]default[\'"][\s\S]*[\'"]accessKey[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]secretKey[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]bucket[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]domain[\'"]\s*=>\s*[\'"]{2}/', 'local qiniuUpload default empty structure');
-    $assertMatches($localParamsPath, $localParams, '/[\'"]merchants[\'"]\s*=>\s*\[[\s\S]*[\'"]violation[\'"][\s\S]*[\'"]not-record[\'"][\s\S]*[\'"]allowedBuckets[\'"][\s\S]*[\'"]tokenTtl[\'"]/', 'local qiniuUpload merchants and allowed bucket structure');
-    $assertNotMatches($localParamsPath, $localParams, '/[\'"](?:accessKey|secretKey)[\'"]\s*=>\s*[\'"][A-Za-z0-9_\-]{16,}[\'"]/', 'local committed Qiniu key literal');
+    $assertMatches($localParamsPath, $localParams, '/[\'"]qiniuUpload[\'"]\s*=>\s*\[[\s\S]*[\'"]defaultMerchantId[\'"]\s*=>\s*0[\s\S]*[\'"]violationMerchantId[\'"]\s*=>\s*99[\s\S]*[\'"]expires[\'"]\s*=>\s*3600/', 'local qiniuUpload merchant id structure');
+    $assertMatches($localParamsPath, $localParams, '/[\'"]configs[\'"]\s*=>\s*\[[\s\S]*0\s*=>\s*\[[\s\S]*[\'"]ak[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]sk[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]bucket[\'"]\s*=>\s*\[[\s\S]*[\'"]default[\'"]\s*=>\s*[\'"]{2}/', 'local default merchant qiniu config');
+    $assertMatches($localParamsPath, $localParams, '/99\s*=>\s*\[[\s\S]*[\'"]ak[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]sk[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]not-record[\'"]\s*=>\s*[\'"]{2}/', 'local violation merchant qiniu config');
+    $assertNotMatches($localParamsPath, $localParams, '/[\'"](?:ak|sk)[\'"]\s*=>\s*[\'"][A-Za-z0-9_\-]{16,}[\'"]/', 'local committed Qiniu key literal');
 }
 
 $fixtureDatasetPath = 'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';

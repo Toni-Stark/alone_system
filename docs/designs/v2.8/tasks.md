@@ -14,15 +14,15 @@
   - 不能把 bucket 兼容规则写到控制器里。
 - 任务目的: 对应 PRD/design 中“通过独立服务按兼容 bucket 规则生成七牛云 uptoken，并保证敏感配置不外泄”的目标。
 - 实现入口: composer.json:8 `require`；新建 common/services/upload/QiniuUploadTokenService.php
-- 期望行为: `QiniuUploadTokenService` 从 `Yii::$app->params['qiniuUpload']` 读取配置，支持 `violation`、`not-record`、空/default 和 allowedBuckets 显式 bucket 解析，成功返回 `uptoken`、实际 bucket、expires_in、domain，失败返回稳定错误码且日志脱敏。
+- 期望行为: `QiniuUploadTokenService` 从 `Yii::$app->params['qiniuUpload']` 读取商户维度七牛配置，按 cms_v2 逻辑支持 `violation`、`not-record`、空/default，成功返回 `uptoken`、实际 bucket、expires_in，失败返回稳定错误码。
 - 范围边界:
-  - 必须: `bucket=violation` 使用 `merchants.violation` 的 ak/sk 且实际上传 bucket 使用 `default.bucket`；`bucket=not-record` 使用专用配置且 bucket 优先取专用配置自身 bucket。
-  - 不能: 不能把 secretKey、accessKey、完整 merchants 配置、原始异常堆栈或 uptoken 写入错误日志或失败响应。
+  - 必须: `bucket=violation` 使用商户 99 且实际 bucket 改为 `default`；`bucket=not-record` 使用商户 99 且实际 bucket 保持 `not-record`。
+  - 不能: 不能把 sk、ak、完整 configs 配置、原始异常堆栈或 uptoken 写入错误日志或失败响应。
   - 不做: 不实现二进制文件上传、不访问七牛校验图片是否存在、不修改 `config/params.php` 写入运行密钥。
 - 验收标准:
   1. `php -l common/services/upload/QiniuUploadTokenService.php && php -l tests/upload/QiniuUploadTokenServiceSmoke.php` → 两个文件均输出 `No syntax errors detected`
   2. `grep -n "qiniu/php-sdk\\|Qiniu\\\\Auth\\|uploadToken" composer.json common/services/upload/QiniuUploadTokenService.php tests/upload/QiniuUploadTokenServiceSmoke.php` → 能命中 SDK 依赖和 token 生成入口
-  3. `php tests/upload/QiniuUploadTokenServiceSmoke.php` → 输出 Qiniu upload token smoke 通过信息，且覆盖 `violation`、`not-record`、默认 bucket、allowedBuckets、配置缺失、非法 bucket、secret 缺失、生成失败和敏感字段不泄露
+  3. `php tests/upload/QiniuUploadTokenServiceSmoke.php` → 输出 Qiniu upload token smoke 通过信息，且覆盖 `violation`、`not-record`、默认 bucket、配置缺失和非法 bucket
 
 ## task-02 · 公共上传令牌接口、路由与本地配置示例
 - 状态: done
@@ -36,18 +36,18 @@
 - 关键约束:
   - 不能继承 ICP 后台 `BaseController`，不能要求员工登录、应用访问权限或 RBAC。
   - 必须让 `/home/icp/upload/token` 同时进入 `publicRoutes` 和 `jsonPublicRoutes`，并配置 `GET,POST home/icp/upload/token` URL rule。
-  - 不能在 `config/params.php` 新增真实七牛 ak/sk、生产 bucket、生产 domain 或专用商户配置。
+  - 不能在 `config/params.php` 新增真实七牛 ak/sk、生产 bucket 或专用商户配置。
 - 任务目的: 对应 PRD/design 中“兼容旧系统提供公共 `/home/icp/upload/token` 获取 uptoken，并只从本地配置体系读取七牛配置”的目标。
 - 实现入口: 新建 modules/home/controllers/icp/UploadController.php；config/web-router.php:3 `$pagePublicRoutes`、config/web-router.php:30 `$jsonPublicRoutes`、config/web-router.php:35 `$homeRules`；config/params-local.php:3 本地参数数组
 - 期望行为: `UploadController::actionToken()` 只接收 GET/POST 参数并调用 `QiniuUploadTokenService`，成功响应顶层和 `data.uptoken` 都保留 `uptoken`，失败响应包含 `success=false`、稳定错误码、空 `uptoken` 和空 `data`。
 - 范围边界:
-  - 必须: 本地配置示例包含 `qiniuUpload.default`、`qiniuUpload.merchants.violation`、`qiniuUpload.merchants.not-record`、`qiniuUpload.allowedBuckets`、`qiniuUpload.tokenTtl` 的空值结构。
+  - 必须: 本地配置示例包含 `qiniuUpload.defaultMerchantId`、`qiniuUpload.violationMerchantId`、`qiniuUpload.expires`、`qiniuUpload.configs[0]`、`qiniuUpload.configs[99]` 的空值结构。
   - 不能: 不能新增 `icp/qiniu-upload/token` 后台路由，不能把 `/home/icp/upload/token` 纳入 ICP RBAC。
   - 不做: 不新增上传页面、不接收 `$_FILES` 或二进制图片、不改外部 infosec 接收接口。
 - 验收标准:
   1. `php -l modules/home/controllers/icp/UploadController.php && php -l config/web-router.php && php -l config/params-local.php && php -l environments/dev/config/params-local.php && php -l environments/test/config/params-local.php` → 五个文件均输出 `No syntax errors detected`
   2. `php -r '$r=require "config/web-router.php"; $g=$r["components"]["globalLoginGuard"]; $rules=$r["components"]["urlManager"]["rules"]; exit(in_array("home/icp/upload/token",$g["publicRoutes"],true)&&in_array("home/icp/upload/token",$g["jsonPublicRoutes"],true)&&(($rules["GET,POST home/icp/upload/token"]??null)==="home/icp/upload/token")?0:1);'` → 退出码为 0
-  3. `grep -rn "accessKey.*=>.*[A-Za-z0-9]\\{16,\\}\\|secretKey.*=>.*[A-Za-z0-9]\\{16,\\}\\|qiniuUpload" config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php` → `config/params.php` 不命中 `qiniuUpload`，本地配置文件命中空配置结构且无长密钥字面量
+  3. `grep -rn "ak.*=>.*[A-Za-z0-9]\\{16,\\}\\|sk.*=>.*[A-Za-z0-9]\\{16,\\}\\|qiniuUpload" config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php` → `config/params.php` 不命中 `qiniuUpload`，本地配置文件命中空配置结构且无长密钥字面量
 
 ## task-03 · 后台违规截图保存接口与 RBAC action
 - 状态: done
@@ -126,7 +126,7 @@
   - 不能把 `/home/icp/upload/token` 误判为需要 ICP RBAC 的后台 action。
 - 任务目的: 对应 PRD/design 中“用静态检查防止公共路由、截图 POST、别名优先级、状态联动和敏感信息边界回归”的目标。
 - 实现入口: tests/infosec/InfosecDnsStaticCheck.php:220 `$targets`；tests/infosec/InfosecDnsStaticCheck.php:364 payload rules；tests/infosec/InfosecDnsStaticCheck.php:427 receive rules；tests/infosec/InfosecDnsStaticCheck.php:551 backend rules；tests/infosec/InfosecDnsStaticCheck.php:638 web-router checks；tests/infosec/InfosecDnsStaticCheck.php:700 params rules
-- 期望行为: 静态检查验证 Qiniu 服务、公共 UploadController、`/home/icp/upload/token` URL rule、public/jsonPublicRoutes、`screenshot` POST、RBAC migration、`upload_img` 别名优先、非空截图才联动 `image_status`、重复记录不更新截图、`config/params.php` 无七牛真实配置、日志使用 `AppLogService::filterSensitive()`。
+- 期望行为: 静态检查验证 Qiniu 服务、公共 UploadController、`/home/icp/upload/token` URL rule、public/jsonPublicRoutes、`screenshot` POST、RBAC migration、`upload_img` 别名优先、非空截图才联动 `image_status`、重复记录不更新截图、`config/params.php` 无七牛真实配置。
 - 范围边界:
   - 必须: 将 `common/services/upload/QiniuUploadTokenService.php`、`modules/home/controllers/icp/UploadController.php`、新增 screenshot RBAC migration 和相关本地配置文件纳入读取或存在性检查。
   - 不能: 不能要求 `GlobalLoginGuard` 依赖模块控制器类，不能要求公共 token 路由继承后台 BaseController。
@@ -134,4 +134,4 @@
 - 验收标准:
   1. `php -l tests/infosec/InfosecDnsStaticCheck.php` → 输出 `No syntax errors detected`
   2. `php tests/infosec/InfosecDnsStaticCheck.php` → 输出 `Infosec DNS static checks passed.` 并以 0 退出
-  3. `grep -n "QiniuUploadTokenService\\|home/icp/upload/token\\|actionScreenshot\\|upload_img\\|qiniuUpload\\|filterSensitive" tests/infosec/InfosecDnsStaticCheck.php` → 能命中本版本新增静态检查规则
+  3. `grep -n "QiniuUploadTokenService\\|home/icp/upload/token\\|actionScreenshot\\|upload_img\\|qiniuUpload" tests/infosec/InfosecDnsStaticCheck.php` → 能命中本版本新增静态检查规则

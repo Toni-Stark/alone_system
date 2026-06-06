@@ -27,8 +27,8 @@
 - `bucket=violation` 时按旧系统规则切换到违规截图专用商户配置，并将实际上传 bucket 改用 default bucket。
 - `bucket=not-record` 时使用旧系统约定的专用商户配置。
 - 其他 bucket 值沿用默认七牛配置规则；未配置或非法 bucket 必须返回明确失败，不得生成不可用 token。
-- 七牛配置包括 access key、secret key、默认 bucket、专用商户、token 过期时间和可选 domain 等运行参数，必须来自 `params-local.php` 或当前项目既有本地配置体系。
-- `config/params.php` 只保留稳定全局配置，不新增真实密钥、生产 bucket、生产 domain 或按环境变化的七牛参数。
+- 七牛配置按 cms_v2 风格维护为商户维度的 `ak/sk/bucket` 配置，包含默认商户、违规专用商户 99、token 过期时间等运行参数，必须来自 `params-local.php` 或当前项目既有本地配置体系。
+- `config/params.php` 只保留稳定全局配置，不新增真实密钥、生产 bucket 或按环境变化的七牛参数。
 
 #### 边界条件
 
