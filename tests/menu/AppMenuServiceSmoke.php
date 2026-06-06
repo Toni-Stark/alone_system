@@ -1,5 +1,6 @@
 <?php
 
+use app\common\services\AppService;
 use app\common\services\menu\AppMenuService;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
@@ -23,47 +24,6 @@ new yii\web\Application([
             'scriptUrl' => '/index.php',
         ],
     ],
-    'params' => [
-        'applications' => [
-            5 => [
-                'module' => 'isp',
-                'label' => 'ISP Five',
-                'brand' => 'ISP Five Platform',
-                'homeUrl' => '/isp-five',
-            ],
-            'embedded-app-id' => [
-                'app_id' => 3,
-                'module' => 'icp',
-                'label' => 'Embedded ICP',
-                'brand' => 'Embedded ICP Platform',
-                'homeUrl' => '/embedded-icp',
-            ],
-            1 => [
-                'module' => 'icp',
-                'label' => 'ICP One',
-                'brand' => 'ICP One Platform',
-                'homeUrl' => '/icp-one',
-            ],
-            'invalid-zero' => [
-                'app_id' => 0,
-                'module' => 'icp',
-                'label' => 'Invalid Zero',
-                'homeUrl' => '/invalid-zero',
-            ],
-            'invalid-negative' => [
-                'app_id' => -2,
-                'module' => 'icp',
-                'label' => 'Invalid Negative',
-                'homeUrl' => '/invalid-negative',
-            ],
-            'invalid-string-key' => [
-                'module' => 'icp',
-                'label' => 'Invalid String Key',
-                'homeUrl' => '/invalid-string-key',
-            ],
-            8 => 'invalid-config',
-        ],
-    ],
 ]);
 
 $fail = static function (string $message): void {
@@ -83,12 +43,64 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
     }
 };
 
+$appServiceSource = file_get_contents($root . '/common/services/AppService.php');
+$appMenuServiceSource = file_get_contents($root . '/common/services/menu/AppMenuService.php');
+if (!is_string($appServiceSource) || !is_string($appMenuServiceSource)) {
+    $fail('Unable to read AppService or AppMenuService source.');
+}
+$assertTrue(strpos($appMenuServiceSource, 'AppService::applications()') !== false, 'AppMenuService should read applications from AppService.');
+$assertTrue(
+    preg_match('/Yii::\$app->params\s*\[\s*[\'"]applications[\'"]\s*\]/', $appMenuServiceSource) !== 1,
+    'AppMenuService should not read applications from global params.'
+);
+
 $resetApplicationsCache = static function (): void {
     $reflection = new ReflectionClass(AppMenuService::class);
     $property = $reflection->getProperty('applications');
     $property->setAccessible(true);
     $property->setValue(null, null);
 };
+
+AppService::setApplicationsForTest([
+    5 => [
+        'module' => 'isp',
+        'label' => 'ISP Five',
+        'brand' => 'ISP Five Platform',
+        'homeUrl' => '/isp-five',
+    ],
+    'embedded-app-id' => [
+        'app_id' => 3,
+        'module' => 'icp',
+        'label' => 'Embedded ICP',
+        'brand' => 'Embedded ICP Platform',
+        'homeUrl' => '/embedded-icp',
+    ],
+    1 => [
+        'module' => 'icp',
+        'label' => 'ICP One',
+        'brand' => 'ICP One Platform',
+        'homeUrl' => '/icp-one',
+    ],
+    'invalid-zero' => [
+        'app_id' => 0,
+        'module' => 'icp',
+        'label' => 'Invalid Zero',
+        'homeUrl' => '/invalid-zero',
+    ],
+    'invalid-negative' => [
+        'app_id' => -2,
+        'module' => 'icp',
+        'label' => 'Invalid Negative',
+        'homeUrl' => '/invalid-negative',
+    ],
+    'invalid-string-key' => [
+        'module' => 'icp',
+        'label' => 'Invalid String Key',
+        'homeUrl' => '/invalid-string-key',
+    ],
+    8 => 'invalid-config',
+]);
+$resetApplicationsCache();
 
 $findByLabel = static function (array $items, string $label) use (&$findByLabel): ?array {
     foreach ($items as $item) {
@@ -155,10 +167,13 @@ $assertSame(null, AppMenuService::application(-1), 'Negative app_id lookup shoul
 $assertSame(null, AppMenuService::application(8), 'Non-array application config should be filtered.');
 $assertSame(null, AppMenuService::application(99), 'Unknown app_id lookup should return null.');
 
-$applicationParamsKey = 'applications';
-Yii::$app->params[$applicationParamsKey] = 'invalid-applications-config';
+AppService::setApplicationsForTest(null);
 $resetApplicationsCache();
-$assertSame([], AppMenuService::applications(), 'Non-array applications params should return an empty list.');
-$assertSame(null, AppMenuService::application(1), 'Application lookup should return null when params are non-array.');
+$defaultApps = AppMenuService::applications();
+$assertSame([1, 2], array_keys($defaultApps), 'Default AppService applications should expose ICP and ISP.');
+$assertSame('icp', $defaultApps[1]['module'] ?? null, 'Default ICP module mismatch.');
+$assertSame('工信数据核查系统', $defaultApps[1]['description'] ?? null, 'Default ICP description mismatch.');
+$assertSame(2, $defaultApps[2]['app_id'] ?? null, 'Default ISP embedded app_id mismatch.');
+$assertSame('接入商信息核查系统', $defaultApps[2]['description'] ?? null, 'Default ISP description mismatch.');
 
 echo "AppMenuService smoke passed.\n";

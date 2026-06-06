@@ -202,6 +202,7 @@ $targets = [
     'migrations/m260604_000900_create_isp_merchant_table.php',
     'common/models/infosec/InfosecDns.php',
     'common/models/isp/IspMerchant.php',
+    'config/web-router.php',
     'common/services/infosec/InfosecDnsStatus.php',
     'common/services/infosec/InfosecDnsPayloadService.php',
     'common/services/infosec/InfosecDnsApiAuthService.php',
@@ -210,6 +211,8 @@ $targets = [
     'common/services/infosec/InfosecDnsResultSyncService.php',
     'common/services/infosec/InfosecDnsExportService.php',
     'common/services/infosec/InfosecDnsAuditHelperService.php',
+    'common/services/backend/BackendRequestContextService.php',
+    'common/services/plugin/ChromePlugService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
     'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
@@ -405,20 +408,19 @@ $authRules = [
     '/secret/' => 'client secret lookup',
     '/allow_fixture_state_fields/' => 'fixture state fields auth context flag',
     '/IspMerchant::findByAppKey\s*\(\s*\$appKey\s*\)/' => 'isp_merchant app_key lookup',
-    '/configuredClient\s*\(\s*\$appKey\s*\)/' => 'environment client fallback',
     '/AppLogService::filterSensitive/' => 'auth log sensitive filtering',
     '/baseString\s*\(/' => 'canonical signature base string',
 ];
 foreach ($authRules as $pattern => $label) {
     $assertMatches($authPath, $auth, $pattern, $label);
 }
+$assertNotMatches($authPath, $auth, '/configuredClient\s*\(/', 'environment client fallback');
+$assertNotMatches($authPath, $auth, '/infosecApi[\s\S]*clients|params\[[\'"]infosecApi[\'"]\][\s\S]*clients/', 'infosecApi clients credential source');
 $authBaseString = $extractMethod($authPath, $auth, 'baseString');
 $assertNotMatches($authPath, $authBaseString, '/allow_fixture_state_fields/', 'fixture state flag in signature base string');
 $authClientMethod = $extractMethod($authPath, $auth, 'client');
-$assertContainsInOrder($authPath, $authClientMethod, [
-    'merchantClient($appKey)',
-    'configuredClient($appKey)',
-], 'merchant credential table priority before environment fallback');
+$assertMatches($authPath, $authClientMethod, '/return\s+\$this->merchantClient\s*\(\s*\$appKey\s*\)\s*;/', 'client only uses merchant credential table');
+$assertNotMatches($authPath, $authClientMethod, '/configuredClient|Yii::\$app->params/', 'client environment fallback');
 $authAuthenticate = $extractMethod($authPath, $auth, 'authenticate');
 $assertNotMatches($authPath, $authAuthenticate, '/\$params\s*\[[\'"]merchant_id[\'"]\]/', 'request body merchant_id as trusted auth source');
 
@@ -564,30 +566,24 @@ $backendRules = [
     '/actionVerifyIframe\s*\(/' => 'verify-iframe action',
     '/actionPluginTask\s*\(/' => 'plugin-task action',
     '/actionPluginResult\s*\(/' => 'plugin-result action',
-    '/issuePluginToken\s*\(/' => 'plugin token issuing',
-    '/verifyPluginTicket\s*\(/' => 'plugin token verification',
-    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key',
-    '/isPluginToken\s*\(/' => 'plugin token format check',
-    '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard',
-    '/PLUGIN_TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
-    '/PLUGIN_SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
-    '/PLUGIN_DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
-    '/pluginDataType\s*\(\)[\s\S]*PLUGIN_DATA_TYPE/' => 'plugin data_type=40 default',
-    '/PLUGIN_MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
-    '/pluginResultDecision\s*\(/' => 'plugin result status decision',
-    '/appendPluginNote\s*\(/' => 'plugin result note append',
-    '/cleanPluginText\s*\(/' => 'plugin result note sanitization',
+    '/use\s+app\\\\common\\\\services\\\\backend\\\\BackendRequestContextService\s*;/' => 'backend request context service import',
+    '/use\s+app\\\\common\\\\services\\\\plugin\\\\ChromePlugService\s*;/' => 'Chrome plugin service import',
+    '/requestContextService\s*\(\)/' => 'backend request context service accessor',
+    '/new\s+BackendRequestContextService\s*\(/' => 'backend request context service construction',
+    '/->requestParams\s*\(/' => 'request params delegated to backend context service',
+    '/->merchantContext\s*\(/' => 'merchant context delegated to backend context service',
+    '/->operatorContext\s*\(/' => 'operator context delegated to backend context service',
+    '/->pageSize\s*\(/' => 'page size delegated to backend context service',
+    '/pluginService\s*\(\)/' => 'Chrome plugin service accessor',
+    '/new\s+ChromePlugService\s*\(/' => 'Chrome plugin service construction',
+    '/->pluginVerifyTicket\s*\(/' => 'plugin verify ticket delegation',
+    '/->verifyPluginTicket\s*\(/' => 'plugin token verification delegation',
+    '/->registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard delegation',
+    '/->pluginResultDecision\s*\(/' => 'plugin result status decision delegation',
+    '/->appendPluginNote\s*\(/' => 'plugin result note append delegation',
     '/InfosecDnsQueryService/' => 'query service dependency',
     '/InfosecDnsExportService/' => 'export service dependency',
     '/InfosecDnsAuditHelperService/' => 'audit-helper service dependency',
-    '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/' => 'ISP merchant model dependency',
-    '/merchantContext\s*\(/' => 'merchant context enforcement',
-    '/\$requestedMerchantId\s*=\s*\$this->positiveInteger\s*\(\s*\$params\[[\'"]merchant_id[\'"]\]\s*\?\?\s*null\s*\)/' => 'merchant_id positive integer normalization',
-    '/availableMerchantOptions\s*\(/' => 'merchant options loaded from ISP merchant table',
-    '/isset\s*\(\s*\$merchantOptions\[\(string\)\$requestedMerchantId\]\s*\)/' => 'requested merchant must exist in ISP merchant options',
-    '/IspMerchant::find\s*\(\s*\)[\s\S]*status[\s\S]*IspMerchant::STATUS_ENABLED/' => 'only enabled ISP merchants are selectable',
-    '/\[[\'"]0[\'"]\s*=>\s*[\'"]全部来源[\'"]\]/' => 'super admin all source merchant option',
-    '/\$merchantId\s*=\s*0\s*;/' => 'super admin default all source selection',
     '/Response::FORMAT_JSON/' => 'JSON operation response',
 ];
 foreach ($backendRules as $pattern => $label) {
@@ -599,82 +595,121 @@ $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../p
 $assertNotMatches($backendPath, $backend, '/signPluginTicket\s*\(/', 'removed plugin HMAC signing helper');
 $assertNotMatches($backendPath, $backend, '/pluginTicketBaseString\s*\(/', 'removed plugin canonical base string helper');
 $assertNotMatches($backendPath, $backend, '/hash_equals\s*\(/', 'removed plugin constant time signature compare');
+$assertNotMatches($backendPath, $backend, '/private\s+function\s+(?:issuePluginToken|verifyPluginTicket|pluginResultDecision|merchantContext|requestParams)\s*\(/', 'legacy private plugin/context controller method');
+$assertNotMatches($backendPath, $backend, '/use\s+app\\\\common\\\\models\\\\isp\\\\IspMerchant\s*;/', 'controller direct ISP merchant model dependency');
 
-$pluginTokenIssue = $extractMethod($backendPath, $backend, 'issuePluginToken');
-$assertMatches($backendPath, $pluginTokenIssue, '/random_bytes\s*\(\s*32\s*\)/', 'plugin token random bytes');
-$assertMatches($backendPath, $pluginTokenIssue, '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/', 'plugin token cache key usage');
-$assertMatches($backendPath, $pluginTokenIssue, '/cache->(?:set|add)\s*\(/', 'plugin token cache storage');
-$pluginTicketVerification = $extractMethod($backendPath, $backend, 'verifyPluginTicket');
-$assertContainsInOrder($backendPath, $pluginTicketVerification, [
-    'normalizePluginTicket($params)',
-    'pluginTokenCacheKey',
-    'SIGN_EXPIRED',
-    'InfosecDns::findOne',
-    'pluginMsgIp',
-], 'plugin token verification order');
-$assertMatches($backendPath, $pluginTicketVerification, '/cache->get\s*\(/', 'plugin token cache lookup');
-$assertMatches($backendPath, $pluginTicketVerification, '/expires_at/', 'plugin token expiration check');
-$assertMatches($backendPath, $pluginTicketVerification, '/\(int\)\$ticket\[[\'"]data_type[\'"]\]\s*!==\s*\$this->pluginDataType\s*\(\)/', 'plugin data_type match check');
-$assertMatches($backendPath, $pluginTicketVerification, '/strcasecmp\s*\(\s*\$msgIp\s*,\s*trim\s*\(\s*\(string\)\$model->ip\s*\)\s*\)\s*!==\s*0/', 'plugin msg IP match check');
-$pluginSubmitNonce = $extractMethod($backendPath, $backend, 'registerPluginSubmitNonce');
-$assertMatches($backendPath, $pluginSubmitNonce, '/cache->add\s*\(/', 'plugin-result submit_nonce uses atomic add');
-$assertMatches($backendPath, $pluginSubmitNonce, '/submit_nonce/', 'plugin-result submit_nonce cache namespace');
-$pluginResultDecision = $extractMethod($backendPath, $backend, 'pluginResultDecision');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_HANDLED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_HANDLED/', 'plugin matching IP handled status rule');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_DISCARDED[\s\S]*PLUGIN_RESULT_IP_MISMATCH/', 'plugin mismatched IP discarded status rule');
-$assertMatches($backendPath, $pluginResultDecision, '/FILTER_FAILED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_NETWORK_ERROR/', 'plugin network error status rule');
-$pluginNoteAppend = $extractMethod($backendPath, $backend, 'appendPluginNote');
-$assertMatches($backendPath, $pluginNoteAppend, '/AppLogService::filterSensitive/', 'plugin note sensitive filtering');
-$assertMatches($backendPath, $pluginNoteAppend, '/MAX_PLUGIN_NOTE_LENGTH/', 'plugin note truncation');
+$pluginServicePath = 'common/services/plugin/ChromePlugService.php';
+$pluginService = $contents[$pluginServicePath];
+$pluginServiceRules = [
+    '/class\s+ChromePlugService\b/' => 'ChromePlugService class',
+    '/TOKEN_TTL\s*=\s*300/' => 'plugin token TTL constant',
+    '/SUBMIT_NONCE_TTL\s*=\s*300/' => 'plugin submit nonce TTL constant',
+    '/DATA_TYPE\s*=\s*40/' => 'plugin data_type=40 constant',
+    '/MSG_PREFIX\s*=\s*[\'"]FIND_IP_[\'"]/' => 'plugin msg IP prefix',
+    '/issuePluginToken\s*\(/' => 'plugin token issuing service method',
+    '/pluginVerifyTicket\s*\(/' => 'plugin iframe verify ticket service method',
+    '/verifyPluginTicket\s*\(/' => 'plugin token verification service method',
+    '/pluginTokenCacheKey\s*\(/' => 'plugin token cache key service method',
+    '/isPluginToken\s*\(/' => 'plugin token format service check',
+    '/registerPluginSubmitNonce\s*\(/' => 'plugin-result submit_nonce replay guard service method',
+    '/pluginResultDecision\s*\(/' => 'plugin result status decision service method',
+    '/appendPluginNote\s*\(/' => 'plugin result note append service method',
+    '/cleanPluginText\s*\(/' => 'plugin result note sanitization service method',
+    '/random_bytes\s*\(\s*32\s*\)/' => 'plugin token random bytes',
+    '/pluginTokenCacheKey\s*\(\s*\$token\s*\)/' => 'plugin token cache key usage',
+    '/cache->(?:set|add)\s*\(/' => 'plugin token cache storage',
+    '/cache->get\s*\(/' => 'plugin token cache lookup',
+    '/expires_at/' => 'plugin token expiration check',
+    '/SIGN_EXPIRED/' => 'expired plugin token code',
+    '/InfosecDns::findOne/' => 'plugin service model lookup',
+    '/pluginMsgIp/' => 'plugin msg IP validation',
+    '/cache->add\s*\(/' => 'plugin-result submit_nonce uses atomic add',
+    '/submit_nonce/' => 'plugin-result submit_nonce cache namespace',
+    '/FILTER_HANDLED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_HANDLED/' => 'plugin matching IP handled status rule',
+    '/FILTER_FAILED[\s\S]*STATUS_DISCARDED[\s\S]*PLUGIN_RESULT_IP_MISMATCH/' => 'plugin mismatched IP discarded status rule',
+    '/FILTER_FAILED[\s\S]*STATUS_NORMAL[\s\S]*PLUGIN_RESULT_NETWORK_ERROR/' => 'plugin network error status rule',
+    '/AppLogService::filterSensitive/' => 'plugin note sensitive filtering',
+    '/MAX_NOTE_LENGTH/' => 'plugin note truncation',
+];
+foreach ($pluginServiceRules as $pattern => $label) {
+    $assertMatches($pluginServicePath, $pluginService, $pattern, $label);
+}
 
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
-$webRules = [
-    '/[\'"]POST api\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'current received API route',
-    '/[\'"]GET,POST api\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'current result API route',
-    '/[\'"]POST api\/icp\/infosec\/received[\'"]\s*=>\s*[\'"]api\/infosec\/received[\'"]/' => 'compatible received API route',
-    '/[\'"]GET,POST api\/icp\/infosec\/result[\'"]\s*=>\s*[\'"]api\/infosec\/result[\'"]/' => 'compatible result API route',
-    '/[\'"]GET,POST api\/icp\/violation\/info-sec-dns-sync[\'"]\s*=>\s*[\'"]api\/infosec\/info-sec-dns-sync[\'"]/' => 'compatible info-sec-dns-sync API route',
-    '/[\'"]icp\/infosec\/dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'compatible backend route',
-    '/[\'"]icp\/infosec-dns\/<action>[\'"]\s*=>\s*[\'"]icp\/infosec-dns\/<action>[\'"]/' => 'current backend route',
-];
-foreach ($webRules as $pattern => $label) {
-    $assertMatches($webPath, $web, $pattern, $label);
+$webRouter = require $root . '/config/web-router.php';
+$components = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
+$guardConfig = is_array($components['globalLoginGuard'] ?? null) ? $components['globalLoginGuard'] : [];
+$urlManager = is_array($components['urlManager'] ?? null) ? $components['urlManager'] : [];
+$urlRules = is_array($urlManager['rules'] ?? null) ? $urlManager['rules'] : null;
+if (!is_array($urlRules)) {
+    $fail($webPath, 'config/web-router.php must return components.urlManager.rules array.');
 }
-$assertContainsInOrder($webPath, $web, [
-    'POST api/infosec/received',
-    'GET,POST api/icp/violation/info-sec-dns-sync',
-    "'api' => 'api/default/index'",
-], 'specific API routes before generic api route');
+$requiredUrlRules = [
+    'POST api/infosec/received' => 'api/infosec/received',
+    'GET,POST api/infosec/result' => 'api/infosec/result',
+    'POST api/icp/infosec/received' => 'api/infosec/received',
+    'GET,POST api/icp/infosec/result' => 'api/infosec/result',
+    'GET,POST api/icp/violation/info-sec-dns-sync' => 'api/infosec/info-sec-dns-sync',
+    'icp/infosec/dns/<action>' => 'icp/infosec-dns/<action>',
+    'icp/infosec-dns/<action>' => 'icp/infosec-dns/<action>',
+];
+foreach ($requiredUrlRules as $pattern => $route) {
+    if (($urlRules[$pattern] ?? null) !== $route) {
+        $fail($webPath, 'missing URL rule from config/web-router.php: ' . $pattern);
+    }
+}
+$urlRuleKeys = array_keys($urlRules);
+$receivedOffset = array_search('POST api/infosec/received', $urlRuleKeys, true);
+$compatibleSyncOffset = array_search('GET,POST api/icp/violation/info-sec-dns-sync', $urlRuleKeys, true);
+$defaultApiOffset = array_search('api', $urlRuleKeys, true);
+if ($receivedOffset === false || $compatibleSyncOffset === false || $defaultApiOffset === false || !($receivedOffset < $compatibleSyncOffset && $compatibleSyncOffset < $defaultApiOffset)) {
+    $fail($webPath, 'specific API routes must be emitted before the generic api route by config/web-router.php.');
+}
+$assertMatches($webPath, $web, '/web-router\.php[\s\S]*\$webRouterComponents[\s\S]*array_replace_recursive/', 'web config web-router component injection');
+$assertNotMatches($webPath, $web, '/UrlRules::rules|PublicRouteConfig::|common\/config\/UrlRules|common\/config\/PublicRouteConfig|common\\\\config\\\\UrlRules|common\\\\config\\\\PublicRouteConfig/', 'removed common route config injection');
 $assertNotMatches($webPath, $web, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin route');
 $assertNotMatches($webPath, $web, '/plugin-url/i', 'removed plugin-url route');
 $assertNotMatches($webPath, $web, '/BaseController::jsonPublicRoutes|controllers\\\\BaseController|controllers\\\\\\\\BaseController/', 'web config must not call controller methods');
 
 $guardPath = 'common/components/GlobalLoginGuard.php';
 $guard = $contents[$guardPath];
-$assertMatches($guardPath, $guard, '/jsonPublicRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result/', 'plugin JSON routes live in GlobalLoginGuard');
+$publicRoutes = is_array($guardConfig['publicRoutes'] ?? null) ? $guardConfig['publicRoutes'] : [];
+$jsonPublicRoutes = is_array($guardConfig['jsonPublicRoutes'] ?? null) ? $guardConfig['jsonPublicRoutes'] : [];
+foreach (['api/infosec/received', 'api/icp/violation/info-sec-dns-sync'] as $route) {
+    if (!in_array($route, $publicRoutes, true) || !in_array($route, $jsonPublicRoutes, true)) {
+        $fail('config/web-router.php', 'API route must remain public JSON: ' . $route);
+    }
+}
+foreach (['icp/infosec-dns/plugin-task', 'icp/infosec-dns/plugin-result'] as $route) {
+    if (!in_array($route, $jsonPublicRoutes, true)) {
+        $fail('config/web-router.php', 'plugin route must remain JSON public: ' . $route);
+    }
+    if (in_array($route, $publicRoutes, true)) {
+        $fail('config/web-router.php', 'plugin route must not be flattened into page/API publicRoutes: ' . $route);
+    }
+}
+foreach (['home/default/application', 'home/default/forbidden', 'icp/infosec-dns/index', 'icp/infosec-dns/export'] as $route) {
+    if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
+        $fail('config/web-router.php', 'protected route must not be anonymous public: ' . $route);
+    }
+}
+$assertMatches('config/web-router.php', $contents['config/web-router.php'] ?? '', '/pluginJsonRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result[\s\S]*jsonPublicRoutes/', 'plugin JSON routes live in web-router');
 $assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';
 $params = $contents[$paramsPath];
 $paramsRules = [
-    '/infosecApi[\s\S]*receiveBatchLimit[\s\S]*clients/' => 'infosec API config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENT_APP_KEY[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_MERCHANT_ID[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_SECRET[\s\S]*ICP_PLATFORM_INFOSEC_API_CLIENT_STATUS/' => 'legacy single infosec API client env config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENT_ALLOW_FIXTURE_STATE_FIELDS/' => 'legacy single infosec API client fixture capability env config',
-    '/ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON/' => 'multi infosec API clients JSON config',
-    '/foreach\s*\(\s*\$envJsonArray\s*\(\s*[\'"]ICP_PLATFORM_INFOSEC_API_CLIENTS_JSON[\'"]\s*\)\s+as\s+\$clientKey\s*=>\s*\$clientConfig\s*\)/' => 'multi client JSON iteration',
-    '/\$clientAppKey\s*=\s*is_int\s*\(\s*\$clientKey\s*\)[\s\S]*\$clientConfig\[[\'"]app_key[\'"]/' => 'multi client app_key normalization',
-    '/\$infosecApiClients\[\$clientAppKey\]\s*=\s*\$normalizeInfosecApiClient\s*\(\s*\$clientConfig\s*\)/' => 'multi client config indexed by app key',
-    '/allow_fixture_state_fields/' => 'fixture state fields client capability config',
-    '/infosecDnsFixture[\s\S]*baseUrl[\s\S]*receivePath[\s\S]*timeout[\s\S]*batchLimit[\s\S]*clients/' => 'infosec DNS fixture config',
-    '/ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BASE_URL[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_RECEIVE_PATH[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_TIMEOUT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_BATCH_LIMIT[\s\S]*ICP_PLATFORM_INFOSEC_DNS_FIXTURE_CLIENTS_JSON/' => 'infosec DNS fixture env config',
-    '/infosecDns[\s\S]*resultSyncDefaultLimit[\s\S]*exportLimit/' => 'infosec DNS limit config',
-    '/api\/infosec\/received/' => 'current received API public route',
-    '/api\/icp\/violation\/info-sec-dns-sync/' => 'compatible info-sec-dns-sync public route',
+    '/systemName/' => 'stable system name config',
+    '/auth[\s\S]*wechatOpenLogin/' => 'auth runtime stable config',
 ];
 foreach ($paramsRules as $pattern => $label) {
     $assertMatches($paramsPath, $params, $pattern, $label);
 }
+$assertNotMatches($paramsPath, $params, '/getenv\s*\(|\$envInt|\$envBool|\$envJsonArray/', 'runtime env parsing in stable params');
+$assertNotMatches($paramsPath, $params, '/infosecApi[\s\S]*clients|ICP_PLATFORM_INFOSEC_API_CLIENT/', 'server auth clients config in stable params');
+$assertNotMatches($paramsPath, $params, '/infosecDnsFixture|ICP_PLATFORM_INFOSEC_DNS_FIXTURE/', 'fixture runtime config in stable params');
+$assertNotMatches($paramsPath, $params, '/publicRoutes|api\/infosec\/received|api\/icp\/violation\/info-sec-dns-sync/', 'public routes in stable params');
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
 $assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
 $assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
@@ -888,7 +923,7 @@ foreach ($frontendForbidden as $path => $body) {
 }
 $assertNotMatches($viewPath, $view, '/<script\b/i', 'inline script tag');
 $assertNotMatches($viewPath, $view, '/style\s*=/i', 'inline style attribute');
-$assertMatches($backendPath, $backend, '/全部来源/', 'all source merchant option label');
+$assertMatches('common/services/backend/BackendRequestContextService.php', $contents['common/services/backend/BackendRequestContextService.php'], '/全部来源/', 'all source merchant option label');
 $assertNotMatches($viewPath, $view, '/全部商户/', 'misleading all merchants option');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/innerHTML|outerHTML|insertAdjacentHTML/i', 'unsafe HTML rendering');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/fetch\s*\([\s\S]*method\s*:\s*[\'"]POST[\'"]/s', 'POST batch status request');

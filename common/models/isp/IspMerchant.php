@@ -4,6 +4,7 @@ namespace app\common\models\isp;
 
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use Throwable;
 
 /**
  * ActiveRecord model for ISP merchant API credentials.
@@ -69,6 +70,41 @@ class IspMerchant extends ActiveRecord
     public static function findByAppKey(string $appKey): ActiveQuery
     {
         return static::find()->andWhere(['app_key' => $appKey]);
+    }
+
+    public static function enabledMerchantOptions(int $identityMerchantId = 0, bool $includeAll = false): array
+    {
+        $options = $includeAll ? ['0' => '全部来源'] : [];
+        $query = static::find()
+            ->select(['merchant_id', 'merchant_name'])
+            ->andWhere(['status' => self::STATUS_ENABLED])
+            ->orderBy(['merchant_id' => SORT_ASC, 'id' => SORT_ASC])
+            ->asArray();
+
+        if (!$includeAll) {
+            if ($identityMerchantId <= 0) {
+                return [];
+            }
+            $query->andWhere(['merchant_id' => $identityMerchantId]);
+        }
+
+        try {
+            $rows = $query->all();
+        } catch (Throwable $e) {
+            return $options;
+        }
+
+        foreach ($rows as $row) {
+            $merchantId = (int)($row['merchant_id'] ?? 0);
+            if ($merchantId <= 0) {
+                continue;
+            }
+
+            $name = trim((string)($row['merchant_name'] ?? ''));
+            $options[(string)$merchantId] = $name === '' ? '商户 ' . $merchantId : $name;
+        }
+
+        return $options;
     }
 
     public function isEnabled(): bool

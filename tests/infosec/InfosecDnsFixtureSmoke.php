@@ -73,6 +73,59 @@ $assertArrayHasKey = static function (string $key, array $array, string $message
     }
 };
 
+if (!class_exists('InfosecDnsFixtureSmokeIspMerchant')) {
+    class InfosecDnsFixtureSmokeIspMerchant
+    {
+        public static array $clients = [];
+
+        private array $client;
+
+        public function __construct(array $client)
+        {
+            $this->client = $client;
+        }
+
+        public static function findByAppKey(string $appKey): InfosecDnsFixtureSmokeIspMerchantQuery
+        {
+            return new InfosecDnsFixtureSmokeIspMerchantQuery($appKey);
+        }
+
+        public function toAuthClient(): array
+        {
+            return [
+                'merchant_id' => (int)($this->client['merchant_id'] ?? 0),
+                'secret' => (string)($this->client['secret'] ?? ''),
+                'status' => !empty($this->client['status']),
+                'allow_fixture_state_fields' => !empty($this->client['allow_fixture_state_fields']),
+                'source' => 'isp_merchant',
+            ];
+        }
+    }
+}
+
+if (!class_exists('InfosecDnsFixtureSmokeIspMerchantQuery')) {
+    class InfosecDnsFixtureSmokeIspMerchantQuery
+    {
+        private string $appKey;
+
+        public function __construct(string $appKey)
+        {
+            $this->appKey = $appKey;
+        }
+
+        public function one(): ?InfosecDnsFixtureSmokeIspMerchant
+        {
+            $client = InfosecDnsFixtureSmokeIspMerchant::$clients[$this->appKey] ?? null;
+
+            return is_array($client) ? new InfosecDnsFixtureSmokeIspMerchant($client) : null;
+        }
+    }
+}
+
+if (!class_exists('app\common\models\isp\IspMerchant', false)) {
+    class_alias('InfosecDnsFixtureSmokeIspMerchant', 'app\common\models\isp\IspMerchant');
+}
+
 $controllerMethod = static function (InfosecDnsFixtureController $controller, string $method, array $arguments = []) {
     $reflection = new ReflectionClass($controller);
     $reflectedMethod = $reflection->getMethod($method);
@@ -282,6 +335,42 @@ $assertArrayHasKey('X-Timestamp', $signedRequest['headers'], 'Signed request sho
 $assertArrayHasKey('X-Nonce', $signedRequest['headers'], 'Signed request should include nonce header.');
 $assertArrayHasKey('X-Sign', $signedRequest['headers'], 'Signed request should include signature header.');
 
+InfosecDnsFixtureSmokeIspMerchant::$clients = [
+    'fixture-app-key' => [
+        'merchant_id' => 25001,
+        'secret' => 'fixture-app-secret',
+        'status' => true,
+        'allow_fixture_state_fields' => true,
+    ],
+];
+$authTimestamp = (string)time();
+$authNonce = 'nonce-auth-smoke-1';
+$authRequest = $httpClient->buildSignedRequest(
+    [
+        [
+            'merchant_id' => 99999,
+            'third_id' => 25000001,
+            'domain_list' => 'fixture-auth.example.com',
+        ],
+    ],
+    $fixtureConfig,
+    $fixtureClient,
+    $authTimestamp,
+    $authNonce
+);
+$_SERVER['REQUEST_METHOD'] = $authRequest['method'];
+$_SERVER['REQUEST_URI'] = $authRequest['path'];
+$_SERVER['HTTP_X_APP_KEY'] = $authRequest['headers']['X-App-Key'];
+$_SERVER['HTTP_X_TIMESTAMP'] = $authRequest['headers']['X-Timestamp'];
+$_SERVER['HTTP_X_NONCE'] = $authRequest['headers']['X-Nonce'];
+$_SERVER['HTTP_X_SIGN'] = $authRequest['headers']['X-Sign'];
+$_POST = ['merchant_id' => 99999];
+$authResult = (new InfosecDnsApiAuthService())->authenticate(null, $authRequest['raw_body']);
+$assertTrue($authResult['success'], 'Auth service should accept mocked isp_merchant credentials.');
+$assertSame(25001, $authResult['merchant_id'], 'Auth service must trust isp_merchant merchant_id instead of request body merchant_id.');
+$assertTrue($authResult['allow_fixture_state_fields'], 'Auth service should expose fixture capability from isp_merchant.');
+$_POST = [];
+
 $nonceA = $httpClient->buildSignedRequest([$payloads[0]], $fixtureConfig, $fixtureClient)['nonce'];
 $nonceB = $httpClient->buildSignedRequest([$payloads[0]], $fixtureConfig, $fixtureClient)['nonce'];
 if ($nonceA === $nonceB) {
@@ -394,7 +483,7 @@ $assertSame('JSON_INVALID', $report['failures'][1]['code'], 'Report should class
 $assertSame($summary['sample_count'], $report['coverage']['sample_count'], 'Report should include coverage matrix summary.');
 $assertFalse($report['all_success_or_duplicate'], 'Report should flag non-OK failure summary.');
 
-echo 'fixture smoke passed: merchants=' . $summary['merchant_count']
+echo 'InfosecDnsFixture smoke passed. merchants=' . $summary['merchant_count']
     . ' samples=' . $summary['sample_count']
     . ' matrix=' . json_encode([
         'ip_type' => $summary['ip_type'],

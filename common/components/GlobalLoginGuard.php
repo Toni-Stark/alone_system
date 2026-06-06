@@ -10,19 +10,11 @@ use yii\web\Response;
 
 class GlobalLoginGuard implements BootstrapInterface
 {
-    public array $publicRoutes = [
-        'home/user/login',
-        'home/user/captcha',
-        'home/user/logout',
-        'home/default/error',
-    ];
+    public array $publicRoutes = array();
 
-    public array $publicPrefixes = [];
+    public array $publicPrefixes = array();
 
-    public array $jsonPublicRoutes = [
-        'icp/infosec-dns/plugin-task',
-        'icp/infosec-dns/plugin-result',
-    ];
+    public array $jsonPublicRoutes = array();
 
     public string $loginRoute = 'home/user/login';
 

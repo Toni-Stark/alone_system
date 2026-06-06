@@ -12,6 +12,8 @@ if (is_file($dbLocalFile)) {
     $dbConfig = array_replace_recursive($dbConfig, require $dbLocalFile);
 }
 $dbComponents = $dbConfig['components'] ?? [];
+$webRouter = require __DIR__ . '/web-router.php';
+$webRouterComponents = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
 
 $config = [
     'id' => 'icp-platform-web',
@@ -42,10 +44,6 @@ $config = [
             'rememberExpire' => $params['auth']['rememberExpire'],
             'captchaExpire' => $params['auth']['captchaExpire'],
         ],
-        'globalLoginGuard' => [
-            'class' => 'app\\common\\components\\GlobalLoginGuard',
-            'publicRoutes' => $params['auth']['publicRoutes'],
-        ],
         'cache' => [
             'class' => 'yii\\caching\\FileCache',
         ],
@@ -61,43 +59,11 @@ $config = [
                 ],
             ],
         ],
-        'urlManager' => [
-            'enablePrettyUrl' => true,
-            'showScriptName' => false,
-            'rules' => [
-                '' => 'home/default/application',
-                'home/user/login' => 'home/user/login',
-                'home/user/captcha' => 'home/user/captcha',
-                'home/user/wechat-open-config' => 'home/user/wechat-open-config',
-                'home/user/wechat-open-callback' => 'home/user/wechat-open-callback',
-                'home/user/profile' => 'home/user/profile',
-                'home/user/wechat-open-bind-config' => 'home/user/wechat-open-bind-config',
-                'home/user/wechat-open-bind-callback' => 'home/user/wechat-open-bind-callback',
-                'home/user/wechat-open-unbind' => 'home/user/wechat-open-unbind',
-                'home/user/logout' => 'home/user/logout',
-                'home/default/application' => 'home/default/application',
-                'home/default/forbidden' => 'home/default/forbidden',
-                'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
-                'icp' => 'icp/default/index',
-                'icp/infosec/dns/<action>' => 'icp/infosec-dns/<action>',
-                'icp/infosec-dns/verify-iframe' => 'icp/infosec-dns/verify-iframe',
-                'GET,POST icp/infosec-dns/plugin-task' => 'icp/infosec-dns/plugin-task',
-                'POST icp/infosec-dns/plugin-result' => 'icp/infosec-dns/plugin-result',
-                'icp/infosec-dns/<action>' => 'icp/infosec-dns/<action>',
-                'isp' => 'isp/default/index',
-                'POST api/infosec/received' => 'api/infosec/received',
-                'GET,POST api/infosec/result' => 'api/infosec/result',
-                'POST api/icp/infosec/received' => 'api/infosec/received',
-                'GET,POST api/icp/infosec/result' => 'api/infosec/result',
-                'GET,POST api/icp/violation/info-sec-dns-sync' => 'api/infosec/info-sec-dns-sync',
-                'api' => 'api/default/index',
-            ],
-        ],
         'assetManager' => [
             'basePath' => '@webroot/assets',
             'baseUrl' => '@web/assets',
         ],
-    ], $dbComponents),
+    ], $webRouterComponents, $dbComponents),
     'modules' => [
         'home' => [
             'class' => 'app\\modules\\home\\Module',

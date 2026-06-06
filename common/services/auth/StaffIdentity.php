@@ -74,6 +74,11 @@ class StaffIdentity implements JsonSerializable
         return $this->staff_type === Staff::TYPE_ADMIN;
     }
 
+    public function canSelectMerchant(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
     public function hasApp(int $appId): bool
     {
         foreach ($this->available_apps as $app) {
