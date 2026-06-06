@@ -1,7 +1,7 @@
 # Tasks - v2.8
 
 ## task-01 · 七牛上传令牌服务与 SDK 依赖
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - composer.json
@@ -13,7 +13,7 @@
   - 必须优先使用 `qiniu/php-sdk` 的 `Qiniu\Auth::uploadToken()` 生成上传令牌；若当前执行环境无法更新依赖，服务接口仍必须保持一致并封装等价 token 生成器，便于后续替换为 SDK。
   - 不能把 bucket 兼容规则写到控制器里。
 - 任务目的: 对应 PRD/design 中“通过独立服务按兼容 bucket 规则生成七牛云 uptoken，并保证敏感配置不外泄”的目标。
-- 实现入口: composer.json:8 `require`；新建 common/services/upload/QiniuUploadTokenService.php；AppLogService::filterSensitive 参考 common/services/applog/AppLogService.php:157
+- 实现入口: composer.json:8 `require`；新建 common/services/upload/QiniuUploadTokenService.php
 - 期望行为: `QiniuUploadTokenService` 从 `Yii::$app->params['qiniuUpload']` 读取配置，支持 `violation`、`not-record`、空/default 和 allowedBuckets 显式 bucket 解析，成功返回 `uptoken`、实际 bucket、expires_in、domain，失败返回稳定错误码且日志脱敏。
 - 范围边界:
   - 必须: `bucket=violation` 使用 `merchants.violation` 的 ak/sk 且实际上传 bucket 使用 `default.bucket`；`bucket=not-record` 使用专用配置且 bucket 优先取专用配置自身 bucket。
@@ -73,7 +73,7 @@
 
 ## task-04 · infosec 接收链路支持 upload_img 截图字段
 - 状态: pending
-- 依赖: task-01
+- 依赖: 无
 - 文件范围:
   - common/services/infosec/InfosecDnsPayloadService.php
   - common/services/infosec/InfosecDnsReceiveService.php

@@ -2,7 +2,7 @@
 
 ## 1. 整体方案概述
 
-本版本在当前 Yii2 项目的现有信安漏覆盖链路上补齐“先取七牛上传令牌、客户端直传七牛、再把上传结果写回 `InfosecDns`”的闭环：七牛 token 由 ICP 受保护控制器通过兼容路由 `/home/icp/upload/token` 提供，配置只从 `params-local.php` 合并后的 `Yii::$app->params` 读取；截图保存复用 `InfosecDnsController` 与现有后台登录、RBAC、商户上下文能力，只更新 `audit_image_url`、`image_status`、`updated_time` 三个截图字段；外部数据接收继续走 `InfosecDnsPayloadService` 和 `InfosecDnsReceiveService`，仅扩展字段别名和新建记录时的截图状态联动，不改变 HMAC 鉴权、重复判断、批量结构和对外响应格式。
+本版本在当前 Yii2 项目的现有信安漏覆盖链路上补齐“先取七牛上传令牌、客户端直传七牛、再把上传结果写回 `InfosecDns`”的闭环：七牛 token 通过公共兼容路由 `/home/icp/upload/token` 提供，配置只从 `params-local.php` 合并后的 `Yii::$app->params` 读取；截图保存复用 `InfosecDnsController` 与现有后台登录、RBAC、商户上下文能力，只更新 `audit_image_url`、`image_status`、`updated_time` 三个截图字段；外部数据接收继续走 `InfosecDnsPayloadService` 和 `InfosecDnsReceiveService`，仅扩展字段别名和新建记录时的截图状态联动，不改变 HMAC 鉴权、重复判断、批量结构和对外响应格式。
 
 ## 2. 涉及模块与改动范围
 
@@ -17,16 +17,16 @@
   - 负责生成 `uptoken` 并返回统一结果数组，不向调用方暴露 secret key、access key、完整配置或内部商户密钥。
   - 记录失败日志时使用 `AppLogService::filterSensitive()`，日志只保留 bucket、resolved_bucket、场景和错误码。
 
-- 新建 `modules/icp/controllers/QiniuUploadController.php`
+- 新建 `modules/home/controllers/icp/UploadController.php`
   - 增加 `actionToken()`，作为七牛上传令牌 JSON 接口的实际处理控制器。
-  - 控制器继承 `modules/icp/controllers/BaseController`，继续走员工登录、应用访问和 RBAC 校验。
+  - 控制器作为公共 token 控制器，不继承 ICP 后台 BaseController，不要求员工登录、应用访问或 RBAC 校验。
   - 只接收 GET/POST 参数，不接收二进制图片文件，不渲染上传页面。
   - 使用当前项目统一 JSON 结构返回，同时在 `data` 和顶层都保留 `uptoken`，兼容旧调用方直接读取 `uptoken`。
 
 - 修改 `config/web-router.php`
-  - 增加兼容路由：`GET,POST home/icp/upload/token` => `icp/qiniu-upload/token`。
-  - 增加实际路由：`GET,POST icp/qiniu-upload/token` => `icp/qiniu-upload/token`。
-  - 不把 `/home/icp/upload/token` 加入 `publicRoutes` 或 `jsonPublicRoutes`；未登录访问仍由全局登录守卫拦截，登录后由 ICP 控制器做 RBAC。
+  - 增加公共路由：`GET,POST home/icp/upload/token` => `home/icp/upload/token`。
+  - 将 `home/icp/upload/token` 加入 `publicRoutes` 和 `jsonPublicRoutes`，未登录调用也可获取七牛上传令牌。
+  - 不新增 `icp/qiniu-upload/token` 后台路由，不把 token 获取纳入 ICP RBAC。
   - 保持现有 `icp/infosec/dns/<action>` 兼容规则，`/icp/infosec/dns/screenshot` 直接映射到 `icp/infosec-dns/screenshot`。
 
 - 修改 `modules/icp/controllers/InfosecDnsController.php`
@@ -51,7 +51,8 @@
   - 如实现中需要提高可读性，可增加 `imageSuccessValue()` 这类无状态值变化的辅助方法；不新增新的截图状态。
 
 - 修改或新建 RBAC seed migration
-  - 建议新建后续迁移追加 `icp/qiniu-upload/token` 和 `icp/infosec-dns/screenshot` 两个 action。
+  - 建议新建后续迁移追加 `icp/infosec-dns/screenshot` action。
+  - `/home/icp/upload/token` 是公共路由，不需要追加 RBAC action。
   - 若当前环境尚未执行历史 `m260529_000800_seed_infosec_dns_rbac_actions.php`，也可扩展历史 seed；线上更推荐新增迁移，避免已执行迁移被修改后产生环境差异。
 
 - 修改 `config/params-local.php` 示例或环境模板
@@ -81,8 +82,8 @@
 ### 七牛上传令牌接口
 
 - 路径：`GET|POST /home/icp/upload/token`
-- 实际路由：`icp/qiniu-upload/token`
-- 鉴权：需要后台员工登录、ICP 应用访问权限和 `icp/qiniu-upload/token` RBAC 权限；不加入公共路由。
+- 实际路由：`home/icp/upload/token`
+- 鉴权：公共路由，不要求后台员工登录、ICP 应用访问权限或 RBAC 权限。
 - 请求参数：
 
 ```json
@@ -257,7 +258,7 @@
 
 ## 5. 关键技术决策
 
-- 选择把 `/home/icp/upload/token` 映射到 ICP 模块受保护控制器，而不是在 `home` 模块新增一个只受全局登录保护的普通控制器。该接口服务 ICP 信安漏覆盖上传流程，需要复用 ICP 应用访问和 RBAC 边界；兼容路径只作为 URL 入口，实际权限语义归属 ICP 后台。
+- 选择把 `/home/icp/upload/token` 作为公共路由处理，而不是映射到 ICP 模块受保护控制器。该接口只负责发放七牛上传令牌，不读写业务数据；安全边界通过 bucket 白名单、配置校验和敏感信息不外泄控制。
 
 - 选择新增 `QiniuUploadTokenService` 独立处理七牛配置和 token 生成，而不是把配置解析写在控制器里。bucket 兼容规则、专用商户选择、敏感配置过滤和 token 生成失败处理属于可测试业务逻辑，放入服务后可以用 smoke 测试覆盖，不需要构造完整 Web 请求。
 
@@ -279,7 +280,7 @@
 
 - `uptoken`、access key、secret key、内部商户配置都属于敏感信息。响应只能返回 `uptoken` 和非敏感 bucket/domain/ttl；日志不能记录 token、secret、完整配置数组或原始请求体中的敏感字段。
 
-- `/home/icp/upload/token` 不应加入公共路由。若调用方期望未登录即可获取 token，需要单独产品和安全确认；本设计按后台登录态接口处理。
+- `/home/icp/upload/token` 是公共路由，因此实现时必须保证只返回 `uptoken` 和非敏感 bucket/domain/ttl，不输出 ak/sk、完整配置、内部商户配置或原始错误堆栈。
 
 - `screenshot` 保存接口要避免 IDOR。即使前端只展示可见记录，服务端仍必须按当前员工商户范围过滤目标记录，不能只用 `InfosecDns::findOne($id)` 后直接保存。
 
@@ -291,4 +292,4 @@
 
 - 批量接收中每条记录独立处理截图字段。部分记录携带截图、部分不携带截图时，不能把上一条的 `image_status` 或 `audit_image_url` 泄漏到下一条。
 
-- 新增 RBAC action 时要注意历史迁移是否已在线执行。生产环境更适合新增 seed migration 追加 action，避免修改已执行迁移导致不同环境的 action 数据不一致。
+- 新增截图保存 RBAC action 时要注意历史迁移是否已在线执行。生产环境更适合新增 seed migration 追加 action，避免修改已执行迁移导致不同环境的 action 数据不一致。
