@@ -41,4 +41,26 @@ return [
             ],
         ],
     ],
+    'qiniuUpload' => [
+        'defaultMerchantId' => 0,
+        'violationMerchantId' => 99,
+        'expires' => 3600,
+        'configs' => [
+            0 => [
+                'ak' => '',
+                'sk' => '',
+                'bucket' => [
+                    'default' => '',
+                ],
+            ],
+            99 => [
+                'ak' => '',
+                'sk' => '',
+                'bucket' => [
+                    'default' => '',
+                    'not-record' => '',
+                ],
+            ],
+        ],
+    ],
 ];

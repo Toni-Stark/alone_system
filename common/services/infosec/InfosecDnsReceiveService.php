@@ -99,6 +99,9 @@ class InfosecDnsReceiveService
                 $model->$field = $data[$field];
             }
         }
+        if (array_key_exists('audit_image_url', $data) && $data['audit_image_url'] !== '') {
+            $model->image_status = InfosecDnsStatus::IMAGE_SUCCESS;
+        }
 
         $now = date('Y-m-d H:i:s');
         $model->created_time = $now;

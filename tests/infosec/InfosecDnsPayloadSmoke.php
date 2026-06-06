@@ -164,18 +164,46 @@ $assertSame(InfosecDnsStatus::BOOLEAN_YES, $item['data']['is_cdn'], 'Boolean ali
 $assertArrayNotHasKey('secret', $item['data'], 'Payload field whitelist must drop secret.');
 $assertArrayNotHasKey('Cookie', $item['data'], 'Payload field whitelist must drop Cookie.');
 
+foreach ([
+    'upload_img' => 'qiniu/object/upload-img.png',
+    'uploadImg' => 'qiniu/object/upload-img-camel.png',
+    'upload_image' => 'qiniu/object/upload-image.png',
+    'uploadImage' => 'qiniu/object/upload-image-camel.png',
+] as $alias => $imageValue) {
+    $imageAliasResult = $payloadService->normalizeItem([
+        'third_id' => '10100',
+        'domain_list' => 'image-alias.example.com',
+        $alias => $imageValue,
+    ], 88);
+    $assertTrue($imageAliasResult['success'], $alias . ' payload should normalize successfully.');
+    $assertSame($imageValue, $imageAliasResult['data']['audit_image_url'], $alias . ' should normalize to audit_image_url.');
+}
+
+$uploadImgPriority = $payloadService->normalizeItem([
+    'third_id' => '10101',
+    'domain_list' => 'image-priority.example.com',
+    'audit_image_url' => 'legacy/audit-image-url.png',
+    'image_url' => 'legacy/image-url.png',
+    'screenshot_url' => 'legacy/screenshot-url.png',
+    'upload_img' => 'preferred/upload-img.png',
+], 88);
+$assertTrue($uploadImgPriority['success'], 'Payload with multiple image aliases should normalize successfully.');
+$assertSame('preferred/upload-img.png', $uploadImgPriority['data']['audit_image_url'], 'upload_img should take priority over legacy image aliases.');
+
 $defaultStateIgnored = $payloadService->normalize([
     'third_id' => '10003',
     'domain_list' => 'default-ignore.example.com',
     'is_export' => InfosecDnsStatus::EXPORT_YES,
     'filter_status' => InfosecDnsStatus::FILTER_HANDLED,
     'status' => InfosecDnsStatus::STATUS_DISCARDED,
+    'image_status' => InfosecDnsStatus::IMAGE_SUCCESS,
 ], 88);
 $assertTrue($defaultStateIgnored['success'], 'Default payload mode should ignore fixture state fields.');
 $defaultStateData = $defaultStateIgnored['items'][0]['data'];
 $assertArrayNotHasKey('is_export', $defaultStateData, 'Default payload mode must not parse is_export.');
 $assertArrayNotHasKey('filter_status', $defaultStateData, 'Default payload mode must not parse filter_status.');
 $assertArrayNotHasKey('status', $defaultStateData, 'Default payload mode must not parse business status.');
+$assertArrayNotHasKey('image_status', $defaultStateData, 'Default payload mode must not trust external image_status.');
 
 $fixtureStateParsed = $payloadService->normalize([
     'third_id' => '10004',
@@ -265,6 +293,26 @@ $assertFalse(in_array('token', $saveFields, true), 'Save whitelist must exclude 
 $assertFalse(in_array('is_export', $saveFields, true), 'Default save whitelist must exclude is_export.');
 $assertFalse(in_array('filter_status', $saveFields, true), 'Default save whitelist must exclude filter_status.');
 $assertFalse(in_array('status', $saveFields, true), 'Default save whitelist must exclude business status.');
+$assertTrue(in_array('audit_image_url', $saveFields, true), 'Save whitelist should include normalized audit_image_url.');
+$assertFalse(in_array('image_status', $saveFields, true), 'Default save whitelist must exclude external image_status.');
+
+$methodSource = static function (ReflectionMethod $method): string {
+    $lines = file((string)$method->getFileName());
+
+    return implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+};
+
+$saveItem = $receiveReflection->getMethod('saveItem');
+$saveItem->setAccessible(true);
+$saveItemSource = $methodSource($saveItem);
+$assertContains("array_key_exists('audit_image_url', \$data)", $saveItemSource, 'saveItem should inspect normalized audit_image_url.');
+$assertContains("\$data['audit_image_url'] !== ''", $saveItemSource, 'saveItem should require a non-empty image before changing image_status.');
+$assertContains('$model->image_status = InfosecDnsStatus::IMAGE_SUCCESS;', $saveItemSource, 'saveItem should set IMAGE_SUCCESS for new records with an image.');
+$assertSame(1, substr_count($saveItemSource, 'image_status'), 'saveItem should not otherwise change the default image_status.');
+$assertTrue(
+    strpos($saveItemSource, '$existing instanceof InfosecDns') < strpos($saveItemSource, '$model->image_status = InfosecDnsStatus::IMAGE_SUCCESS;'),
+    'Duplicate detection should happen before the new-record image_status update path.'
+);
 
 $fixtureSaveFields = $allowedSaveFields->invoke(new InfosecDnsReceiveService($payloadService), true);
 $assertTrue(in_array('is_export', $fixtureSaveFields, true), 'Fixture save whitelist should include is_export.');
@@ -301,6 +349,11 @@ $duplicate = $duplicateResult->invoke(new InfosecDnsReceiveService($payloadServi
 $assertTrue($duplicate['success'], 'Duplicate receive result should be idempotent success.');
 $assertSame('DUPLICATE', $duplicate['code'], 'Duplicate receive result should use DUPLICATE code.');
 $assertSame(10001, $duplicate['data']['third_id'], 'Duplicate result should echo third_id.');
+$assertArrayNotHasKey('audit_image_url', $duplicate['data'], 'Duplicate result must not expose a screenshot update path.');
+$assertArrayNotHasKey('image_status', $duplicate['data'], 'Duplicate result must not expose image_status update data.');
+$duplicateResultSource = $methodSource($duplicateResult);
+$assertNotContains('audit_image_url', $duplicateResultSource, 'Duplicate result should not update or return screenshot fields.');
+$assertNotContains('image_status', $duplicateResultSource, 'Duplicate result should not update image_status.');
 
 Yii::$app = new InfosecDnsSmokeApp([]);
 
