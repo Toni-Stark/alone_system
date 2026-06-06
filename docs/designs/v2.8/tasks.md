@@ -25,7 +25,7 @@
   3. `php tests/upload/QiniuUploadTokenServiceSmoke.php` → 输出 Qiniu upload token smoke 通过信息，且覆盖 `violation`、`not-record`、默认 bucket、allowedBuckets、配置缺失、非法 bucket、secret 缺失、生成失败和敏感字段不泄露
 
 ## task-02 · 公共上传令牌接口、路由与本地配置示例
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/home/controllers/icp/UploadController.php (新建)
@@ -50,7 +50,7 @@
   3. `grep -rn "accessKey.*=>.*[A-Za-z0-9]\\{16,\\}\\|secretKey.*=>.*[A-Za-z0-9]\\{16,\\}\\|qiniuUpload" config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php` → `config/params.php` 不命中 `qiniuUpload`，本地配置文件命中空配置结构且无长密钥字面量
 
 ## task-03 · 后台违规截图保存接口与 RBAC action
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php

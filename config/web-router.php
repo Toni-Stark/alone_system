@@ -6,6 +6,7 @@ $pagePublicRoutes = [
     'home/user/wechat-open-config',
     'home/user/wechat-open-callback',
     'home/user/logout',
+    'home/icp/upload/token',
     'home/default/error',
 ];
 
@@ -29,11 +30,15 @@ $publicRoutes = array_values(array_unique(array_merge(
 
 $jsonPublicRoutes = array_values(array_unique(array_merge(
     $apiPublicRoutes,
-    $pluginJsonRoutes
+    $pluginJsonRoutes,
+    [
+        'home/icp/upload/token',
+    ]
 )));
 
 $homeRules = [
     '' => 'home/default/application',
+    'GET,POST home/icp/upload/token' => 'home/icp/upload/token',
     'home/user/login' => 'home/user/login',
     'home/user/captcha' => 'home/user/captcha',
     'home/user/wechat-open-config' => 'home/user/wechat-open-config',

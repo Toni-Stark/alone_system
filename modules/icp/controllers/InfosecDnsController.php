@@ -50,6 +50,7 @@ class InfosecDnsController extends BaseController
             'export' => ['GET', 'POST'],
             'batch-status' => ['POST'],
             'audit-helper' => ['POST'],
+            'screenshot' => ['POST'],
             'verify-iframe' => ['GET'],
             'plugin-task' => ['GET', 'POST'],
             'plugin-result' => ['POST'],
@@ -308,6 +309,76 @@ class InfosecDnsController extends BaseController
         return $this->normalizeJsonResult($result);
     }
 
+    public function actionScreenshot(): array
+    {
+        $contextService = $this->requestContextService();
+        $params = $contextService->requestParams();
+        $id = $this->positiveInteger($params['id'] ?? null);
+        if ($id <= 0) {
+            return $this->jsonResult(false, 'PARAM_INVALID', 'id 参数非法。');
+        }
+
+        if (!is_scalar($params['upload_img'] ?? null)) {
+            return $this->jsonResult(false, 'PARAM_INVALID', 'upload_img 不能为空。');
+        }
+
+        $uploadImg = $contextService->trimScalar($params['upload_img']);
+        if ($uploadImg === '') {
+            return $this->jsonResult(false, 'PARAM_INVALID', 'upload_img 不能为空。');
+        }
+
+        if ($this->stringLength($uploadImg) > 1000) {
+            return $this->jsonResult(false, 'PARAM_INVALID', 'upload_img 长度不能超过 1000 字符。');
+        }
+
+        $merchantContext = $contextService->merchantContext($params);
+        $merchantIds = $this->writableMerchantIds($merchantContext);
+        if ($merchantIds === []) {
+            return $this->jsonResult(false, 'PERMISSION_DENIED', '当前账号没有可写商户权限。');
+        }
+
+        try {
+            $model = InfosecDns::find()
+                ->andWhere(['id' => $id])
+                ->andWhere(['merchant_id' => $merchantIds])
+                ->one();
+
+            if (!$model instanceof InfosecDns) {
+                $exists = InfosecDns::find()->andWhere(['id' => $id])->exists();
+
+                return $exists
+                    ? $this->jsonResult(false, 'PERMISSION_DENIED', '无权修改该记录截图。')
+                    : $this->jsonResult(false, 'NOT_FOUND', '记录不存在。');
+            }
+
+            $model->audit_image_url = $uploadImg;
+            $model->image_status = InfosecDnsStatus::IMAGE_SUCCESS;
+            $model->updated_time = date('Y-m-d H:i:s');
+
+            if (!$model->validate(['audit_image_url', 'image_status', 'updated_time'])) {
+                return $this->jsonResult(false, 'PARAM_INVALID', $this->firstModelError($model));
+            }
+
+            if (!$model->save(false, ['audit_image_url', 'image_status', 'updated_time'])) {
+                return $this->jsonResult(false, 'SERVER_ERROR', '截图保存失败，请稍后重试。');
+            }
+        } catch (Throwable $e) {
+            Yii::error([
+                'event' => 'infosec_dns_screenshot_failed',
+                'id' => $id,
+                'error' => $e->getMessage(),
+            ], __METHOD__);
+
+            return $this->jsonResult(false, 'SERVER_ERROR', '截图保存失败，请稍后重试。');
+        }
+
+        return $this->jsonResult(true, 'OK', '截图保存成功。', [
+            'id' => (int)$model->id,
+            'audit_image_url' => (string)$model->audit_image_url,
+            'image_status' => (int)$model->image_status,
+        ]);
+    }
+
     private function statusMaps(): array
     {
         return [
@@ -438,6 +509,41 @@ class InfosecDnsController extends BaseController
         }
 
         return array_values($normalized);
+    }
+
+    private function writableMerchantIds(array $merchantContext): array
+    {
+        if (!empty($merchantContext['can_select_merchant'])) {
+            $options = is_array($merchantContext['merchant_options'] ?? null) ? $merchantContext['merchant_options'] : [];
+            $merchantIds = [];
+            foreach (array_keys($options) as $merchantId) {
+                $merchantId = $this->positiveInteger($merchantId);
+                if ($merchantId > 0) {
+                    $merchantIds[$merchantId] = $merchantId;
+                }
+            }
+
+            return array_values($merchantIds);
+        }
+
+        $merchantId = $this->positiveInteger($merchantContext['identity_merchant_id'] ?? $merchantContext['merchant_id'] ?? null);
+
+        return $merchantId > 0 ? [$merchantId] : [];
+    }
+
+    private function firstModelError(InfosecDns $model): string
+    {
+        $errors = $model->getFirstErrors();
+        if ($errors === []) {
+            return '参数校验失败。';
+        }
+
+        return (string)reset($errors);
+    }
+
+    private function stringLength(string $value): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
     }
 
     private function positiveInteger($value): int

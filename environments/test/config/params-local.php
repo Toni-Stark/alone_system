@@ -41,4 +41,28 @@ return [
             ],
         ],
     ],
+    'qiniuUpload' => [
+        'default' => [
+            'accessKey' => '',
+            'secretKey' => '',
+            'bucket' => '',
+            'domain' => '',
+        ],
+        'merchants' => [
+            'violation' => [
+                'accessKey' => '',
+                'secretKey' => '',
+            ],
+            'not-record' => [
+                'accessKey' => '',
+                'secretKey' => '',
+                'bucket' => '',
+                'domain' => '',
+            ],
+        ],
+        'allowedBuckets' => [
+            'default' => '',
+        ],
+        'tokenTtl' => 0,
+    ],
 ];
