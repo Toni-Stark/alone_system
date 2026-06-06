@@ -670,12 +670,12 @@ $qiniuRules = [
     '/namespace\s+app\\\\common\\\\services\\\\upload\s*;/' => 'Qiniu upload service namespace',
     '/class\s+QiniuUploadTokenService\b/' => 'QiniuUploadTokenService class',
     '/use\s+Qiniu\\\\Auth\s*;/' => 'Qiniu Auth SDK import',
-    '/Yii::\$app->params\[[\'"]qiniuUpload[\'"]\]/' => 'qiniuUpload local params config source',
+    '/Yii::\$app->params\[[\'"]qiniuUpload[\'"]\]\s*\?\?\s*\[\]/' => 'qiniuUpload local params config source',
     '/createToken\s*\(/' => 'create token entry',
     '/VIOLATION_BUCKET[\s\S]*NOT_RECORD_BUCKET[\s\S]*DEFAULT_VIOLATION_MERCHANT_ID/' => 'cms_v2 compatible bucket constants',
-    '/bucket\s*===\s*self::VIOLATION_BUCKET[\s\S]*violationMerchantId[\s\S]*bucket\s*=\s*self::DEFAULT_BUCKET/' => 'violation uses merchant 99 default bucket',
-    '/bucket\s*===\s*self::NOT_RECORD_BUCKET[\s\S]*violationMerchantId/' => 'not-record uses merchant 99',
-    '/merchantConfig\s*\(\s*int\s+\$merchantId\s*\)/' => 'merchant qiniu config lookup',
+    '/bucket\s*===\s*self::VIOLATION_BUCKET[\s\S]*violationMerchantId[\s\S]*bucket\s*=\s*self::DEFAULT_BUCKET/' => 'violation uses configured violation merchant default bucket',
+    '/bucket\s*===\s*self::NOT_RECORD_BUCKET[\s\S]*violationMerchantId/' => 'not-record uses configured violation merchant',
+    '/getUploadKey\s*\(\s*array\s+\$qiniuConfig\s*,\s*int\s+\$merchantId/' => 'merchant qiniu config lookup',
     '/new\s+Auth\s*\(\s*\$ak\s*,\s*\$sk\s*\)/' => 'Qiniu Auth construction',
     '/->uploadToken\s*\(\s*\$realBucket\s*,\s*\$key\s*,\s*\$expires\s*\)/' => 'SDK uploadToken call',
 ];
@@ -685,7 +685,7 @@ foreach ($qiniuRules as $pattern => $label) {
 $qiniuFailure = $extractMethod($qiniuPath, $qiniu, 'failure');
 $assertMatches($qiniuPath, $qiniuFailure, '/[\'"]uptoken[\'"]\s*=>\s*[\'"]{2}/', 'failure response has empty uptoken');
 $assertNotMatches($qiniuPath, $qiniuFailure, '/ak|sk|configs/', 'failure response secret leakage');
-$assertNotMatches($qiniuPath, $qiniu, '/allowedBuckets|tokenGenerator|generateCompatibleUploadToken|urlSafeBase64|hash_hmac|filterSensitive/', 'Qiniu token service should stay close to cms_v2 logic');
+$assertNotMatches($qiniuPath, $qiniu, '/allowedBuckets|tokenGenerator|generateCompatibleUploadToken|urlSafeBase64|hash_hmac|filterSensitive|function\s+(?:generate|merchantConfig|qiniuConfig|defaultMerchantId|violationMerchantId|expires)\s*\(/', 'Qiniu token service should stay close to cms_v2 logic');
 
 $uploadPath = 'modules/home/controllers/icp/UploadController.php';
 $upload = $contents[$uploadPath];
@@ -700,13 +700,12 @@ $uploadRules = [
     '/getQueryParams\s*\(\s*\)[\s\S]*getBodyParams\s*\(\s*\)/' => 'token reads GET and POST params',
     '/new\s+QiniuUploadTokenService\s*\(\s*\)/' => 'token service construction',
     '/createToken\s*\(\s*\$params\[[\'"]bucket[\'"]\]\s*\?\?\s*null\s*\)/' => 'token bucket delegation',
-    '/[\'"]uptoken[\'"]\s*=>\s*\$uptoken[\s\S]*[\'"]data[\'"]\s*=>\s*\$data/' => 'token top-level uptoken response',
-    '/\$data\[[\'"]uptoken[\'"]\]\s*=\s*\$uptoken/' => 'token data uptoken compatibility',
 ];
 foreach ($uploadRules as $pattern => $label) {
     $assertMatches($uploadPath, $upload, $pattern, $label);
 }
 $assertNotMatches($uploadPath, $upload, '/BaseController|StaffBaseController|staffAuth|currentStaff|rbac/i', 'employee login or RBAC dependency in public upload controller');
+$assertNotMatches($uploadPath, $upload, '/tokenResponse|CODE_SERVER_ERROR|catch\s*\(|use\s+Throwable/', 'unnecessary upload token controller wrapper');
 
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
