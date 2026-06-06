@@ -1,8 +1,8 @@
 <?php
 
-namespace app\common\config;
+namespace app\common\services;
 
-final class AppConfig
+class AppService
 {
     private static ?array $applicationsForTest = null;
 

@@ -1,6 +1,6 @@
 <?php
 
-use app\common\config\AppConfig;
+use app\common\services\AppService;
 use app\common\services\menu\AppMenuService;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
@@ -43,12 +43,12 @@ $assertTrue = static function ($actual, string $message) use ($fail): void {
     }
 };
 
-$appConfigSource = file_get_contents($root . '/common/config/AppConfig.php');
+$appServiceSource = file_get_contents($root . '/common/services/AppService.php');
 $appMenuServiceSource = file_get_contents($root . '/common/services/menu/AppMenuService.php');
-if (!is_string($appConfigSource) || !is_string($appMenuServiceSource)) {
-    $fail('Unable to read AppConfig or AppMenuService source.');
+if (!is_string($appServiceSource) || !is_string($appMenuServiceSource)) {
+    $fail('Unable to read AppService or AppMenuService source.');
 }
-$assertTrue(strpos($appMenuServiceSource, 'AppConfig::applications()') !== false, 'AppMenuService should read applications from AppConfig.');
+$assertTrue(strpos($appMenuServiceSource, 'AppService::applications()') !== false, 'AppMenuService should read applications from AppService.');
 $assertTrue(
     preg_match('/Yii::\$app->params\s*\[\s*[\'"]applications[\'"]\s*\]/', $appMenuServiceSource) !== 1,
     'AppMenuService should not read applications from global params.'
@@ -61,7 +61,7 @@ $resetApplicationsCache = static function (): void {
     $property->setValue(null, null);
 };
 
-AppConfig::setApplicationsForTest([
+AppService::setApplicationsForTest([
     5 => [
         'module' => 'isp',
         'label' => 'ISP Five',
@@ -167,10 +167,10 @@ $assertSame(null, AppMenuService::application(-1), 'Negative app_id lookup shoul
 $assertSame(null, AppMenuService::application(8), 'Non-array application config should be filtered.');
 $assertSame(null, AppMenuService::application(99), 'Unknown app_id lookup should return null.');
 
-AppConfig::setApplicationsForTest(null);
+AppService::setApplicationsForTest(null);
 $resetApplicationsCache();
 $defaultApps = AppMenuService::applications();
-$assertSame([1, 2], array_keys($defaultApps), 'Default AppConfig applications should expose ICP and ISP.');
+$assertSame([1, 2], array_keys($defaultApps), 'Default AppService applications should expose ICP and ISP.');
 $assertSame('icp', $defaultApps[1]['module'] ?? null, 'Default ICP module mismatch.');
 $assertSame('工信数据核查系统', $defaultApps[1]['description'] ?? null, 'Default ICP description mismatch.');
 $assertSame(2, $defaultApps[2]['app_id'] ?? null, 'Default ISP embedded app_id mismatch.');

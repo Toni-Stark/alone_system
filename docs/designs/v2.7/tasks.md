@@ -29,7 +29,7 @@
 - 状态: done
 - 依赖: task-01
 - 文件范围:
-  - common/config/AppConfig.php (新建)
+  - common/services/AppService.php (新建)
   - common/services/menu/AppMenuService.php
   - common/services/auth/ApplicationAccessService.php
   - tests/menu/AppMenuServiceSmoke.php
@@ -40,13 +40,13 @@
   - 必须兼容数字 app_id key 和配置内 app_id 两种历史形态。
 - 任务目的: 对应应用与菜单配置维护入口统一目标，消除 Yii::$app->params['applications'] 作为长期业务配置来源。
 - 实现入口: common/services/menu/AppMenuService.php:253; common/services/auth/ApplicationAccessService.php:107
-- 期望行为: AppMenuService::applications() 从 AppConfig 标准化应用定义并保持单请求静态缓存，ApplicationAccessService 继续只消费标准化定义并执行员工状态、授权 app_id 和模块注册过滤。
+- 期望行为: AppMenuService::applications() 从 AppService 标准化应用定义并保持单请求静态缓存，ApplicationAccessService 继续只消费标准化定义并执行员工状态、授权 app_id 和模块注册过滤。
 - 范围边界:
-  - 必须: AppConfig 暴露 ICP app_id=1 和 ISP app_id=2 的 app_id、module、label、brand、homeUrl、description。
+  - 必须: AppService 暴露 ICP app_id=1 和 ISP app_id=2 的 app_id、module、label、brand、homeUrl、description。
   - 不能: 不能在视图或授权服务中新增直接读取 Yii::$app->params['applications'] 的散落入口。
   - 不做: 不迁移菜单 groups/modules 到数据库或远程配置。
 - 验收标准:
-  1. php -l common/config/AppConfig.php && php -l common/services/menu/AppMenuService.php -> 均输出 No syntax errors detected
+  1. php -l common/services/AppService.php && php -l common/services/menu/AppMenuService.php -> 均输出 No syntax errors detected
   2. grep -n "params\\[['\"]applications['\"]\\]" common/services/menu/AppMenuService.php common/services/auth/ApplicationAccessService.php -> 无匹配
   3. php tests/menu/AppMenuServiceSmoke.php -> 输出 AppMenuService smoke passed.
 
@@ -212,7 +212,7 @@
   - 必须新增受保护页面不得进入公共路由、插件/API JSON 语义不退化的检查。
 - 任务目的: 对应可观测性与验收目标，使静态检查覆盖新配置入口、公共路由入口和应用配置入口。
 - 实现入口: tests/infosec/InfosecDnsStaticCheck.php:651; tests/auth/GlobalLoginGuardStaticCheck.php:43; tests/auth/WechatOpenLoginStaticCheck.php:135; tests/auth/LoginStaticCheck.php:154; tests/menu/AppMenuServiceSmoke.php:147
-- 期望行为: 静态检查验证 config/web-router.php、AppConfig 为新入口，确认 config/params.php 不含 getenv 运行配置解析、infosecApi.clients、infosecDnsFixture、公共路由，且 protected route 不匿名公开。
+- 期望行为: 静态检查验证 config/web-router.php、AppService 为新入口，确认 config/params.php 不含 getenv 运行配置解析、infosecApi.clients、infosecDnsFixture、公共路由，且 protected route 不匿名公开。
 - 范围边界:
   - 必须: 保留登录、微信开放平台、菜单和信安漏覆盖既有 smoke 覆盖。
   - 不能: 不能通过放宽断言掩盖行为回归。

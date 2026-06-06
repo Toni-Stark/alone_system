@@ -1,6 +1,6 @@
 <?php
 
-use app\common\config\AppConfig;
+use app\common\services\AppService;
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\auth\ApplicationAccessService;
@@ -70,7 +70,7 @@ new yii\web\Application([
     ],
 ]);
 
-AppConfig::setApplicationsForTest([
+AppService::setApplicationsForTest([
     1 => [
         'module' => 'icp',
         'label' => 'ICP',

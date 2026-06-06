@@ -20,14 +20,14 @@ $applicationSelectionTargets = [
 
 $navbarTarget = 'views/layouts/module-admin/_navbar.php';
 $applicationAccessService = 'common/services/auth/ApplicationAccessService.php';
-$appConfigTarget = 'common/config/AppConfig.php';
+$appServiceTarget = 'common/services/AppService.php';
 $appMenuServiceTarget = 'common/services/menu/AppMenuService.php';
 $staffBaseControllerTarget = 'common/components/StaffBaseController.php';
 $staffControllerTarget = 'modules/home/controllers/rbac/StaffController.php';
 $targets = array_merge($loginTargets, $applicationSelectionTargets, [
     $navbarTarget,
     $applicationAccessService,
-    $appConfigTarget,
+    $appServiceTarget,
     $appMenuServiceTarget,
     $staffBaseControllerTarget,
     $staffControllerTarget,
@@ -191,11 +191,11 @@ foreach ($switchRouteTargets as $relativePath) {
 
 $assertNoPattern($applicationAccessService, '/\bStaffRole\b/', 'StaffRole dependency in ApplicationAccessService');
 
-$assertHasPattern($appConfigTarget, '/class\s+AppConfig\b/', 'AppConfig application source');
-$assertHasPattern($appConfigTarget, '/applications\s*\(/', 'AppConfig applications provider');
-$assertHasPattern($appConfigTarget, '/app_id[\s\S]*1[\s\S]*module[\s\S]*icp[\s\S]*app_id[\s\S]*2[\s\S]*module[\s\S]*isp/', 'default ICP and ISP applications');
-$assertHasPattern($appMenuServiceTarget, '/use\s+app\\\\common\\\\config\\\\AppConfig\s*;/', 'AppConfig import in AppMenuService');
-$assertHasPattern($appMenuServiceTarget, '/AppConfig::applications\s*\(\s*\)/', 'AppMenuService AppConfig application source');
+$assertHasPattern($appServiceTarget, '/class\s+AppService\b/', 'AppService application source');
+$assertHasPattern($appServiceTarget, '/applications\s*\(/', 'AppService applications provider');
+$assertHasPattern($appServiceTarget, '/app_id[\s\S]*1[\s\S]*module[\s\S]*icp[\s\S]*app_id[\s\S]*2[\s\S]*module[\s\S]*isp/', 'default ICP and ISP applications');
+$assertHasPattern($appMenuServiceTarget, '/use\s+app\\\\common\\\\services\\\\AppService\s*;/', 'AppService import in AppMenuService');
+$assertHasPattern($appMenuServiceTarget, '/AppService::applications\s*\(\s*\)/', 'AppMenuService AppService application source');
 
 foreach ([$appMenuServiceTarget, $applicationAccessService] as $relativePath) {
     $assertNoPattern(

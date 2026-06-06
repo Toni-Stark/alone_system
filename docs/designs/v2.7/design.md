@@ -29,13 +29,13 @@
   - 增加测试环境的运行配置覆盖和夹具发送端配置。
   - 保证 smoke/static check 在没有真实外部服务时仍可构造安全默认结构。
 
-- 新建 `common/config/AppConfig.php` 或等价应用配置入口
-  - 集中维护应用基础定义，包含 app_id、module、label、brand、homeUrl、description。
+- 新建 `common/services/AppService.php`
+  - 集中维护应用基础定义获取能力，包含 app_id、module、label、brand、homeUrl、description。
   - 兼容历史形态：数组 key 是 app_id 或配置内包含 `app_id`。
   - 应用定义只描述应用本身，不做员工授权过滤。
 
 - 修改 `common/services/menu/AppMenuService.php`
-  - `applications()` 改为从统一应用配置入口读取并标准化，不再把 `Yii::$app->params['applications']` 作为长期业务配置来源。
+  - `applications()` 改为从 `AppService` 读取并标准化，不再把 `Yii::$app->params['applications']` 作为长期业务配置来源。
   - 保持 `config()`、`groups()`、`modules()`、`moduleItems()` 等菜单读取能力和现有 ICP/ISP 菜单输出不变。
   - 保留单请求静态缓存，避免引入远程配置或数据库菜单依赖。
 

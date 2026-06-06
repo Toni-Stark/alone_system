@@ -3,7 +3,7 @@
 namespace app\common\services\menu;
 
 use app\assets\IcpAsset;
-use app\common\config\AppConfig;
+use app\common\services\AppService;
 
 class AppMenuService
 {
@@ -293,7 +293,7 @@ class AppMenuService
 
     private static function rawApplications(): array
     {
-        $configured = AppConfig::applications();
+        $configured = AppService::applications();
 
         return is_array($configured) ? $configured : [];
     }
