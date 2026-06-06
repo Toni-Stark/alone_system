@@ -116,7 +116,7 @@
   3. `grep -n "upload_img\\|uploadImg\\|upload_image\\|uploadImage\\|IMAGE_SUCCESS\\|DUPLICATE" tests/infosec/InfosecDnsPayloadSmoke.php` → 能命中新增别名、成功截图状态和重复语义断言
 
 ## task-06 · 静态检查覆盖路由、权限、配置与敏感日志
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php

@@ -213,10 +213,12 @@ $targets = [
     'common/services/infosec/InfosecDnsAuditHelperService.php',
     'common/services/backend/BackendRequestContextService.php',
     'common/services/plugin/ChromePlugService.php',
+    'common/services/upload/QiniuUploadTokenService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php',
     'common/services/infosec/fixture/InfosecDnsFixtureHttpClient.php',
     'common/services/infosec/fixture/InfosecDnsFixtureReportService.php',
     'modules/api/controllers/InfosecController.php',
+    'modules/home/controllers/icp/UploadController.php',
     'modules/icp/controllers/BaseController.php',
     'modules/icp/controllers/InfosecDnsController.php',
     'modules/icp/views/infosec-dns/index.php',
@@ -225,10 +227,14 @@ $targets = [
     'web/css/icp/admin.css',
     'config/web.php',
     'config/params.php',
+    'config/params-local.php',
+    'environments/dev/config/params-local.php',
+    'environments/test/config/params-local.php',
     'common/components/GlobalLoginGuard.php',
     'common/services/menu/AppMenuService.php',
     'commands/InfosecDnsFixtureController.php',
     'migrations/m260529_000800_seed_infosec_dns_rbac_actions.php',
+    'migrations/m260606_000200_seed_infosec_dns_screenshot_rbac_action.php',
 ];
 
 $contents = [];
@@ -393,6 +399,7 @@ if ($fieldAliasesOffset === false) {
     }
 }
 $assertNotMatches($payloadPath, $fieldAliasesBlock, '/[\'"]is_export[\'"]|[\'"]filter_status[\'"]|[\'"]status[\'"]/', 'fixture state fields in default payload aliases');
+$assertMatches($payloadPath, $fieldAliasesBlock, '/[\'"]audit_image_url[\'"]\s*=>\s*\[[^\]]*[\'"]upload_img[\'"][^\]]*[\'"]uploadImg[\'"][^\]]*[\'"]upload_image[\'"][^\]]*[\'"]uploadImage[\'"][^\]]*[\'"]audit_image_url[\'"]/s', 'upload_img screenshot aliases before legacy image aliases');
 $assertNotMatches($payloadPath, $payload, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
 
 $authPath = 'common/services/infosec/InfosecDnsApiAuthService.php';
@@ -443,6 +450,18 @@ $receiveRules = [
 foreach ($receiveRules as $pattern => $label) {
     $assertMatches($receivePath, $receive, $pattern, $label);
 }
+$receiveSaveItem = $extractMethod($receivePath, $receive, 'saveItem');
+$assertContainsInOrder($receivePath, $receiveSaveItem, [
+    'findByMerchantThirdId',
+    'duplicateResult',
+    'new InfosecDns',
+], 'duplicate record returns before create path');
+$assertMatches($receivePath, $receiveSaveItem, '/array_key_exists\s*\(\s*[\'"]audit_image_url[\'"]\s*,\s*\$data\s*\)\s*&&\s*\$data\[[\'"]audit_image_url[\'"]\]\s*!==\s*[\'"]{2}[\s\S]*InfosecDnsStatus::IMAGE_SUCCESS/', 'non-empty screenshot sets image_status only on new record');
+$receiveDuplicateResult = $extractMethod($receivePath, $receive, 'duplicateResult');
+$assertNotMatches($receivePath, $receiveDuplicateResult, '/audit_image_url|image_status|save\s*\(/', 'duplicate result screenshot update');
+$receiveAllowedSaveFields = $extractMethod($receivePath, $receive, 'allowedSaveFields');
+$assertMatches($receivePath, $receiveAllowedSaveFields, '/[\'"]audit_image_url[\'"]/', 'audit_image_url remains saveable');
+$assertNotMatches($receivePath, $receiveAllowedSaveFields, '/[\'"]image_status[\'"]/', 'external image_status in default save whitelist');
 $assertNotMatches($receivePath, $receive, '/setAttributes\s*\(\s*\$data\s*,\s*null\s*\)/', 'unsafe mass assignment');
 
 $queryPath = 'common/services/infosec/InfosecDnsQueryService.php';
@@ -589,6 +608,16 @@ $backendRules = [
 foreach ($backendRules as $pattern => $label) {
     $assertMatches($backendPath, $backend, $pattern, $label);
 }
+$backendScreenshot = $extractMethod($backendPath, $backend, 'actionScreenshot');
+$assertMatches($backendPath, $backend, '/[\'"]screenshot[\'"]\s*=>\s*\[\s*[\'"]POST[\'"]\s*\]/', 'screenshot POST verb filter');
+$assertMatches($backendPath, $backend, '/actionScreenshot\s*\(/', 'screenshot action');
+$assertMatches($backendPath, $backendScreenshot, '/positiveInteger\s*\(\s*\$params\[[\'"]id[\'"]\]\s*\?\?\s*null\s*\)/', 'screenshot positive id validation');
+$assertMatches($backendPath, $backendScreenshot, '/is_scalar\s*\(\s*\$params\[[\'"]upload_img[\'"]\]\s*\?\?\s*null\s*\)/', 'screenshot upload_img scalar validation');
+$assertMatches($backendPath, $backendScreenshot, '/trimScalar\s*\(\s*\$params\[[\'"]upload_img[\'"]\]\s*\)/', 'screenshot upload_img trim');
+$assertMatches($backendPath, $backendScreenshot, '/writableMerchantIds\s*\(\s*\$merchantContext\s*\)/', 'screenshot writable merchant scope');
+$assertMatches($backendPath, $backendScreenshot, '/andWhere\s*\(\s*\[[\'"]id[\'"]\s*=>\s*\$id\]\s*\)[\s\S]*andWhere\s*\(\s*\[[\'"]merchant_id[\'"]\s*=>\s*\$merchantIds\]\s*\)/', 'screenshot merchant scoped lookup');
+$assertMatches($backendPath, $backendScreenshot, '/audit_image_url[\s\S]*InfosecDnsStatus::IMAGE_SUCCESS[\s\S]*save\s*\(\s*false\s*,\s*\[[\'"]audit_image_url[\'"]\s*,\s*[\'"]image_status[\'"]\s*,\s*[\'"]updated_time[\'"]\]\s*\)/', 'screenshot targeted image field save');
+$assertNotMatches($backendPath, $backendScreenshot, '/filter_status|is_export|note|plugin/i', 'screenshot unrelated status/plugin mutation');
 $assertNotMatches($backendPath, $backend, '/extends\s+Controller\b/', 'direct Controller inheritance');
 $assertNotMatches($backendPath, $backend, '/plugin-url/i', 'removed plugin-url action or helper');
 $assertNotMatches($backendPath, $backend, '#api/.*/plugin#i', 'legacy /api/.../plugin route literal');
@@ -635,6 +664,51 @@ foreach ($pluginServiceRules as $pattern => $label) {
     $assertMatches($pluginServicePath, $pluginService, $pattern, $label);
 }
 
+$qiniuPath = 'common/services/upload/QiniuUploadTokenService.php';
+$qiniu = $contents[$qiniuPath];
+$qiniuRules = [
+    '/namespace\s+app\\\\common\\\\services\\\\upload\s*;/' => 'Qiniu upload service namespace',
+    '/class\s+QiniuUploadTokenService\b/' => 'QiniuUploadTokenService class',
+    '/use\s+Qiniu\\\\Auth\s*;/' => 'Qiniu Auth SDK import',
+    '/Yii::\$app->params\[[\'"]qiniuUpload[\'"]\]/' => 'qiniuUpload local params config source',
+    '/createToken\s*\(/' => 'create token entry',
+    '/bucket[\s\S]*violation[\s\S]*not-record[\s\S]*allowedBuckets/' => 'compatible bucket resolver',
+    '/merchants[\s\S]*violation[\s\S]*default[\s\S]*bucket/' => 'violation uses merchant credentials with default bucket',
+    '/merchants[\s\S]*not-record[\s\S]*bucket/' => 'not-record merchant bucket support',
+    '/new\s+Auth\s*\(\s*\$resolved\[[\'"]accessKey[\'"]\]\s*,\s*\$resolved\[[\'"]secretKey[\'"]\]\s*\)/' => 'Qiniu Auth construction',
+    '/->uploadToken\s*\(\s*\$resolved\[[\'"]bucket[\'"]\]\s*,\s*null\s*,\s*\$resolved\[[\'"]ttl[\'"]\]\s*\)/' => 'SDK uploadToken call',
+    '/AppLogService::filterSensitive[\s\S]*Yii::error/' => 'Qiniu failure log sensitive filtering',
+];
+foreach ($qiniuRules as $pattern => $label) {
+    $assertMatches($qiniuPath, $qiniu, $pattern, $label);
+}
+$qiniuFailure = $extractMethod($qiniuPath, $qiniu, 'failure');
+$assertMatches($qiniuPath, $qiniuFailure, '/[\'"]uptoken[\'"]\s*=>\s*[\'"]{2}/', 'failure response has empty uptoken');
+$assertNotMatches($qiniuPath, $qiniuFailure, '/accessKey|secretKey|merchants/', 'failure response secret leakage');
+$qiniuLogFailure = $extractMethod($qiniuPath, $qiniu, 'logFailure');
+$assertNotMatches($qiniuPath, $qiniuLogFailure, '/uptoken|accessKey|secretKey|merchants|getTraceAsString/', 'Qiniu failure log secret leakage');
+
+$uploadPath = 'modules/home/controllers/icp/UploadController.php';
+$upload = $contents[$uploadPath];
+$uploadRules = [
+    '/namespace\s+app\\\\modules\\\\home\\\\controllers\\\\icp\s*;/' => 'public upload controller namespace',
+    '/class\s+UploadController\s+extends\s+Controller\b/' => 'public upload controller inheritance',
+    '/use\s+app\\\\common\\\\services\\\\upload\\\\QiniuUploadTokenService\s*;/' => 'Qiniu token service dependency',
+    '/enableCsrfValidation\s*=\s*false/' => 'public token CSRF disabled',
+    '/[\'"]token[\'"]\s*=>\s*\[\s*[\'"]GET[\'"]\s*,\s*[\'"]POST[\'"]\s*\]/' => 'token GET/POST verb filter',
+    '/actionToken\s*\(/' => 'token action',
+    '/Response::FORMAT_JSON/' => 'token JSON response',
+    '/getQueryParams\s*\(\s*\)[\s\S]*getBodyParams\s*\(\s*\)/' => 'token reads GET and POST params',
+    '/new\s+QiniuUploadTokenService\s*\(\s*\)/' => 'token service construction',
+    '/createToken\s*\(\s*\$params\[[\'"]bucket[\'"]\]\s*\?\?\s*null\s*\)/' => 'token bucket delegation',
+    '/[\'"]uptoken[\'"]\s*=>\s*\$uptoken[\s\S]*[\'"]data[\'"]\s*=>\s*\$data/' => 'token top-level uptoken response',
+    '/\$data\[[\'"]uptoken[\'"]\]\s*=\s*\$uptoken/' => 'token data uptoken compatibility',
+];
+foreach ($uploadRules as $pattern => $label) {
+    $assertMatches($uploadPath, $upload, $pattern, $label);
+}
+$assertNotMatches($uploadPath, $upload, '/BaseController|StaffBaseController|staffAuth|currentStaff|rbac/i', 'employee login or RBAC dependency in public upload controller');
+
 $webPath = 'config/web.php';
 $web = $contents[$webPath];
 $webRouter = require $root . '/config/web-router.php';
@@ -646,6 +720,7 @@ if (!is_array($urlRules)) {
     $fail($webPath, 'config/web-router.php must return components.urlManager.rules array.');
 }
 $requiredUrlRules = [
+    'GET,POST home/icp/upload/token' => 'home/icp/upload/token',
     'POST api/infosec/received' => 'api/infosec/received',
     'GET,POST api/infosec/result' => 'api/infosec/result',
     'POST api/icp/infosec/received' => 'api/infosec/received',
@@ -660,9 +735,14 @@ foreach ($requiredUrlRules as $pattern => $route) {
     }
 }
 $urlRuleKeys = array_keys($urlRules);
+$uploadTokenOffset = array_search('GET,POST home/icp/upload/token', $urlRuleKeys, true);
+$rbacRuleOffset = array_search('home/<module_name>/rbac/<controller>/<action>', $urlRuleKeys, true);
 $receivedOffset = array_search('POST api/infosec/received', $urlRuleKeys, true);
 $compatibleSyncOffset = array_search('GET,POST api/icp/violation/info-sec-dns-sync', $urlRuleKeys, true);
 $defaultApiOffset = array_search('api', $urlRuleKeys, true);
+if ($uploadTokenOffset === false || $rbacRuleOffset === false || !($uploadTokenOffset < $rbacRuleOffset)) {
+    $fail($webPath, 'public upload token route must be emitted before generic home RBAC route by config/web-router.php.');
+}
 if ($receivedOffset === false || $compatibleSyncOffset === false || $defaultApiOffset === false || !($receivedOffset < $compatibleSyncOffset && $compatibleSyncOffset < $defaultApiOffset)) {
     $fail($webPath, 'specific API routes must be emitted before the generic api route by config/web-router.php.');
 }
@@ -676,6 +756,9 @@ $guardPath = 'common/components/GlobalLoginGuard.php';
 $guard = $contents[$guardPath];
 $publicRoutes = is_array($guardConfig['publicRoutes'] ?? null) ? $guardConfig['publicRoutes'] : [];
 $jsonPublicRoutes = is_array($guardConfig['jsonPublicRoutes'] ?? null) ? $guardConfig['jsonPublicRoutes'] : [];
+if (!in_array('home/icp/upload/token', $publicRoutes, true) || !in_array('home/icp/upload/token', $jsonPublicRoutes, true)) {
+    $fail('config/web-router.php', 'upload token route must remain public JSON: home/icp/upload/token');
+}
 foreach (['api/infosec/received', 'api/icp/violation/info-sec-dns-sync'] as $route) {
     if (!in_array($route, $publicRoutes, true) || !in_array($route, $jsonPublicRoutes, true)) {
         $fail('config/web-router.php', 'API route must remain public JSON: ' . $route);
@@ -695,6 +778,7 @@ foreach (['home/default/application', 'home/default/forbidden', 'icp/infosec-dns
     }
 }
 $assertMatches('config/web-router.php', $contents['config/web-router.php'] ?? '', '/pluginJsonRoutes[\s\S]*icp\/infosec-dns\/plugin-task[\s\S]*icp\/infosec-dns\/plugin-result[\s\S]*jsonPublicRoutes/', 'plugin JSON routes live in web-router');
+$assertMatches('config/web-router.php', $contents['config/web-router.php'] ?? '', '/pagePublicRoutes[\s\S]*home\/icp\/upload\/token[\s\S]*jsonPublicRoutes[\s\S]*home\/icp\/upload\/token[\s\S]*GET,POST home\/icp\/upload\/token/s', 'upload token public JSON route lives in web-router');
 $assertNotMatches($guardPath, $guard, '/app\\\\modules|app\\\\\\\\modules|controllers\\\\|controllers\\\\\\\\/', 'GlobalLoginGuard must not depend on module/controller classes');
 
 $paramsPath = 'config/params.php';
@@ -711,11 +795,25 @@ $assertNotMatches($paramsPath, $params, '/infosecApi[\s\S]*clients|ICP_PLATFORM_
 $assertNotMatches($paramsPath, $params, '/infosecDnsFixture|ICP_PLATFORM_INFOSEC_DNS_FIXTURE/', 'fixture runtime config in stable params');
 $assertNotMatches($paramsPath, $params, '/publicRoutes|api\/infosec\/received|api\/icp\/violation\/info-sec-dns-sync/', 'public routes in stable params');
 $assertNotMatches($paramsPath, $params, '/secret[\'"]?\s*=>\s*[\'"][A-Za-z0-9]{16,}[\'"]/', 'committed production secret');
+$assertNotMatches($paramsPath, $params, '/qiniuUpload|QINIU|七牛/i', 'Qiniu runtime config in stable params');
+$assertNotMatches($paramsPath, $params, '/[\'"](?:accessKey|secretKey|uptoken|bucket)[\'"]\s*=>/', 'Qiniu key or bucket config in stable params');
+$assertNotMatches($paramsPath, $params, '/[\'"][A-Za-z0-9_\-]{32,}[\'"]/', 'long secret literal in stable params');
 $assertNotMatches($paramsPath, $params, '/signatureWindow|nonceTtl|ICP_PLATFORM_INFOSEC_API_SIGNATURE_WINDOW|ICP_PLATFORM_INFOSEC_API_NONCE_TTL/', 'infosec API signature window and nonce TTL params config');
 $assertNotMatches($paramsPath, $params, '/infosecDnsPlugin/', 'removed infosec DNS plugin params config');
 $assertNotMatches($paramsPath, $params, '/icp\/infosec-dns\/plugin-task|icp\/infosec-dns\/plugin-result/', 'plugin JSON routes removed from params publicRoutes');
 $assertNotMatches($paramsPath, $params, '#api/.*/plugin#i', 'legacy /api/.../plugin plugin URL config');
 $assertNotMatches($paramsPath, $params, '/plugin-url/i', 'removed plugin-url config');
+
+foreach ([
+    'config/params-local.php',
+    'environments/dev/config/params-local.php',
+    'environments/test/config/params-local.php',
+] as $localParamsPath) {
+    $localParams = $contents[$localParamsPath];
+    $assertMatches($localParamsPath, $localParams, '/[\'"]qiniuUpload[\'"]\s*=>\s*\[[\s\S]*[\'"]default[\'"][\s\S]*[\'"]accessKey[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]secretKey[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]bucket[\'"]\s*=>\s*[\'"]{2}[\s\S]*[\'"]domain[\'"]\s*=>\s*[\'"]{2}/', 'local qiniuUpload default empty structure');
+    $assertMatches($localParamsPath, $localParams, '/[\'"]merchants[\'"]\s*=>\s*\[[\s\S]*[\'"]violation[\'"][\s\S]*[\'"]not-record[\'"][\s\S]*[\'"]allowedBuckets[\'"][\s\S]*[\'"]tokenTtl[\'"]/', 'local qiniuUpload merchants and allowed bucket structure');
+    $assertNotMatches($localParamsPath, $localParams, '/[\'"](?:accessKey|secretKey)[\'"]\s*=>\s*[\'"][A-Za-z0-9_\-]{16,}[\'"]/', 'local committed Qiniu key literal');
+}
 
 $fixtureDatasetPath = 'common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php';
 $fixtureDataset = $contents[$fixtureDatasetPath];
@@ -849,6 +947,23 @@ $rbacRules = [
 foreach ($rbacRules as $pattern => $label) {
     $assertMatches($rbacPath, $rbac, $pattern, $label);
 }
+$assertNotMatches($rbacPath, $rbac, '/home\/icp\/upload\/token/', 'public upload token route in ICP RBAC seed');
+
+$screenshotRbacPath = 'migrations/m260606_000200_seed_infosec_dns_screenshot_rbac_action.php';
+$screenshotRbac = $contents[$screenshotRbacPath];
+$screenshotRbacRules = [
+    '/class\s+m260606_000200_seed_infosec_dns_screenshot_rbac_action\s+extends\s+Migration/' => 'screenshot RBAC migration class',
+    '/漏覆盖截图保存/' => 'screenshot permission title',
+    '/icp\/infosec-dns\/screenshot/' => 'screenshot permission URL',
+    '/actionExistsByUrl\s*\(/' => 'screenshot idempotent URL check',
+    '/findActionById\s*\(/' => 'screenshot id conflict guard',
+    '/safeDown\s*\(/' => 'screenshot rollback method',
+    '/delete\s*\(\s*[\'"]\{\{%action\}\}[\'"]/' => 'screenshot targeted action rollback',
+];
+foreach ($screenshotRbacRules as $pattern => $label) {
+    $assertMatches($screenshotRbacPath, $screenshotRbac, $pattern, $label);
+}
+$assertNotMatches($screenshotRbacPath, $screenshotRbac, '/home\/icp\/upload\/token/', 'public upload token route in screenshot RBAC seed');
 
 $viewPath = 'modules/icp/views/infosec-dns/index.php';
 $view = $contents[$viewPath];
