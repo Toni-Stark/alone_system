@@ -95,7 +95,7 @@
   3. `grep -n "IMAGE_SUCCESS\\|image_status\\|audit_image_url" common/services/infosec/InfosecDnsReceiveService.php` → 能命中新建记录非空截图时的 `image_status` 联动逻辑，且 `allowedSaveFields()` 未默认包含 `image_status`
 
 ## task-05 · 截图字段与接收幂等 smoke 覆盖
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - tests/infosec/InfosecDnsPayloadSmoke.php
