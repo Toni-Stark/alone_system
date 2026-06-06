@@ -28,7 +28,7 @@ class InfosecDnsPayloadService
         'is_cdn' => ['is_cdn', 'isCdn', 'cdn'],
         'is_cloud' => ['is_cloud', 'isCloud', 'cloud'],
         'reachable_status' => ['reachable_status', 'reachableStatus', 'reachable', 'is_reachable', 'isReachable'],
-        'audit_image_url' => ['audit_image_url', 'auditImageUrl', 'image_url', 'imageUrl', 'screenshot_url', 'screenshotUrl'],
+        'audit_image_url' => ['upload_img', 'uploadImg', 'upload_image', 'uploadImage', 'audit_image_url', 'auditImageUrl', 'image_url', 'imageUrl', 'screenshot_url', 'screenshotUrl'],
         'note' => ['note', 'remark', 'memo', 'description', 'desc'],
     ];
 

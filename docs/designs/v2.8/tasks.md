@@ -72,7 +72,7 @@
   3. `grep -n "icp/infosec-dns/screenshot\\|漏覆盖截图保存" migrations/m260606_000200_seed_infosec_dns_screenshot_rbac_action.php` → 能命中新 RBAC action URL 与标题
 
 ## task-04 · infosec 接收链路支持 upload_img 截图字段
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - common/services/infosec/InfosecDnsPayloadService.php
