@@ -15,6 +15,7 @@ $toolItems = [
         'url' => ['/icp/tool/ip-query'],
         'available' => true,
         'icon' => 'fas fa-network-wired',
+        'meta' => '本地处理',
     ],
     [
         'title' => '备案查询',
@@ -22,18 +23,21 @@ $toolItems = [
         'url' => ['/icp/tool/icp-query'],
         'available' => true,
         'icon' => 'fas fa-search',
+        'meta' => '接口查询',
     ],
     [
         'title' => '机构查询',
         'description' => '后续恢复，当前不提供查询、筛选或状态操作。',
         'available' => false,
         'icon' => 'fas fa-building',
+        'meta' => '规划中',
     ],
     [
         'title' => '信安漏覆盖',
         'description' => '后续恢复，当前不提供查询、筛选或状态操作。',
         'available' => false,
         'icon' => 'fas fa-shield-alt',
+        'meta' => '规划中',
     ],
 ];
 ?>
@@ -45,20 +49,29 @@ $toolItems = [
                     <h3 class="card-title">ICP 业务入口</h3>
                 </div>
                 <div class="card-body">
-                    <p class="icp-tool-panel-note mb-4">
-                        当前已接入 IP 查询和备案查询，其余工具会在后续版本继续补齐。
-                    </p>
+                    <div class="icp-tool-entry-intro mb-4">
+                        <div>
+                            <div class="icp-tool-entry-kicker">工具集合</div>
+                            <p class="icp-tool-panel-note">
+                                当前已接入 IP 查询和备案查询，其余工具保留入口状态，避免误触发未接入流程。
+                            </p>
+                        </div>
+                        <span class="badge badge-light icp-tool-entry-total">2 个已接入</span>
+                    </div>
 
                     <div class="icp-tool-entry-grid">
                         <?php foreach ($toolItems as $item): ?>
-                            <div class="icp-tool-entry-card<?= empty($item['available']) ? ' is-disabled' : '' ?>">
+                            <div class="icp-tool-entry-card<?= !empty($item['available']) ? ' is-available' : ' is-disabled' ?>">
                                 <div class="icp-tool-entry-header">
                                     <span class="icp-tool-entry-icon" aria-hidden="true">
                                         <i class="<?= Html::encode($item['icon']) ?>"></i>
                                     </span>
-                                    <span class="badge <?= !empty($item['available']) ? 'badge-success' : 'badge-secondary' ?> icp-tool-entry-status">
-                                        <?= !empty($item['available']) ? '已接入' : '暂未接入' ?>
-                                    </span>
+                                    <div class="icp-tool-entry-badges">
+                                        <span class="badge badge-light icp-tool-entry-meta"><?= Html::encode($item['meta']) ?></span>
+                                        <span class="badge <?= !empty($item['available']) ? 'badge-success' : 'badge-secondary' ?> icp-tool-entry-status">
+                                            <?= !empty($item['available']) ? '已接入' : '暂未接入' ?>
+                                        </span>
+                                    </div>
                                 </div>
                                 <h4 class="icp-tool-entry-title mt-3"><?= Html::encode($item['title']) ?></h4>
                                 <p class="icp-tool-entry-description"><?= Html::encode($item['description']) ?></p>

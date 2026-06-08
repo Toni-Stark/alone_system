@@ -30,6 +30,33 @@ body.icp-admin {
     max-width: 1100px;
 }
 
+.icp-tool-entry-intro {
+    align-items: flex-start;
+    background: #f6fbfd;
+    border: 1px solid #d6e8ef;
+    border-radius: 8px;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 1rem;
+}
+
+.icp-tool-entry-kicker,
+.icp-tool-panel-kicker {
+    color: #176b87;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 0.25rem;
+}
+
+.icp-tool-entry-total {
+    border: 1px solid #bad7e0;
+    color: #176b87;
+    flex: 0 0 auto;
+    font-weight: 700;
+}
+
 .icp-tool-entry-grid {
     display: grid;
     gap: 1rem;
@@ -47,6 +74,10 @@ body.icp-admin {
     padding: 1rem;
 }
 
+.icp-tool-entry-card.is-available {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
 .icp-tool-entry-card.is-disabled {
     background: #f7f9fc;
     color: #667085;
@@ -57,6 +88,13 @@ body.icp-admin {
     display: flex;
     gap: 0.75rem;
     justify-content: space-between;
+}
+
+.icp-tool-entry-badges {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
 }
 
 .icp-tool-entry-title {
@@ -101,6 +139,17 @@ body.icp-admin {
     margin-top: auto;
 }
 
+.icp-tool-entry-actions .btn {
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.icp-tool-entry-meta {
+    border: 1px solid #d0d5dd;
+    color: #475467;
+    white-space: nowrap;
+}
+
 .icp-tool-entry-status {
     white-space: nowrap;
 }
@@ -109,6 +158,14 @@ body.icp-admin {
     color: #667085;
     font-size: 0.875rem;
     margin: 0;
+}
+
+.icp-input-helper {
+    color: #667085;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    margin-top: 0.45rem;
+    overflow-wrap: anywhere;
 }
 
 .icp-ip-query-layout {
@@ -121,9 +178,11 @@ body.icp-admin {
 }
 
 .icp-ip-query-card {
+    border-color: #d8e0ea;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    min-width: 0;
 }
 
 .icp-ip-query-card .card-header,
@@ -146,7 +205,19 @@ body.icp-admin {
     flex-direction: column;
 }
 
+.icp-ip-query-field label,
+.icp-query-field label {
+    color: #344054;
+    font-size: 0.875rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+}
+
 .icp-ip-query-textarea {
+    border-color: #cfd8e6;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.875rem;
+    line-height: 1.45;
     min-height: 15rem;
     resize: vertical;
 }
@@ -160,10 +231,11 @@ body.icp-admin {
 }
 
 .icp-ip-query-alert-slot {
-    min-height: 3.5rem;
+    min-height: 3.25rem;
 }
 
 .icp-ip-query-alert {
+    border-left: 4px solid #f59e0b;
     margin-bottom: 1rem;
 }
 
@@ -175,23 +247,16 @@ body.icp-admin {
 }
 
 .icp-ip-query-action {
+    border-radius: 6px;
+    font-weight: 600;
     white-space: nowrap;
 }
 
-@media (max-width: 575.98px) {
-    .icp-ip-query-textarea,
-    .icp-ip-query-textarea-ranges,
-    .icp-ip-query-textarea-workspace {
-        min-height: 12rem;
-    }
-
-    .icp-ip-query-actions {
-        flex-direction: column;
-    }
-
-    .icp-ip-query-action {
-        width: 100%;
-    }
+.icp-ip-query-result-panel {
+    background: #f8fafc;
+    border: 1px solid #e4e7ec;
+    border-radius: 8px;
+    padding: 0.875rem;
 }
 
 .icp-query-layout {
@@ -204,9 +269,11 @@ body.icp-admin {
 }
 
 .icp-query-card {
+    border-color: #d8e0ea;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    min-width: 0;
 }
 
 .icp-query-content {
@@ -221,6 +288,10 @@ body.icp-admin {
 }
 
 .icp-query-textarea {
+    border-color: #cfd8e6;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.875rem;
+    line-height: 1.45;
     min-height: 27rem;
     resize: vertical;
 }
@@ -233,13 +304,15 @@ body.icp-admin {
     border: 1px solid #d0d5dd;
     color: #344054;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .icp-query-alert-slot {
-    min-height: 3.5rem;
+    min-height: 3.25rem;
 }
 
 .icp-query-alert {
+    border-left-width: 4px;
     margin-bottom: 1rem;
 }
 
@@ -250,6 +323,8 @@ body.icp-admin {
 }
 
 .icp-query-submit {
+    border-radius: 6px;
+    font-weight: 600;
     min-width: 7.5rem;
     white-space: nowrap;
 }
@@ -263,28 +338,60 @@ body.icp-admin {
 
 .icp-query-empty {
     align-items: center;
-    border: 1px dashed #d0d5dd;
-    border-radius: 0.25rem;
+    background: #ffffff;
+    border: 1px dashed #b8c4d4;
+    border-radius: 8px;
     display: flex;
+    justify-content: center;
     min-height: 10rem;
     padding: 1rem;
     text-align: center;
 }
 
 .icp-query-table-wrap {
+    border: 1px solid #d8e0ea;
+    border-radius: 8px;
     min-height: 10rem;
+    overflow: auto;
 }
 
 .icp-query-table th {
+    background: #f3f7fc;
     color: #344054;
+    font-weight: 700;
     white-space: nowrap;
 }
 
 .icp-query-result-surface {
+    background: #f8fafc;
+    border: 1px solid #e4e7ec;
+    border-radius: 8px;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     gap: 0.75rem;
+    min-width: 0;
+    padding: 0.875rem;
+}
+
+.icp-query-result-header {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    justify-content: space-between;
+}
+
+.icp-query-result-title {
+    color: #172033;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.icp-query-result-caption {
+    color: #667085;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
 }
 
 .icp-query-domain-cell,
@@ -300,12 +407,49 @@ body.icp-admin {
 }
 
 @media (max-width: 575.98px) {
+    .icp-tool-entry-intro {
+        flex-direction: column;
+    }
+
+    .icp-tool-entry-total,
+    .icp-tool-entry-actions .btn {
+        width: 100%;
+    }
+
+    .icp-tool-entry-badges {
+        align-items: flex-start;
+    }
+
+    .icp-ip-query-textarea,
+    .icp-ip-query-textarea-ranges,
+    .icp-ip-query-textarea-workspace {
+        min-height: 12rem;
+    }
+
+    .icp-ip-query-actions {
+        flex-direction: column;
+    }
+
+    .icp-ip-query-action {
+        width: 100%;
+    }
+
     .icp-query-textarea {
         min-height: 14rem;
     }
 
+    .icp-query-meta {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+
     .icp-query-submit {
         width: 100%;
+    }
+
+    .icp-query-result-surface,
+    .icp-ip-query-result-panel {
+        padding: 0.75rem;
     }
 }
 
