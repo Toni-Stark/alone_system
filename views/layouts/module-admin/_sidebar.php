@@ -107,6 +107,10 @@ $urlPathMatches = static function (string $url, string $requestPath): bool {
     $path = trim($path, '/');
     $requestPath = trim($requestPath, '/');
 
+    if (strpos($path, '/') === false) {
+        return $requestPath === $path;
+    }
+
     return $path !== '' && ($requestPath === $path || strpos($requestPath, $path . '/') === 0);
 };
 

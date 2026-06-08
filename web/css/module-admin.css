@@ -12,7 +12,7 @@ body.module-admin .wrapper {
 }
 
 body.module-admin .main-sidebar {
-    background-color: #277be1;
+    background-color: #2472de;
     box-shadow: none !important;
     width: 230px;
 }
@@ -64,6 +64,18 @@ body.module-admin .content {
 
 body.module-admin .main-header {
     border-bottom-color: #e4e9ef;
+    background-color: #2472de;
+}
+/*@media (min-width: 768px) {*/
+/*    body:not(.sidebar-mini-md):not(.sidebar-mini-xs):not(.layout-top-nav) .content-wrapper, body:not(.sidebar-mini-md):not(.sidebar-mini-xs):not(.layout-top-nav) .main-footer, body:not(.sidebar-mini-md):not(.sidebar-mini-xs):not(.layout-top-nav) .main-header {*/
+/*        margin-left: 230px;*/
+/*    }*/
+/*}*/
+.navbar-text-white .navbar-nav .nav-link {
+    color:#ffffff;
+}
+.navbar-text-white .navbar-text {
+    color:#ffffff;
 }
 
 body.module-admin .main-footer {
