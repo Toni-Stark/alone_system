@@ -418,7 +418,7 @@ body.module-admin {
 body.module-admin .card,
 body.module-admin .admin-card {
     border: 1px solid var(--admin-border-soft);
-    border-radius: 8px;
+    /*border-radius: 8px;*/
     box-shadow: 0 1px 2px rgba(15, 34, 96, 0.04);
 }
 
@@ -552,14 +552,28 @@ body.module-admin .table-responsive {
     overflow: auto;
 }
 
+body.module-admin .card-body.p-0 > .table-responsive,
+body.module-admin .infosec-dns-table-wrap {
+    border: 0;
+    border-radius: 0;
+}
+
 body.module-admin .admin-table-container .table,
 body.module-admin .table-responsive .table {
+    border: 0;
+    border-collapse: collapse;
     margin-bottom: 0;
+}
+
+body.module-admin .table-responsive .table-bordered {
+    border: 0;
 }
 
 body.module-admin .admin-table-container .table thead th,
 body.module-admin .table-responsive .table thead th {
     background: #f7f9fc;
+    border-color: var(--admin-border);
+    border-top: 0;
     border-bottom-width: 1px;
     color: #344054;
     font-size: 13px;
@@ -570,8 +584,27 @@ body.module-admin .table-responsive .table thead th {
 
 body.module-admin .admin-table-container .table td,
 body.module-admin .table-responsive .table td {
+    border-color: var(--admin-border);
     color: var(--admin-text);
     vertical-align: middle;
+}
+
+body.module-admin .table-responsive .table-bordered th:first-child,
+body.module-admin .table-responsive .table-bordered td:first-child {
+    border-left: 0;
+}
+
+body.module-admin .table-responsive .table-bordered th:last-child,
+body.module-admin .table-responsive .table-bordered td:last-child {
+    border-right: 0;
+}
+
+body.module-admin .table-responsive .table-bordered tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+body.module-admin .card-body.p-0 + .card-footer {
+    border-top-color: var(--admin-border);
 }
 
 body.module-admin .admin-table-container code,
