@@ -232,7 +232,8 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
         <div class="card-header d-flex align-items-center justify-content-between infosec-dns-card-header">
             <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现筛选') ?></h3>
             <span class="badge badge-light infosec-dns-total">
-                <?= Html::encode('共 ' . $totalCount . ' 条') ?>
+                <span><?= Html::encode('共 ' . $totalCount . ' 条') ?></span>
+                <span class="infosec-dns-total-page"><?= Html::encode('本页 ' . $currentPageCount . ' 条') ?></span>
             </span>
         </div>
         <div class="card-body">
@@ -340,9 +341,9 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                     </div>
                 </div>
                 <div class="infosec-dns-filter-actions">
-                    <?= Html::submitButton('筛选', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('重置', $indexUrl, ['class' => 'btn btn-outline-secondary']) ?>
-                    <button class="btn btn-outline-success"
+                    <?= Html::submitButton('筛选', ['class' => 'btn btn-primary infosec-dns-action-btn']) ?>
+                    <?= Html::a('重置', $indexUrl, ['class' => 'btn btn-outline-secondary infosec-dns-action-btn']) ?>
+                    <button class="btn btn-outline-success infosec-dns-action-btn"
                             type="submit"
                             formaction="<?= Html::encode($exportUrl) ?>"
                             formmethod="post"
@@ -388,11 +389,11 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                     <tr>
                         <th scope="col" class="infosec-dns-check-cell">
                             <label class="infosec-dns-check-label">
-                                <?= Html::checkbox('select_all', false, [
-                                    'value' => '1',
-                                    'data-role' => 'select-all',
-                                    'aria-label' => '全选当前页',
-                                ]) ?>
+                                <input type="checkbox"
+                                       name="select_all"
+                                       value="1"
+                                       data-role="select-all"
+                                       aria-label="<?= Html::encode('全选当前页') ?>">
                                 <span class="sr-only"><?= Html::encode('全选当前页') ?></span>
                             </label>
                         </th>
@@ -434,44 +435,77 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 ]) ?>
                             </td>
                             <td class="infosec-dns-id-cell">
-                                <?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?>
+                                <strong><?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?></strong>
                                 <div class="text-muted"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->isp)) ?></div>
-                                <div class="text-muted"><?= Html::encode($merchantLabel($model)) ?></div>
-                                <div class="text-muted"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
+                                <div class="infosec-dns-meta-line">
+                                    <span class="infosec-dns-meta-label"><?= Html::encode('运营商') ?></span>
+                                    <span><?= Html::encode($displayText($model->isp)) ?></span>
+                                </div>
+                                <div class="infosec-dns-meta-line text-muted">
+                                    <span class="infosec-dns-meta-label"><?= Html::encode('来源') ?></span>
+                                    <span><?= Html::encode($merchantLabel($model)) ?></span>
+                                </div>
+                                <div class="infosec-dns-meta-line text-muted">
+                                    <span class="infosec-dns-meta-label"><?= Html::encode('批次') ?></span>
+                                    <span><?= Html::encode($displayText($model->batch_no)) ?></span>
+                                </div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->ip)) ?></div>
+                                <div class="infosec-dns-meta-line">
+                                    <span class="infosec-dns-meta-label"><?= Html::encode('IP') ?></span>
+                                    <span><?= Html::encode($displayText($model->ip)) ?></span>
+                                </div>
                                 <div class="infosec-dns-port-cell">
-                                    <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
+                                    <span class="badge badge-light"><?= Html::encode('端口 ' . (int)$model->port_active_num) ?></span>
                                     <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
                                 </div>
-                                <div class="text-muted"><?= Html::encode($location) ?></div>
+                                <div class="infosec-dns-meta-line text-muted">
+                                    <span class="infosec-dns-meta-label"><?= Html::encode('地域') ?></span>
+                                    <span><?= Html::encode($location) ?></span>
+                                </div>
                             </td>
                             <td class="infosec-dns-domain-cell">
                                 <?= $renderDomainLinks($domains) ?>
                             </td>
                             <td class="infosec-dns-status-stack">
-                                <div><?= $renderBadge('is_export', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?></div>
-                                <div><?= $renderBadge('status', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?></div>
-                                <div><?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?></div>
+                                <div>
+                                    <span class="infosec-dns-status-label"><?= Html::encode('导出') ?></span>
+                                    <?= $renderBadge('is_export', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?>
+                                </div>
+                                <div>
+                                    <span class="infosec-dns-status-label"><?= Html::encode('业务') ?></span>
+                                    <?= $renderBadge('status', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?>
+                                </div>
+                                <div>
+                                    <span class="infosec-dns-status-label"><?= Html::encode('处理') ?></span>
+                                    <?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?>
+                                </div>
                             </td>
                             <td class="infosec-dns-date-cell">
                                 <?= Html::encode($foundTime($model)) ?>
                             </td>
                             <td class="infosec-dns-action-cell">
                                 <?php if ($pluginVerifyUrl !== ''): ?>
-                                    <?= Html::button(Html::encode('插件研判'), [
-                                        'type' => 'button',
-                                        'class' => 'btn btn-sm btn-outline-info',
-                                        'data-role' => 'plugin-verify',
-                                        'data-plugin-verify-url' => $pluginVerifyUrl,
-                                        'aria-label' => '插件研判 ID ' . (int)$model->id,
-                                    ]) ?>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info infosec-dns-plugin-button"
+                                            data-role="plugin-verify"
+                                            data-plugin-verify-url="<?= Html::encode($pluginVerifyUrl) ?>"
+                                            aria-label="<?= Html::encode('插件研判 ID ' . (int)$model->id) ?>">
+                                        <?= Html::encode('插件研判') ?>
+                                    </button>
                                 <?php else: ?>
-                                    <span class="text-muted"><?= Html::encode('-') ?></span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary infosec-dns-plugin-button"
+                                            data-role="plugin-verify"
+                                            data-plugin-verify-url=""
+                                            disabled
+                                            aria-disabled="true"
+                                            aria-label="<?= Html::encode('插件研判不可用 ID ' . (int)$model->id) ?>"
+                                            title="<?= Html::encode('当前记录暂不支持插件研判') ?>">
+                                        <?= Html::encode('插件研判') ?>
+                                    </button>
                                 <?php endif; ?>
                             </td>
                         </tr>

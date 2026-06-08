@@ -992,7 +992,7 @@ $viewRules = [
     '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
     '/data-first-url/' => 'first URL row data hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
-    '/[\'"]data-role[\'"]\s*=>\s*[\'"]plugin-verify[\'"]/' => 'plugin verify button hook',
+    '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]plugin-verify[\'"]|data-role\s*=\s*[\'"]plugin-verify[\'"])/' => 'plugin verify button hook',
     '/data-plugin-verify-url/' => 'plugin verify URL hook',
     '/\$pluginVerifyUrls/' => 'plugin verify URL view input',
 ];
