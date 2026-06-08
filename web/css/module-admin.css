@@ -565,6 +565,7 @@ body.module-admin .admin-card-actions {
     gap: 8px;
     justify-content: flex-end;
     margin-left: auto;
+    min-width: 0;
 }
 
 body.module-admin .admin-filter-toolbar,
@@ -885,6 +886,25 @@ body.module-admin .rbac-table-container {
     border-radius: 6px;
 }
 
+body.module-admin .rbac-list-page > [class*="col-"] {
+    min-width: 0;
+}
+
+body.module-admin .rbac-list-card {
+    border-color: #dbe4ef;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+body.module-admin .rbac-list-card .card-header {
+    min-height: 54px;
+    padding: 12px 18px;
+}
+
+body.module-admin .rbac-list-card .card-body {
+    padding: 14px 18px 18px;
+}
+
 body.module-admin .rbac-admin-table {
     font-size: 12px;
     line-height: 1.35;
@@ -902,6 +922,7 @@ body.module-admin .rbac-admin-table thead th {
 body.module-admin .rbac-admin-table td {
     background: #ffffff;
     padding: 7px 8px;
+    overflow-wrap: anywhere;
 }
 
 body.module-admin .rbac-admin-table.table-hover tbody tr:hover td {
@@ -925,6 +946,10 @@ body.module-admin .rbac-admin-table .badge {
     padding: 4px 8px;
 }
 
+body.module-admin .rbac-admin-table .admin-nowrap-cell {
+    white-space: nowrap;
+}
+
 body.module-admin .rbac-staff-table {
     min-width: 1080px;
 }
@@ -935,12 +960,22 @@ body.module-admin .rbac-action-table {
 
 body.module-admin .rbac-admin-table td:last-child .d-flex {
     gap: 4px;
+    min-width: 0;
 }
 
 body.module-admin .rbac-admin-table td:last-child .btn,
 body.module-admin .rbac-admin-table td:last-child form {
     margin-bottom: 0 !important;
     margin-right: 0 !important;
+}
+
+body.module-admin .rbac-table-actions {
+    gap: 4px;
+    max-width: 100%;
+}
+
+body.module-admin .rbac-table-actions .btn {
+    white-space: normal;
 }
 
 body.module-admin .table td.admin-empty-state,
@@ -1456,6 +1491,7 @@ body.module-admin .card-body > .list-group,
 body.module-admin .card-body > .list-group .list-group {
     display: grid;
     gap: 10px;
+    min-width: 0;
 }
 
 body.module-admin .rbac-tree .list-group-item,
@@ -1463,6 +1499,7 @@ body.module-admin .card-body > .list-group .list-group-item {
     border: 1px solid var(--admin-border-soft);
     border-radius: 8px;
     margin-bottom: 0;
+    min-width: 0;
 }
 
 body.module-admin .rbac-tree .list-group,
@@ -1478,11 +1515,25 @@ body.module-admin .rbac-tree-node {
     flex-wrap: wrap;
     gap: 10px;
     justify-content: space-between;
+    min-width: 0;
 }
 
 body.module-admin .rbac-tree-node__meta {
     color: var(--admin-muted);
     font-size: 13px;
+}
+
+body.module-admin .rbac-tree-node__main {
+    flex: 1 1 260px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body.module-admin .rbac-tree-node__actions {
+    gap: 4px;
+    justify-content: flex-end;
+    max-width: 100%;
+    min-width: 0;
 }
 
 body.module-admin .rbac-tree-page > [class*="col-"] {
@@ -1493,6 +1544,7 @@ body.module-admin .rbac-tree-page > [class*="col-"] {
 body.module-admin .rbac-tree-card {
     border-color: #dbe4ef;
     border-radius: 6px;
+    overflow: hidden;
 }
 
 body.module-admin .rbac-tree-card .card-header {
@@ -1549,6 +1601,10 @@ body.module-admin .rbac-tree-card .rbac-tree-node form {
     margin-right: 0 !important;
 }
 
+body.module-admin .rbac-tree-node__actions .btn {
+    white-space: normal;
+}
+
 body.module-admin .rbac-tree-card .rbac-tree-node .btn-sm {
     border-radius: 3px;
     font-size: 12px;
@@ -1567,9 +1623,24 @@ body.module-admin .rbac-auth-page {
     grid-template-columns: minmax(250px, 330px) minmax(0, 1fr);
 }
 
+body.module-admin .rbac-auth-sidebar,
+body.module-admin .rbac-auth-main {
+    align-content: start;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+body.module-admin .rbac-auth-sidebar .card,
+body.module-admin .rbac-auth-main .card {
+    margin-bottom: 0;
+}
+
 body.module-admin .rbac-auth-card {
     border-color: #dbe4ef;
     border-radius: 6px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 body.module-admin .rbac-auth-card .card-header {
@@ -1586,6 +1657,7 @@ body.module-admin .rbac-auth-card label {
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 5px;
+    overflow-wrap: anywhere;
 }
 
 body.module-admin .rbac-auth-card .form-control {
@@ -1607,6 +1679,7 @@ body.module-admin .rbac-auth-panel {
     border: 1px solid var(--admin-border-soft);
     border-radius: 6px;
     min-height: 160px;
+    overflow: auto;
     padding: 12px;
 }
 
@@ -1615,6 +1688,7 @@ body.module-admin #auth-action-tree .auth-level1 {
     border-radius: 6px !important;
     box-shadow: 0 1px 2px rgba(15, 34, 96, 0.04);
     margin-bottom: 10px !important;
+    min-width: 0;
 }
 
 body.module-admin #auth-action-tree .auth-level1 > .bg-light {
@@ -1628,6 +1702,7 @@ body.module-admin #auth-action-tree .auth-level1 > .bg-light {
 body.module-admin #auth-action-tree .auth-level2 {
     border-bottom: 1px solid var(--admin-border-soft);
     margin-bottom: 10px !important;
+    min-width: 0;
     padding-bottom: 8px;
 }
 
@@ -1642,6 +1717,8 @@ body.module-admin #auth-action-tree .auth-action-item {
     border-radius: 4px;
     font-size: 13px;
     margin-bottom: 6px !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 5px 8px 5px 28px;
 }
 
@@ -1649,9 +1726,23 @@ body.module-admin #auth-action-tree .auth-action-item:hover {
     background: #f7faff;
 }
 
+body.module-admin #auth-action-tree .auth-action-item code {
+    display: inline-block;
+    margin-bottom: 4px;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-all;
+}
+
+body.module-admin #auth-action-tree .custom-control-label {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
 body.module-admin #auth-staff-list .list-group-item {
     border-color: var(--admin-border-soft);
     font-size: 13px;
+    overflow-wrap: anywhere;
     padding: 10px 12px;
 }
 
@@ -1734,6 +1825,7 @@ body.module-admin .rbac-staff-form-card {
     border-color: #dbe4ef;
     border-radius: 6px;
     box-shadow: 0 3px 10px rgba(15, 34, 96, 0.05);
+    overflow: hidden;
 }
 
 body.module-admin .rbac-staff-form-card .card-header {
@@ -1812,6 +1904,8 @@ body.module-admin .rbac-staff-check-list {
     border-color: #dce5ef !important;
     border-radius: 6px !important;
     max-height: 180px;
+    min-width: 0;
+    overflow: auto;
     padding: 8px 10px !important;
 }
 
@@ -1822,7 +1916,13 @@ body.module-admin .rbac-staff-check-list label {
     font-size: 13px;
     line-height: 20px;
     margin-bottom: 2px !important;
+    min-width: 0;
     padding: 3px 4px;
+}
+
+body.module-admin .rbac-staff-check-list label span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 body.module-admin .rbac-staff-check-list label:hover {
@@ -1852,6 +1952,16 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
     height: 34px;
     line-height: 20px;
     padding: 6px 14px;
+}
+
+body.module-admin .rbac-staff-form-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.module-admin .rbac-staff-form-actions .btn,
+body.module-admin .rbac-staff-form-actions .btn-link {
+    margin-left: 0 !important;
 }
 
 @media (max-width: 767.98px) {
@@ -1906,6 +2016,10 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
         grid-template-columns: 1fr;
     }
 
+    body.module-admin .rbac-auth-save-button {
+        width: 100%;
+    }
+
     body.module-admin .admin-profile-grid,
     body.module-admin .admin-profile-fields {
         grid-template-columns: 1fr;
@@ -1919,6 +2033,31 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
     body.module-admin .card-body > .list-group .d-flex {
         align-items: flex-start !important;
         flex-direction: column;
+    }
+
+    body.module-admin .rbac-tree .list-group,
+    body.module-admin .card-body > .list-group .list-group {
+        margin-left: 10px;
+        padding-left: 10px;
+    }
+
+    body.module-admin .rbac-tree-node__main,
+    body.module-admin .rbac-tree-node__actions {
+        width: 100%;
+    }
+
+    body.module-admin .rbac-tree-node__actions {
+        justify-content: flex-start;
+    }
+
+    body.module-admin .rbac-staff-form-actions {
+        align-items: stretch !important;
+        flex-direction: column;
+    }
+
+    body.module-admin .rbac-staff-form-actions .btn,
+    body.module-admin .rbac-staff-form-actions .btn-link {
+        width: 100%;
     }
 }
 body.module-admin .btn-outline-secondary {

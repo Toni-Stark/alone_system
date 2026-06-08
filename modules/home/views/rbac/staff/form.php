@@ -119,7 +119,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
                         <div><?= $this->render('../_status', ['status' => (int)$model->status]) ?></div>
                     </div>
                 </div>
-                <div class="card-footer d-flex align-items-center">
+                <div class="card-footer d-flex align-items-center rbac-staff-form-actions">
                     <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
                     <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-link ml-2']) ?>
                 </div>

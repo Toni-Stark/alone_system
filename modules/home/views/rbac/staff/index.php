@@ -27,7 +27,7 @@ $error = Yii::$app->session->getFlash('error');
 
 <div class="row rbac-list-page rbac-staff-page">
     <div class="col-lg-12">
-        <div class="card">
+        <div class="card rbac-list-card rbac-staff-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">员工列表</h3>
                 <div class="admin-card-actions">
@@ -109,11 +109,11 @@ $error = Yii::$app->session->getFlash('error');
                                 </td>
                                 <td class="admin-nowrap-cell"><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
                                 <td>
-                                    <div class="d-flex flex-wrap align-items-center">
+                                    <div class="d-flex flex-wrap align-items-center rbac-table-actions">
                                         <a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('update', ['id' => $staffId])) ?>">
                                             编辑
                                         </a>
-                                        <?= Html::beginForm($rbacRoute('status', ['id' => $staffId]), 'post', ['class' => 'd-inline-block mb-1']) ?>
+                                        <?= Html::beginForm($rbacRoute('status', ['id' => $staffId]), 'post', ['class' => 'd-inline-block mb-1 rbac-status-form']) ?>
                                             <?= Html::hiddenInput('status', $isActive ? RbacDefaults::STATUS_INACTIVE : RbacDefaults::STATUS_ACTIVE) ?>
                                             <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-staff-status-submit="1">
                                                 <?= Html::encode($isActive ? '禁用' : '启用') ?>
