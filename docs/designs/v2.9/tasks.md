@@ -148,7 +148,7 @@
   3. `! grep -R -n -E "['\\\"]?/home/(icp/)?rbac|module_name['\\\"]?[[:space:]]*=>[[:space:]]*['\\\"]icp" modules/home/views/rbac` → 无硬编码旧 RBAC 入口命中且命令退出码为 0
 
 ## task-07 · 补充 UI 静态检查与回归入口
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04, task-05, task-06
 - 文件范围:
   - tests/icp/IcpAdminUiStaticCheck.php (新建)

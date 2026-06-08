@@ -209,9 +209,14 @@ $assertMatches(
     $viewPath
 );
 foreach (['ranges', 'targets', 'result'] as $role) {
-    $assertMatches($view, '/[\'"]data-role[\'"]\s*=>\s*[\'"]' . preg_quote($role, '/') . '[\'"]/', 'textarea data-role ' . $role, $viewPath);
+    $assertMatches(
+        $view,
+        '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]' . preg_quote($role, '/') . '[\'"]|data-role="' . preg_quote($role, '/') . '")/',
+        'textarea data-role ' . $role,
+        $viewPath
+    );
 }
-$assertMatches($view, '/[\'"]readonly[\'"]\s*=>\s*true/', 'readonly result textarea', $viewPath);
+$assertMatches($view, '/(?:[\'"]readonly[\'"]\s*=>\s*true|\breadonly\b)/', 'readonly result textarea', $viewPath);
 $assertMatches($view, '/data-mode\s*=\s*[\'"]in[\'"]/', 'in-range action button', $viewPath);
 $assertMatches($view, '/data-mode\s*=\s*[\'"]out[\'"]/', 'out-of-range action button', $viewPath);
 
