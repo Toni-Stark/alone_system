@@ -199,7 +199,7 @@ $renderItems = function (array $items) use (&$renderItems) {
         <span class="brand-text font-weight-light"><?= Html::encode($brandLabel) ?></span>
     </a>
     <div class="sidebar">
-        <nav class="mt-2">
+        <nav>
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
                 <?php $renderItems($menuItems); ?>
             </ul>
