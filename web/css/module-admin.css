@@ -502,18 +502,25 @@ body.module-admin {
     --admin-text: #1f2937;
     --admin-muted: #667085;
     --admin-accent: #176b87;
+    --admin-accent-hover: #12566d;
     --admin-accent-soft: #e7f4f7;
     --admin-success: #198754;
+    --admin-success-soft: #e8f5ee;
     --admin-warning: #b7791f;
+    --admin-warning-soft: #fff4df;
     --admin-danger: #c2410c;
+    --admin-danger-soft: #fff1eb;
+    --admin-focus-ring: 0 0 0 2px rgba(23, 107, 135, 0.16);
     --admin-shadow: 0 10px 24px rgba(15, 34, 96, 0.08);
 }
 
 body.module-admin .card,
 body.module-admin .admin-card {
+    background: var(--admin-surface);
     border: 1px solid var(--admin-border-soft);
-    /*border-radius: 8px;*/
+    border-radius: 8px;
     box-shadow: 0 1px 2px rgba(15, 34, 96, 0.04);
+    overflow: hidden;
 }
 
 body.module-admin .card-header,
@@ -521,6 +528,9 @@ body.module-admin .admin-card-header {
     align-items: center;
     background-color: var(--admin-surface);
     border-bottom-color: var(--admin-border-soft);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     min-height: 56px;
     padding: 14px 18px;
 }
@@ -531,6 +541,21 @@ body.module-admin .admin-card-title {
     font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
+    margin-bottom: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body.module-admin .card-body,
+body.module-admin .admin-card-body {
+    padding: 18px;
+}
+
+body.module-admin .card-footer,
+body.module-admin .admin-card-footer {
+    background: #fbfcfe;
+    border-top-color: var(--admin-border-soft);
+    padding: 12px 18px;
 }
 
 body.module-admin .admin-card-actions {
@@ -552,12 +577,17 @@ body.module-admin .card-body > .form-inline:first-child {
     flex-wrap: wrap;
     gap: var(--admin-list-gap-y) var(--admin-list-gap-x);
     margin-bottom: 12px;
+    min-width: 0;
     padding: 0;
 }
 
 body.module-admin .admin-filter-toolbar .form-group,
 body.module-admin .card-body > .form-inline:first-child .form-group {
+    display: flex;
+    flex: 1 1 180px;
+    flex-direction: column;
     margin-bottom: 0;
+    min-width: 0;
 }
 
 body.module-admin .admin-filter-toolbar .form-control,
@@ -569,6 +599,13 @@ body.module-admin .card-body > .form-inline:first-child .form-control {
     min-height: var(--admin-control-height);
     min-width: 160px;
     padding: 5px 10px;
+}
+
+body.module-admin .admin-filter-toolbar .form-control:focus,
+body.module-admin .card-body > .form-inline:first-child .form-control:focus,
+body.module-admin .infosec-dns-filter-grid .form-control:focus {
+    border-color: var(--admin-accent);
+    box-shadow: var(--admin-focus-ring);
 }
 
 body.module-admin .admin-filter-toolbar select.form-control,
@@ -585,6 +622,67 @@ body.module-admin .card-body > .form-inline:first-child .btn {
     line-height: 20px;
     padding: 6px 12px;
     white-space: nowrap;
+}
+
+body.module-admin .btn {
+    border-radius: var(--admin-control-radius);
+    font-weight: 600;
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
+}
+
+body.module-admin .btn:focus,
+body.module-admin .btn.focus {
+    box-shadow: var(--admin-focus-ring);
+}
+
+body.module-admin .btn-primary {
+    background-color: var(--admin-accent);
+    border-color: var(--admin-accent);
+}
+
+body.module-admin .btn-primary:hover,
+body.module-admin .btn-primary:focus {
+    background-color: var(--admin-accent-hover);
+    border-color: var(--admin-accent-hover);
+}
+
+body.module-admin .btn-outline-primary {
+    border-color: var(--admin-accent);
+    color: var(--admin-accent);
+}
+
+body.module-admin .btn-outline-primary:hover,
+body.module-admin .btn-outline-primary:focus {
+    background-color: var(--admin-accent);
+    border-color: var(--admin-accent);
+    color: #ffffff;
+}
+
+body.module-admin .btn-secondary,
+body.module-admin .btn-outline-secondary {
+    border-color: #cfd7e3;
+}
+
+body.module-admin .btn-outline-secondary {
+    color: #475467;
+}
+
+body.module-admin .btn-outline-secondary:hover,
+body.module-admin .btn-outline-secondary:focus {
+    background-color: #eef2f6;
+    border-color: #b8c4d2;
+    color: var(--admin-text);
+}
+
+body.module-admin .btn-danger {
+    background-color: var(--admin-danger);
+    border-color: var(--admin-danger);
+}
+
+body.module-admin .btn:disabled,
+body.module-admin .btn.disabled {
+    cursor: not-allowed;
+    opacity: .58;
 }
 
 body.module-admin .infosec-dns-filter-card .card-body {
@@ -643,6 +741,7 @@ body.module-admin .table-responsive {
     background: var(--admin-surface);
     border: 1px solid var(--admin-border-soft);
     border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 34, 96, 0.03);
     overflow: auto;
 }
 
@@ -657,6 +756,7 @@ body.module-admin .table-responsive .table {
     border: 0;
     border-collapse: collapse;
     margin-bottom: 0;
+    min-width: 100%;
 }
 
 body.module-admin .table-responsive .table-bordered {
@@ -672,6 +772,7 @@ body.module-admin .table-responsive .table thead th {
     color: #344054;
     font-size: 13px;
     font-weight: 600;
+    padding: 10px 12px;
     vertical-align: middle;
     white-space: nowrap;
 }
@@ -680,7 +781,13 @@ body.module-admin .admin-table-container .table td,
 body.module-admin .table-responsive .table td {
     border-color: var(--admin-border);
     color: var(--admin-text);
+    padding: 10px 12px;
     vertical-align: middle;
+}
+
+body.module-admin .admin-table-container .table-hover tbody tr:hover td,
+body.module-admin .table-responsive .table-hover tbody tr:hover td {
+    background: #f8fbff;
 }
 
 body.module-admin .table-responsive .table-bordered th:first-child,
@@ -713,6 +820,7 @@ body.module-admin .admin-long-text-cell {
     min-width: 180px;
     overflow-wrap: anywhere;
     white-space: normal;
+    word-break: break-word;
 }
 
 body.module-admin .admin-nowrap-cell {
@@ -722,15 +830,21 @@ body.module-admin .admin-nowrap-cell {
 body.module-admin .admin-status-badge,
 body.module-admin .badge {
     border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 5px 9px;
+    white-space: normal;
 }
 
 body.module-admin .admin-status-badge.is-active,
 body.module-admin .badge-success {
-    background-color: #e8f5ee;
+    background-color: var(--admin-success-soft);
     color: var(--admin-success);
 }
 
@@ -742,13 +856,13 @@ body.module-admin .badge-secondary {
 
 body.module-admin .admin-status-badge.is-warning,
 body.module-admin .badge-warning {
-    background-color: #fff4df;
+    background-color: var(--admin-warning-soft);
     color: var(--admin-warning);
 }
 
 body.module-admin .admin-status-badge.is-danger,
 body.module-admin .badge-danger {
-    background-color: #fff1eb;
+    background-color: var(--admin-danger-soft);
     color: var(--admin-danger);
 }
 
@@ -763,6 +877,7 @@ body.module-admin .admin-empty-state {
     min-height: 128px;
     padding: 24px;
     text-align: center;
+    width: 100%;
 }
 
 body.module-admin .rbac-table-container {
@@ -845,7 +960,42 @@ body.module-admin .admin-pagination {
 }
 
 body.module-admin .admin-pagination .pagination {
+    flex-wrap: wrap;
+    gap: 4px;
     margin-bottom: 0;
+}
+
+body.module-admin .admin-pagination .page-link,
+body.module-admin .pagination .page-link {
+    border-color: var(--admin-border);
+    color: var(--admin-accent);
+    min-width: 34px;
+    text-align: center;
+}
+
+body.module-admin .admin-pagination .page-link:hover,
+body.module-admin .pagination .page-link:hover {
+    background: var(--admin-accent-soft);
+    border-color: #b9dbe3;
+    color: var(--admin-accent-hover);
+}
+
+body.module-admin .admin-pagination .page-link:focus,
+body.module-admin .pagination .page-link:focus {
+    box-shadow: var(--admin-focus-ring);
+}
+
+body.module-admin .admin-pagination .page-item.active .page-link,
+body.module-admin .pagination .page-item.active .page-link {
+    background: var(--admin-accent);
+    border-color: var(--admin-accent);
+    color: #ffffff;
+}
+
+body.module-admin .admin-pagination .page-item.disabled .page-link,
+body.module-admin .pagination .page-item.disabled .page-link {
+    background: #f5f7fb;
+    color: #98a2b3;
 }
 
 body.module-admin .admin-batch-actions {
@@ -867,6 +1017,11 @@ body.module-admin .admin-batch-actions__controls {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+body.module-admin .admin-batch-actions .btn,
+body.module-admin .admin-batch-actions__controls .btn {
+    min-height: 32px;
 }
 
 body.module-admin.application-selection-page {
@@ -1710,6 +1865,28 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
         flex-direction: column;
     }
 
+    body.module-admin .card-header,
+    body.module-admin .admin-card-header,
+    body.module-admin .card-footer,
+    body.module-admin .admin-card-footer,
+    body.module-admin .admin-pagination,
+    body.module-admin .admin-batch-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    body.module-admin .admin-card-actions,
+    body.module-admin .admin-batch-actions__controls {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    body.module-admin .admin-filter-toolbar .form-group,
+    body.module-admin .card-body > .form-inline:first-child .form-group {
+        flex-basis: auto;
+        width: 100%;
+    }
+
     body.module-admin .admin-filter-toolbar .form-control,
     body.module-admin .card-body > .form-inline:first-child .form-control,
     body.module-admin .infosec-dns-filter-grid .form-control,
@@ -1718,6 +1895,11 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
     body.module-admin .infosec-dns-filter-actions .btn {
         margin-right: 0 !important;
         width: 100%;
+    }
+
+    body.module-admin .admin-pagination .pagination,
+    body.module-admin .pagination {
+        justify-content: flex-start;
     }
 
     body.module-admin .rbac-auth-layout {
@@ -1739,6 +1921,6 @@ body.module-admin .rbac-staff-form-card .card-footer .btn {
         flex-direction: column;
     }
 }
-.btn-outline-secondary {
+body.module-admin .btn-outline-secondary {
     border: 1px solid #ced4da;
 }
