@@ -312,11 +312,12 @@ body.icp-admin {
 .infosec-dns-page {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 8px;
 }
 
 .infosec-dns-filter-card,
 .infosec-dns-list-card {
+    margin-bottom: 0;
     min-width: 0;
 }
 
@@ -538,15 +539,16 @@ body.icp-admin {
 }
 
 .infosec-dns-status-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
     min-width: 11rem;
 }
 
 .infosec-dns-status-stack > div {
     max-width: 100%;
     min-width: 0;
+}
+
+.infosec-dns-status-stack > div + div {
+    margin-top: 0.35rem;
 }
 
 .infosec-dns-status-stack .badge {

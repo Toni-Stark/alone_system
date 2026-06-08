@@ -671,6 +671,69 @@ body.module-admin .admin-empty-state {
     text-align: center;
 }
 
+body.module-admin .rbac-table-container {
+    border-color: #d8e1ec;
+    border-radius: 6px;
+}
+
+body.module-admin .rbac-admin-table {
+    font-size: 12px;
+    line-height: 1.35;
+    table-layout: fixed;
+}
+
+body.module-admin .rbac-admin-table thead th {
+    background: #f3f7fc;
+    color: #172033;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 8px;
+}
+
+body.module-admin .rbac-admin-table td {
+    background: #ffffff;
+    padding: 7px 8px;
+}
+
+body.module-admin .rbac-admin-table.table-hover tbody tr:hover td {
+    background: #f8fbff;
+}
+
+body.module-admin .rbac-admin-table .admin-long-text-cell {
+    max-width: none;
+    min-width: 0;
+}
+
+body.module-admin .rbac-admin-table .btn-sm {
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.25;
+    padding: 4px 7px;
+}
+
+body.module-admin .rbac-admin-table .badge {
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+body.module-admin .rbac-staff-table {
+    min-width: 1080px;
+}
+
+body.module-admin .rbac-action-table {
+    min-width: 1200px;
+}
+
+body.module-admin .rbac-admin-table td:last-child .d-flex {
+    gap: 4px;
+}
+
+body.module-admin .rbac-admin-table td:last-child .btn,
+body.module-admin .rbac-admin-table td:last-child form {
+    margin-bottom: 0 !important;
+    margin-right: 0 !important;
+}
+
 body.module-admin .table td.admin-empty-state,
 body.module-admin .table td.text-center.text-muted {
     background: #fbfdff;
