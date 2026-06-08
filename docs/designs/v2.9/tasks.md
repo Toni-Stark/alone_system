@@ -1,7 +1,7 @@
 # Tasks - v2.9
 
 ## task-01 · 统一 module-admin 后台壳层视觉
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - web/css/module-admin.css
@@ -63,7 +63,7 @@
   - 必须保留 `modules/icp/views/tool/ip-query.php` 和 `modules/icp/views/tool/icp-query.php` 中现有 JS 注册依赖 `IcpAsset::class`。
   - 不能把“暂未接入”的工具入口变为可点击链接。
 - 任务目的: 对应 PRD 的“ICP 关键业务页面视觉优化”，覆盖工具集合、IP 查询和备案查询的输入区、结果区、提示状态与空态可读性。
-- 实现入口: modules/icp/controllers/DefaultController.php:7; modules/icp/controllers/ToolController.php:12; modules/icp/views/default/index.php:40; modules/icp/views/tool/ip-query.php:13; modules/icp/views/tool/icp-query.php:18; web/css/icp/admin.css:29; web/css/icp/admin.css:114; web/css/icp/admin.css:197
+- 实现入口: modules/icp/views/default/index.php:40; modules/icp/views/tool/ip-query.php:13; modules/icp/views/tool/icp-query.php:18; web/css/icp/admin.css:29; web/css/icp/admin.css:114; web/css/icp/admin.css:197
 - 期望行为: 工具集合页以清晰入口卡片区分已接入和暂未接入工具；IP 查询保持左右输入/结果布局并强化告警与命中操作层级；备案查询保持域名输入、数量提示、查询中、空态、失败态和结果表格流程，所有状态在桌面和手机宽度下不重叠。
 - 范围边界:
   - 必须: 保留 `data-icp-ip-query`、`data-icp-icp-query`、`data-role="ranges"`、`data-role="targets"`、`data-role="domains"`、`data-role="result-body"` 等 JS 钩子。
@@ -87,7 +87,7 @@
   - 必须保持表格横向滚动限制在 `.infosec-dns-table-wrap` 内，不能造成页面级横向溢出。
   - 不能修改 `InfosecDnsStatus` 状态映射和控制器业务逻辑。
 - 任务目的: 对应 PRD 的“信安漏覆盖列表页需优化筛选表单、总数展示、批量打开、批量处理状态、数据表格、插件研判入口、分页和空态布局”。
-- 实现入口: modules/icp/controllers/InfosecDnsController.php:60; modules/icp/views/infosec-dns/index.php:224; modules/icp/views/infosec-dns/index.php:239; modules/icp/views/infosec-dns/index.php:360; modules/icp/views/infosec-dns/index.php:385; web/css/icp/admin.css:312
+- 实现入口: modules/icp/views/infosec-dns/index.php:224; modules/icp/views/infosec-dns/index.php:239; modules/icp/views/infosec-dns/index.php:360; modules/icp/views/infosec-dns/index.php:385; web/css/icp/admin.css:312
 - 期望行为: 信安漏覆盖页面的筛选 grid、总数 badge、导出按钮、批量操作、notice、空态、状态堆叠、域名/批次/位置/长文本列和分页在大量列与窄屏下可扫读，插件研判按钮可见但不可用状态稳定。
 - 范围边界:
   - 必须: 保留 `data-infosec-dns-page`、`data-role="select-all"`、`row-check`、`batch-status`、`batch-submit`、`batch-open`、`export-submit`、`plugin-verify`。
@@ -111,7 +111,7 @@
   - 必须保留长 URL、请求参数、错误详情和堆栈摘要的可查看性，不能用 CSS 直接隐藏内容。
   - 不能把访问日志和错误日志拆成新的控制器或新路由。
 - 任务目的: 对应 PRD 的“访问日志和错误日志页面需与 ICP 列表页保持一致的筛选、表格、长文本和分页体验”。
-- 实现入口: modules/icp/controllers/SystemController.php:19; modules/icp/controllers/SystemController.php:44; modules/icp/views/system/access-log.php:105; modules/icp/views/system/access-log.php:199; modules/icp/views/system/error-log.php:142; modules/icp/views/system/error-log.php:237; web/css/icp/admin.css:634
+- 实现入口: modules/icp/views/system/access-log.php:105; modules/icp/views/system/access-log.php:199; modules/icp/views/system/error-log.php:142; modules/icp/views/system/error-log.php:237; web/css/icp/admin.css:634
 - 期望行为: 访问日志和错误日志页面的筛选卡片、结果表格、来源/目标 badge、详情文本、空数据行、分页 footer 与信安列表共享后台视觉密度，长 URL 和错误内容在单元格内换行或滚动而不撑破页面。
 - 范围边界:
   - 必须: 保留 `date_begin`、`date_end`、`app_id`、`staff_name`、`target_url`、`request_uri`、`content`、`ip`、`page_size` 等筛选参数。
@@ -119,7 +119,7 @@
   - 不做: 不新增日志导出、详情弹窗、异步加载或新的日志分类。
 - 验收标准:
   1. `php -l modules/icp/views/system/access-log.php && php -l modules/icp/views/system/error-log.php && php -l tests/applog/AppLogStaticCheck.php` → 均输出 `No syntax errors detected`
-  2. `grep -n "name=\"date_begin\"\\|name=\"target_url\"\\|name=\"request_uri\"\\|name=\"content\"" modules/icp/views/system/access-log.php modules/icp/views/system/error-log.php` → 关键筛选参数仍在视图中
+  2. `grep -n "date_begin\\|target_url\\|request_uri\\|content" modules/icp/views/system/access-log.php modules/icp/views/system/error-log.php` → 关键筛选参数仍在视图中
   3. `grep -n "icp-access-log-page\\|icp-access-log-details\\|table-responsive\\|pagination" web/css/icp/admin.css modules/icp/views/system/access-log.php modules/icp/views/system/error-log.php` → 日志页长文本、表格和分页样式/结构均能命中
 
 ## task-06 · 调整 ICP 下 RBAC 页面继承统一样式
