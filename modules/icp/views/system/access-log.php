@@ -91,8 +91,8 @@ $renderLongText = static function ($value, int $summaryLength = 80) use ($displa
 
     return Html::tag(
         'details',
-        Html::tag('summary', Html::encode($summary), ['class' => 'text-break'])
-        . Html::tag('div', nl2br(Html::encode($text)), ['class' => 'small text-muted mt-2 text-break']),
+        Html::tag('summary', Html::encode($summary), ['class' => 'text-break icp-access-log-details-summary'])
+        . Html::tag('div', nl2br(Html::encode($text)), ['class' => 'small text-muted mt-2 text-break icp-access-log-details-body']),
         ['class' => 'icp-access-log-details']
     );
 };
@@ -104,15 +104,15 @@ foreach ($pageSizeOptions as $value => $label) {
 ?>
 <div class="icp-access-log-page">
     <div class="card icp-access-log-filter-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h3 class="card-title mb-0"><?= Html::encode('访问日志筛选') ?></h3>
-            <span class="badge badge-light">
+        <div class="card-header d-flex align-items-center justify-content-between icp-access-log-card-header">
+            <h3 class="card-title mb-0 icp-access-log-card-title"><?= Html::encode('访问日志筛选') ?></h3>
+            <span class="badge badge-light icp-access-log-total">
                 <?= Html::encode('共 ' . $totalCount . ' 条') ?>
             </span>
         </div>
         <div class="card-body">
             <?= Html::beginForm($indexUrl, 'get', ['class' => 'icp-access-log-filter-form']) ?>
-                <div class="row">
+                <div class="row icp-log-filter-grid">
                     <div class="col-md-3 col-sm-6">
                         <div class="form-group">
                             <label for="access-log-date-begin"><?= Html::encode('开始日期') ?></label>
@@ -181,16 +181,16 @@ foreach ($pageSizeOptions as $value => $label) {
                     </div>
                 </div>
                 <div class="form-group mb-0">
-                    <?= Html::submitButton('筛选', ['class' => 'btn btn-primary']) ?>
-                    <?= Html::a('重置', $indexUrl, ['class' => 'btn btn-outline-secondary']) ?>
+                    <?= Html::submitButton('筛选', ['class' => 'btn btn-primary icp-log-action-btn']) ?>
+                    <?= Html::a('重置', $indexUrl, ['class' => 'btn btn-outline-secondary icp-log-action-btn']) ?>
                 </div>
             <?= Html::endForm() ?>
         </div>
     </div>
 
     <div class="card icp-access-log-list-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h3 class="card-title mb-0"><?= Html::encode('访问日志列表') ?></h3>
+        <div class="card-header d-flex align-items-center justify-content-between icp-access-log-card-header">
+            <h3 class="card-title mb-0 icp-access-log-card-title"><?= Html::encode('访问日志列表') ?></h3>
             <span class="text-muted small">
                 <?= Html::encode('本页 ' . $currentPageCount . ' 条') ?>
             </span>
@@ -215,7 +215,7 @@ foreach ($pageSizeOptions as $value => $label) {
                     <tbody>
                     <?php if ($models === []): ?>
                         <tr>
-                            <td colspan="10" class="text-center text-muted">
+                            <td colspan="10" class="text-center text-muted icp-log-empty">
                                 <?= Html::encode('暂无符合条件的访问日志。') ?>
                             </td>
                         </tr>
@@ -225,27 +225,27 @@ foreach ($pageSizeOptions as $value => $label) {
                             continue;
                         } ?>
                         <tr>
-                            <td><?= Html::encode((string)(int)$model->id) ?></td>
-                            <td><?= Html::encode($displayApplication($model->app_id)) ?></td>
-                            <td>
+                            <td class="icp-log-id-cell"><?= Html::encode((string)(int)$model->id) ?></td>
+                            <td class="icp-log-meta-cell"><?= Html::encode($displayApplication($model->app_id)) ?></td>
+                            <td class="icp-log-meta-cell">
                                 <div class="text-break"><?= Html::encode($displayText($model->staff_name)) ?></div>
                             </td>
-                            <td>
-                                <div class="text-break">
-                                    <span class="badge badge-primary"><?= Html::encode('目标') ?></span>
-                                    <?= Html::encode($displayText($model->target_url)) ?>
+                            <td class="icp-log-url-cell">
+                                <div class="text-break icp-log-url-line">
+                                    <span class="badge badge-primary icp-log-url-badge"><?= Html::encode('目标') ?></span>
+                                    <span class="icp-log-url-value"><?= Html::encode($displayText($model->target_url)) ?></span>
                                 </div>
-                                <div class="small text-muted text-break mt-1">
-                                    <span class="badge badge-light"><?= Html::encode('来源') ?></span>
-                                    <?= Html::encode($displayText($model->referer_url)) ?>
+                                <div class="small text-muted text-break mt-1 icp-log-url-line">
+                                    <span class="badge badge-light icp-log-url-badge"><?= Html::encode('来源') ?></span>
+                                    <span class="icp-log-url-value"><?= Html::encode($displayText($model->referer_url)) ?></span>
                                 </div>
                             </td>
-                            <td class="text-break"><?= Html::encode($displayText($model->ip)) ?></td>
-                            <td class="text-break"><?= Html::encode($displayText($model->ip_desc)) ?></td>
-                            <td><?= $renderLongText($model->query_params) ?></td>
-                            <td><?= $renderLongText($model->ua) ?></td>
-                            <td><?= $renderLongText($model->note) ?></td>
-                            <td><?= Html::encode($displayText($model->created_time)) ?></td>
+                            <td class="text-break icp-log-meta-cell"><?= Html::encode($displayText($model->ip)) ?></td>
+                            <td class="text-break icp-log-meta-cell"><?= Html::encode($displayText($model->ip_desc)) ?></td>
+                            <td class="icp-log-long-cell"><?= $renderLongText($model->query_params) ?></td>
+                            <td class="icp-log-long-cell"><?= $renderLongText($model->ua) ?></td>
+                            <td class="icp-log-long-cell"><?= $renderLongText($model->note) ?></td>
+                            <td class="icp-log-date-cell"><?= Html::encode($displayText($model->created_time)) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -253,10 +253,10 @@ foreach ($pageSizeOptions as $value => $label) {
             </div>
         </div>
         <div class="card-footer d-flex flex-wrap align-items-center">
-            <div class="text-muted">
+            <div class="text-muted icp-log-page-summary">
                 <?= Html::encode('本页 ' . $currentPageCount . ' 条 / 共 ' . $totalCount . ' 条') ?>
             </div>
-            <div class="ml-auto">
+            <div class="ml-auto icp-log-pager">
                 <?= LinkPager::widget([
                     'pagination' => $pagination,
                     'options' => ['class' => 'pagination pagination-sm mb-0'],

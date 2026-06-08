@@ -99,7 +99,7 @@
   3. `grep -n "infosec-dns-filter-grid\\|infosec-dns-table-wrap\\|infosec-dns-status-stack\\|infosec-dns-empty" web/css/icp/admin.css` → 筛选、宽表格、状态和空态样式均能命中
 
 ## task-05 · 统一访问日志与错误日志页面
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - web/css/icp/admin.css

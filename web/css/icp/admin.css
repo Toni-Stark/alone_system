@@ -885,15 +885,38 @@ body.icp-admin {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .icp-access-log-filter-card,
 .icp-access-log-list-card {
     margin-bottom: 0;
+    min-width: 0;
 }
 
 .icp-access-log-filter-card .card-body {
     padding: 14px;
+}
+
+.icp-access-log-card-header {
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.icp-access-log-card-title {
+    color: #172033;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.icp-access-log-total {
+    border: 1px solid #d0d5dd;
+    color: #344054;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
 }
 
 .icp-access-log-page form > .row > [class*="col-"] {
@@ -941,6 +964,11 @@ body.icp-admin {
     padding: 6px 14px;
 }
 
+.icp-log-action-btn {
+    min-width: 5.5rem;
+    white-space: nowrap;
+}
+
 .icp-access-log-filter-form > .form-group.mb-0 {
     display: flex;
     flex-wrap: wrap;
@@ -949,6 +977,11 @@ body.icp-admin {
 }
 
 .icp-access-log-page .table-responsive {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     width: 100%;
 }
 
@@ -1005,6 +1038,36 @@ body.icp-admin {
     width: 150px;
 }
 
+.icp-access-log-page .icp-error-log-table {
+    min-width: 1220px;
+}
+
+.icp-error-log-table th:nth-child(1) {
+    width: 64px;
+}
+
+.icp-error-log-table th:nth-child(2),
+.icp-error-log-table th:nth-child(5) {
+    width: 110px;
+}
+
+.icp-error-log-table th:nth-child(3) {
+    width: 280px;
+}
+
+.icp-error-log-table th:nth-child(4) {
+    width: 260px;
+}
+
+.icp-error-log-table th:nth-child(6),
+.icp-error-log-table th:nth-child(7) {
+    width: 170px;
+}
+
+.icp-error-log-table th:nth-child(8) {
+    width: 150px;
+}
+
 .icp-log-long-cell,
 .icp-access-log-page .text-break,
 .icp-access-log-details {
@@ -1014,17 +1077,67 @@ body.icp-admin {
 }
 
 .icp-access-log-details {
+    display: block;
     max-width: 100%;
+    min-width: 0;
 }
 
 .icp-access-log-details summary {
     color: #172033;
     cursor: pointer;
+    display: block;
     line-height: 1.45;
+    max-width: 100%;
 }
 
 .icp-access-log-details summary:hover {
     color: #2468A9;
+}
+
+.icp-access-log-details-body {
+    background: #f8fafc;
+    border: 1px solid #e4e7ec;
+    border-radius: 6px;
+    max-height: 12rem;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.icp-log-url-cell,
+.icp-log-long-cell,
+.icp-log-meta-cell {
+    min-width: 0;
+}
+
+.icp-log-url-line {
+    align-items: baseline;
+    display: grid;
+    gap: 0.35rem;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    max-width: 100%;
+    min-width: 0;
+}
+
+.icp-log-url-badge {
+    justify-self: start;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.icp-log-url-value,
+.icp-log-summary-text {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.icp-log-date-cell,
+.icp-log-id-cell {
+    white-space: nowrap;
 }
 
 .icp-log-empty,
@@ -1040,6 +1153,7 @@ body.icp-admin {
     margin-top: 0.25rem;
 }
 
+.icp-log-pager .pagination,
 .icp-access-log-page .card-footer .pagination {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -1052,11 +1166,21 @@ body.icp-admin {
         flex-direction: column;
     }
 
+    .icp-access-log-total,
+    .icp-log-action-btn {
+        width: 100%;
+    }
+
+    .icp-access-log-filter-form > .form-group.mb-0 {
+        flex-direction: column;
+    }
+
     .icp-access-log-page .card-footer {
         align-items: flex-start;
         flex-direction: column;
     }
 
+    .icp-log-pager,
     .icp-access-log-page .card-footer .ml-auto {
         margin-left: 0 !important;
         width: 100%;
