@@ -614,10 +614,25 @@ body.icp-admin {
 .icp-log-filter-grid,
 .icp-access-log-page form > .row {
     display: grid;
-    gap: 0.75rem 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 12px 14px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     margin-left: 0;
     margin-right: 0;
+}
+
+.icp-access-log-page {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.icp-access-log-filter-card,
+.icp-access-log-list-card {
+    margin-bottom: 0;
+}
+
+.icp-access-log-filter-card .card-body {
+    padding: 14px;
 }
 
 .icp-access-log-page form > .row > [class*="col-"] {
@@ -636,10 +651,40 @@ body.icp-admin {
 
 .icp-log-filter-grid label,
 .icp-access-log-page form > .row label {
-    color: #344054;
-    font-size: 0.875rem;
+    color: #172033;
+    font-size: 13px;
     font-weight: 600;
-    margin-bottom: 0.35rem;
+    margin-bottom: 5px;
+}
+
+.icp-access-log-filter-form .form-control {
+    border-color: #cfd8e6;
+    border-radius: 4px;
+    font-size: 13px;
+    height: 34px;
+    line-height: 20px;
+    padding: 6px 10px;
+}
+
+.icp-access-log-filter-form select.form-control,
+.icp-access-log-filter-form input[type="date"].form-control {
+    padding-bottom: 4px;
+    padding-top: 4px;
+}
+
+.icp-access-log-filter-form .btn {
+    border-radius: 4px;
+    font-size: 13px;
+    height: 34px;
+    line-height: 20px;
+    padding: 6px 14px;
+}
+
+.icp-access-log-filter-form > .form-group.mb-0 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .icp-access-log-page .table-responsive {
@@ -647,14 +692,56 @@ body.icp-admin {
 }
 
 .icp-access-log-page .table {
-    font-size: 0.875rem;
-    min-width: 76rem;
+    font-size: 12px;
+    line-height: 1.35;
+    min-width: 1400px;
+    table-layout: fixed;
 }
 
 .icp-access-log-page .table th {
+    background: #f3f7fc;
     color: #344054;
+    font-size: 12px;
     font-weight: 600;
+    padding: 7px 8px;
     white-space: nowrap;
+}
+
+.icp-access-log-page .table td {
+    padding: 7px 8px;
+    vertical-align: middle;
+}
+
+.icp-access-log-page .table-hover tbody tr:hover td {
+    background: #f8fbff;
+}
+
+.icp-access-log-table th:nth-child(1) {
+    width: 64px;
+}
+
+.icp-access-log-table th:nth-child(2),
+.icp-access-log-table th:nth-child(3),
+.icp-access-log-table th:nth-child(5) {
+    width: 110px;
+}
+
+.icp-access-log-table th:nth-child(4) {
+    width: 260px;
+}
+
+.icp-access-log-table th:nth-child(6) {
+    width: 150px;
+}
+
+.icp-access-log-table th:nth-child(7),
+.icp-access-log-table th:nth-child(8),
+.icp-access-log-table th:nth-child(9) {
+    width: 150px;
+}
+
+.icp-access-log-table th:nth-child(10) {
+    width: 150px;
 }
 
 .icp-log-long-cell,
@@ -666,7 +753,17 @@ body.icp-admin {
 }
 
 .icp-access-log-details {
-    max-width: 22rem;
+    max-width: 100%;
+}
+
+.icp-access-log-details summary {
+    color: #172033;
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+.icp-access-log-details summary:hover {
+    color: #2468A9;
 }
 
 .icp-log-empty,
