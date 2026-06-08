@@ -4,7 +4,7 @@ return [
     'systemName' => 'ICP Platform',
     'version' => 'v0.4',
     'static' => [
-        'domain' => '',
+        'domain' => 'https://cms.static.jia10000.cn',
     ],
     'visibleApps' => [
         'icp',
