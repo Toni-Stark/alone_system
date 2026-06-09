@@ -68,7 +68,7 @@
   3. `rg -n "rel' => 'noopener noreferrer'|data-role' => 'domain-url'|data-role' => 'plugin-verify'" modules/icp/views/infosec-dns/index.php` -> 能命中域名安全链接和插件研判 hook
 
 ## task-04 · 状态列紧凑组合展示
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php

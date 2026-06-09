@@ -101,24 +101,29 @@ $badgeClass = static function (string $type, int $value): string {
     return $classes[$type][$value] ?? 'badge-light';
 };
 
-$renderBadge = static function (string $type, $value, array $map) use ($badgeClass): string {
+$renderStatusPill = static function (string $type, string $prefix, string $labelPrefix, $value, array $map) use ($badgeClass): string {
     $rawValue = is_scalar($value) ? trim((string)$value) : '';
     $statusValue = is_numeric($rawValue) ? (int)$rawValue : $rawValue;
     $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
+    $typeClass = str_replace('_', '-', $type);
+    $stateClass = $type === 'filter_status' && $statusValue === InfosecDnsStatus::FILTER_FAILED ? ' infosec-dns-status--failed' : '';
 
-    return Html::tag('span', Html::encode($label), [
-        'class' => 'badge infosec-dns-status-value ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+    return Html::tag('span', implode('', [
+        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
+        Html::tag('span', Html::encode($label), ['class' => 'infosec-dns-status-value']),
+    ]), [
+        'class' => 'badge infosec-dns-status-pill infosec-dns-status-pill--' . $typeClass . $stateClass . ' ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+        'aria-label' => $labelPrefix . '：' . $label,
     ]);
 };
 
-$renderStatusItem = static function (string $type, string $prefix, $value, array $map) use ($renderBadge): string {
-    $typeClass = str_replace('_', '-', $type);
-
+$renderStatusCompact = static function (InfosecDns $model) use ($renderStatusPill, $statusMaps): string {
     return Html::tag('div', implode('', [
-        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
-        $renderBadge($type, $value, $map),
+        $renderStatusPill('is_export', '导', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()),
+        $renderStatusPill('status', '业', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()),
+        $renderStatusPill('filter_status', '处', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()),
     ]), [
-        'class' => 'infosec-dns-status-item infosec-dns-status-item--' . $typeClass,
+        'class' => 'infosec-dns-status-group infosec-dns-status-compact',
     ]);
 };
 
@@ -475,9 +480,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <?= $renderDomainLinks($domains) ?>
                             </td>
                             <td class="infosec-dns-status-stack">
-                                <?= $renderStatusItem('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?>
-                                <?= $renderStatusItem('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?>
-                                <?= $renderStatusItem('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?>
+                                <?= $renderStatusCompact($model) ?>
                             </td>
                             <td class="infosec-dns-date-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-date-main"><?= Html::encode($foundTime($model)) ?></div>

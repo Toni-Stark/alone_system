@@ -632,20 +632,49 @@ body.icp-admin {
     min-width: 11rem;
 }
 
+.infosec-dns-status-compact,
 .infosec-dns-status-stack > div {
     max-width: 100%;
     min-width: 0;
 }
 
-.infosec-dns-status-stack > div + div {
-    margin-top: 0.35rem;
+.infosec-dns-status-group {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
 }
 
-.infosec-dns-status-stack .badge {
+.infosec-dns-status-pill {
+    align-items: center;
+    border-radius: 8px;
+    display: inline-flex;
+    gap: 0.25rem;
+    line-height: 1.25;
     max-width: 100%;
-    overflow-wrap: anywhere;
+    min-height: 1.35rem;
+    min-width: 0;
+    padding: 0.22rem 0.42rem;
     text-align: left;
     white-space: normal;
+}
+
+.infosec-dns-status-prefix {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    opacity: 0.82;
+}
+
+.infosec-dns-status-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.infosec-dns-status--failed {
+    border: 1px solid #9f1a2b;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    font-weight: 700;
 }
 
 .infosec-dns-action-cell {
