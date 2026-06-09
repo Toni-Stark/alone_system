@@ -123,7 +123,7 @@
   3. `grep -n "icp-access-log-page\\|icp-access-log-details\\|table-responsive\\|pagination" web/css/icp/admin.css modules/icp/views/system/access-log.php modules/icp/views/system/error-log.php` → 日志页长文本、表格和分页样式/结构均能命中
 
 ## task-06 · 调整 ICP 下 RBAC 页面继承统一样式
-- 状态: done
+- 状态: pending
 - 依赖: task-02
 - 文件范围:
   - web/css/module-admin.css
