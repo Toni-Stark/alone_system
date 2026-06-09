@@ -21,18 +21,21 @@ $selectedRoles = array_fill_keys(array_map('intval', $roleIds), true);
 $formAction = $model->isNewRecord ? $rbacRoute('create') : $rbacRoute('update', ['id' => (int)$model->uid]);
 $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAsset::class]], 'rbac-staff');
 ?>
-<div class="row admin-form-page">
+<div class="row admin-form-page rbac-staff-form-page">
     <div class="col-xl-8 col-lg-10">
-        <div class="card">
+        <div class="card rbac-staff-form-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0"><?= Html::encode($this->title) ?></h3>
                 <div class="admin-card-actions">
                     <?= Html::a('返回', $rbacRoute('index'), ['class' => 'btn btn-outline-secondary btn-sm']) ?>
                 </div>
             </div>
-            <?php $form = ActiveForm::begin(['action' => $formAction]); ?>
+            <?php $form = ActiveForm::begin([
+                'action' => $formAction,
+                'options' => ['class' => 'rbac-staff-form'],
+            ]); ?>
                 <div class="card-body">
-                    <div class="alert alert-info">
+                    <div class="alert alert-info rbac-staff-form-tip">
                         新增员工必须设置密码；编辑员工时密码留空则保持不变。直属上级不能选择当前员工或其下级员工。
                     </div>
 
@@ -75,7 +78,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
 
                     <div class="form-group field-staff-app_ids<?= $model->hasErrors('app_ids') ? ' has-error' : '' ?>">
                         <label class="control-label">授权应用</label>
-                        <div class="admin-form-check-list border rounded p-2">
+                        <div class="admin-form-check-list rbac-staff-check-list border rounded p-2">
                             <?php foreach ($applicationOptions as $appId => $label): ?>
                                 <?php $appId = (int)$appId; ?>
                                 <label class="d-block mb-1">
@@ -94,7 +97,7 @@ $this->registerJsFile('@web/js/rbac/staff.js', ['depends' => [\app\assets\AppAss
 
                     <div class="form-group field-staff-role_id">
                         <label class="control-label">当前应用岗位</label>
-                        <div id="staff-role-list" class="admin-form-check-list border rounded p-2">
+                        <div id="staff-role-list" class="admin-form-check-list rbac-staff-check-list border rounded p-2">
                             <?php if (!$roleOptions): ?>
                                 <div class="text-muted">暂无可绑定岗位。</div>
                             <?php endif; ?>

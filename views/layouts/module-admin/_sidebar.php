@@ -107,6 +107,10 @@ $urlPathMatches = static function (string $url, string $requestPath): bool {
     $path = trim($path, '/');
     $requestPath = trim($requestPath, '/');
 
+    if (strpos($path, '/') === false) {
+        return $requestPath === $path;
+    }
+
     return $path !== '' && ($requestPath === $path || strpos($requestPath, $path . '/') === 0);
 };
 
@@ -199,7 +203,7 @@ $renderItems = function (array $items) use (&$renderItems) {
         <span class="brand-text font-weight-light"><?= Html::encode($brandLabel) ?></span>
     </a>
     <div class="sidebar">
-        <nav class="mt-2">
+        <nav>
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
                 <?php $renderItems($menuItems); ?>
             </ul>

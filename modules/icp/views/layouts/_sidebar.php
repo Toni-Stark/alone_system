@@ -42,7 +42,7 @@ $renderItems = function (array $items) use (&$renderItems) {
         <span class="brand-text font-weight-light">ICP 管理后台</span>
     </a>
     <div class="sidebar">
-        <nav class="mt-2">
+        <nav>
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
                 <?php $renderItems($menu['items']); ?>
             </ul>

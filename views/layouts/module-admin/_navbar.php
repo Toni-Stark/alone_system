@@ -152,7 +152,7 @@ foreach (['nickname', 'login_name', 'username', 'name', 'displayName', 'realname
 }
 $displayName = $displayName ?: '员工';
 ?>
-<nav class="main-header navbar navbar-expand navbar-white navbar-light module-admin-navbar">
+<nav class="main-header navbar navbar-expand navbar-text-white module-admin-navbar">
     <ul class="navbar-nav">
         <li class="nav-item">
             <a class="nav-link" data-widget="pushmenu" href="<?= Html::encode($placeholderUrl) ?>" role="button" aria-label="切换侧边栏">

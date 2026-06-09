@@ -107,7 +107,18 @@ $renderBadge = static function (string $type, $value, array $map) use ($badgeCla
     $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
 
     return Html::tag('span', Html::encode($label), [
-        'class' => 'badge ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+        'class' => 'badge infosec-dns-status-value ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+    ]);
+};
+
+$renderStatusItem = static function (string $type, string $prefix, $value, array $map) use ($renderBadge): string {
+    $typeClass = str_replace('_', '-', $type);
+
+    return Html::tag('div', implode('', [
+        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
+        $renderBadge($type, $value, $map),
+    ]), [
+        'class' => 'infosec-dns-status-item infosec-dns-status-item--' . $typeClass,
     ]);
 };
 
@@ -434,44 +445,44 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 ]) ?>
                             </td>
                             <td class="infosec-dns-id-cell">
-                                <?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?>
-                                <div class="text-muted"><?= Html::encode('ID ' . (int)$model->id) ?></div>
+                                <div class="infosec-dns-cell-main"><?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?></div>
+                                <div class="infosec-dns-cell-sub"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->isp)) ?></div>
-                                <div class="text-muted"><?= Html::encode($merchantLabel($model)) ?></div>
-                                <div class="text-muted"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
+                                <div class="infosec-dns-cell-main infosec-dns-isp-text"><?= Html::encode($displayText($model->isp)) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-merchant-text"><?= Html::encode($merchantLabel($model)) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-batch-cell"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->ip)) ?></div>
+                                <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
                                 <div class="infosec-dns-port-cell">
                                     <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
-                                    <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                                    <span class="infosec-dns-port-list"><?= Html::encode($displayText($model->port_active_list)) ?></span>
                                 </div>
-                                <div class="text-muted"><?= Html::encode($location) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-location-cell"><?= Html::encode($location) ?></div>
                             </td>
                             <td class="infosec-dns-domain-cell">
                                 <?= $renderDomainLinks($domains) ?>
                             </td>
                             <td class="infosec-dns-status-stack">
-                                <div><?= $renderBadge('is_export', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?></div>
-                                <div><?= $renderBadge('status', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?></div>
-                                <div><?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?></div>
+                                <?= $renderStatusItem('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?>
+                                <?= $renderStatusItem('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?>
+                                <?= $renderStatusItem('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?>
                             </td>
                             <td class="infosec-dns-date-cell">
-                                <?= Html::encode($foundTime($model)) ?>
+                                <div class="infosec-dns-cell-main infosec-dns-date-main"><?= Html::encode($foundTime($model)) ?></div>
                             </td>
                             <td class="infosec-dns-action-cell">
                                 <?php if ($pluginVerifyUrl !== ''): ?>
                                     <?= Html::button(Html::encode('插件研判'), [
                                         'type' => 'button',
-                                        'class' => 'btn btn-sm btn-outline-info',
+                                        'class' => 'btn btn-sm btn-outline-info infosec-dns-plugin-button',
                                         'data-role' => 'plugin-verify',
                                         'data-plugin-verify-url' => $pluginVerifyUrl,
                                         'aria-label' => '插件研判 ID ' . (int)$model->id,
                                     ]) ?>
                                 <?php else: ?>
-                                    <span class="text-muted"><?= Html::encode('-') ?></span>
+                                    <span class="infosec-dns-cell-sub"><?= Html::encode('-') ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
