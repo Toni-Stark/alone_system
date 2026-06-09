@@ -434,21 +434,21 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 ]) ?>
                             </td>
                             <td class="infosec-dns-id-cell">
-                                <?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?>
-                                <div class="text-muted"><?= Html::encode('ID ' . (int)$model->id) ?></div>
+                                <div class="infosec-dns-cell-main"><?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?></div>
+                                <div class="infosec-dns-cell-sub"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->isp)) ?></div>
-                                <div class="text-muted"><?= Html::encode($merchantLabel($model)) ?></div>
-                                <div class="text-muted"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
+                                <div class="infosec-dns-cell-main infosec-dns-isp-text"><?= Html::encode($displayText($model->isp)) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-merchant-text"><?= Html::encode($merchantLabel($model)) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-batch-cell"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell">
-                                <div><?= Html::encode($displayText($model->ip)) ?></div>
+                                <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
                                 <div class="infosec-dns-port-cell">
                                     <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
-                                    <span><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                                    <span class="infosec-dns-port-list"><?= Html::encode($displayText($model->port_active_list)) ?></span>
                                 </div>
-                                <div class="text-muted"><?= Html::encode($location) ?></div>
+                                <div class="infosec-dns-cell-sub infosec-dns-location-cell"><?= Html::encode($location) ?></div>
                             </td>
                             <td class="infosec-dns-domain-cell">
                                 <?= $renderDomainLinks($domains) ?>
@@ -459,19 +459,19 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <div><?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?></div>
                             </td>
                             <td class="infosec-dns-date-cell">
-                                <?= Html::encode($foundTime($model)) ?>
+                                <div class="infosec-dns-cell-main infosec-dns-date-main"><?= Html::encode($foundTime($model)) ?></div>
                             </td>
                             <td class="infosec-dns-action-cell">
                                 <?php if ($pluginVerifyUrl !== ''): ?>
                                     <?= Html::button(Html::encode('插件研判'), [
                                         'type' => 'button',
-                                        'class' => 'btn btn-sm btn-outline-info',
+                                        'class' => 'btn btn-sm btn-outline-info infosec-dns-plugin-button',
                                         'data-role' => 'plugin-verify',
                                         'data-plugin-verify-url' => $pluginVerifyUrl,
                                         'aria-label' => '插件研判 ID ' . (int)$model->id,
                                     ]) ?>
                                 <?php else: ?>
-                                    <span class="text-muted"><?= Html::encode('-') ?></span>
+                                    <span class="infosec-dns-cell-sub"><?= Html::encode('-') ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
