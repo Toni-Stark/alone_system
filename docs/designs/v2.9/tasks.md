@@ -26,7 +26,7 @@
   3. `grep -n "nav-link.*disabled\\|placeholder" views/layouts/module-admin/_sidebar.php` → 能命中 placeholder 禁用态渲染逻辑
 
 ## task-02 · 沉淀后台通用组件样式
-- 状态: done
+- 状态: pending
 - 依赖: task-01
 - 文件范围:
   - web/css/module-admin.css
