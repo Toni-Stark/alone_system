@@ -689,14 +689,36 @@ body.icp-admin {
 
 .infosec-dns-page-summary,
 .infosec-dns-pager {
-    margin-bottom: 0.25rem;
-    margin-top: 0.25rem;
+    margin-bottom: 0.15rem;
+    margin-top: 0.15rem;
+}
+
+.infosec-dns-page-summary {
+    color: #6c757d;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    padding-right: 0.75rem;
+}
+
+.infosec-dns-pager {
+    max-width: 100%;
+    min-width: 0;
 }
 
 .infosec-dns-pager .pagination {
+    column-gap: 0.2rem;
     flex-wrap: wrap;
     justify-content: flex-end;
-    row-gap: 0.25rem;
+    row-gap: 0.2rem;
+}
+
+.infosec-dns-pager .page-link {
+    border-radius: 0.2rem;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    min-width: 1.7rem;
+    padding: 0.22rem 0.42rem;
+    text-align: center;
 }
 
 @media (max-width: 575.98px) {
@@ -732,6 +754,11 @@ body.icp-admin {
 
     .infosec-dns-pager .pagination {
         justify-content: flex-start;
+    }
+
+    .infosec-dns-page-summary {
+        padding-right: 0;
+        width: 100%;
     }
 }
 

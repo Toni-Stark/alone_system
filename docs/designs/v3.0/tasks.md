@@ -65,7 +65,7 @@
   3. `rg -n "FILTER_FAILED|badge-danger|处理失败" modules/icp/views/infosec-dns/index.php web/css/icp/admin.css` -> 能命中处理失败的醒目语义规则
 
 ## task-04 · 分页区域精致化
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
