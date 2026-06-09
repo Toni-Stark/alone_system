@@ -10,9 +10,9 @@ use yii\helpers\Html;
 
 $this->title = '岗位授权';
 ?>
-<div class="rbac-auth-layout">
+<div class="rbac-auth-layout rbac-auth-page">
     <div>
-        <div class="card">
+        <div class="card rbac-auth-card">
             <div class="card-header">
                 <h3 class="card-title mb-0">选择岗位</h3>
             </div>
@@ -36,7 +36,7 @@ $this->title = '岗位授权';
             </div>
         </div>
 
-        <div class="card mb-0">
+        <div class="card mb-0 rbac-auth-card">
             <div class="card-header">
                 <h3 class="card-title mb-0">员工影响范围</h3>
             </div>
@@ -49,7 +49,7 @@ $this->title = '岗位授权';
     </div>
 
     <div>
-        <div class="card mb-0">
+        <div class="card mb-0 rbac-auth-card rbac-auth-permission-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">权限授权</h3>
                 <div class="admin-card-actions">

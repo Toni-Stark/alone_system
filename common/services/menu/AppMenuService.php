@@ -74,13 +74,13 @@ class AppMenuService
                     'layout' => '@app/views/layouts/module-admin',
                     'assetClass' => IcpAsset::class,
                     'bodyClass' => 'module-admin-icp',
-                    'footerText' => 'ICP Platform ICP 管理后台',
+                    'footerText' => '工信网站备案管控平台',
                     'brand' => [
-                        'label' => 'ICP 管理后台',
-                        'shortLabel' => 'ICP',
+                        'label' => '工信网站备案管控平台',
+                        'shortLabel' => '工信备案',
                         'url' => ['/icp/default/index'],
-                        'footer' => 'ICP Platform',
-                        'title' => 'ICP Platform',
+                        'footer' => '工信网站备案管控平台',
+                        'title' => '工信网站备案管控平台',
                     ],
                     'items' => [
                         [
@@ -106,7 +106,7 @@ class AppMenuService
                                     ],
                                 ],
                                 [
-                                    'label' => '漏覆盖数据',
+                                    'label' => '漏覆盖发现',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/icp/infosec-dns/index'],
                                     'activeRoutes' => [

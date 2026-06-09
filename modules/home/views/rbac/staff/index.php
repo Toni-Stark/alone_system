@@ -25,7 +25,7 @@ $error = Yii::$app->session->getFlash('error');
     <div class="alert alert-danger"><?= Html::encode($error) ?></div>
 <?php endif; ?>
 
-<div class="row">
+<div class="row rbac-list-page rbac-staff-page">
     <div class="col-lg-12">
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
@@ -66,8 +66,8 @@ $error = Yii::$app->session->getFlash('error');
                     </div>
                 <?= Html::endForm() ?>
 
-                <div class="table-responsive admin-table-container">
-                    <table class="table table-bordered table-hover table-sm mb-0">
+                <div class="table-responsive admin-table-container rbac-table-container">
+                    <table class="table table-bordered table-hover table-sm mb-0 rbac-admin-table rbac-staff-table">
                         <thead>
                         <tr>
                             <th style="width: 70px;">ID</th>

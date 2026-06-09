@@ -103,7 +103,7 @@ foreach ($pageSizeOptions as $value => $label) {
 }
 ?>
 <div class="icp-access-log-page">
-    <div class="card">
+    <div class="card icp-access-log-filter-card">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title mb-0"><?= Html::encode('访问日志筛选') ?></h3>
             <span class="badge badge-light">
@@ -111,7 +111,7 @@ foreach ($pageSizeOptions as $value => $label) {
             </span>
         </div>
         <div class="card-body">
-            <?= Html::beginForm($indexUrl, 'get') ?>
+            <?= Html::beginForm($indexUrl, 'get', ['class' => 'icp-access-log-filter-form']) ?>
                 <div class="row">
                     <div class="col-md-3 col-sm-6">
                         <div class="form-group">
@@ -188,7 +188,7 @@ foreach ($pageSizeOptions as $value => $label) {
         </div>
     </div>
 
-    <div class="card">
+    <div class="card icp-access-log-list-card">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title mb-0"><?= Html::encode('访问日志列表') ?></h3>
             <span class="text-muted small">
@@ -197,7 +197,7 @@ foreach ($pageSizeOptions as $value => $label) {
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered mb-0">
+                <table class="table table-hover table-bordered mb-0 icp-access-log-table">
                     <thead>
                     <tr>
                         <th scope="col"><?= Html::encode('ID') ?></th>

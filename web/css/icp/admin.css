@@ -312,11 +312,12 @@ body.icp-admin {
 .infosec-dns-page {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 8px;
 }
 
 .infosec-dns-filter-card,
 .infosec-dns-list-card {
+    margin-bottom: 0;
     min-width: 0;
 }
 
@@ -341,66 +342,32 @@ body.icp-admin {
 .infosec-dns-filter-form {
     display: flex;
     flex-direction: column;
-    gap: 0.875rem;
+    gap: 1rem;
 }
 
 .infosec-dns-filter-grid {
-    align-items: end;
     display: grid;
-    gap: 0.625rem 0.875rem;
-    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.75rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
 }
 
 .infosec-dns-filter-grid .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
     margin-bottom: 0;
     min-width: 0;
 }
 
 .infosec-dns-filter-grid label {
     color: #344054;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.25;
-    margin-bottom: 0;
-}
-
-.infosec-dns-filter-grid .form-control {
-    border-color: #d0d5dd;
     font-size: 0.875rem;
-    height: 2.25rem;
-    line-height: 1.35;
-    min-width: 0;
-    padding: 0.375rem 0.625rem;
-}
-
-.infosec-dns-filter-grid select.form-control:not([size]):not([multiple]) {
-    height: 2.25rem;
-}
-
-.infosec-dns-filter-grid .form-control:disabled {
-    background-color: #f8fafc;
-    color: #667085;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
 }
 
 .infosec-dns-filter-actions {
     align-items: center;
-    border-top: 1px solid #edf1f5;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    justify-content: flex-end;
-    padding-top: 0.875rem;
-}
-
-.infosec-dns-filter-actions .btn {
-    font-size: 0.875rem;
-    line-height: 1.35;
-    min-height: 2.25rem;
-    padding: 0.375rem 0.875rem;
-    white-space: nowrap;
 }
 
 .infosec-dns-list-header {
@@ -438,27 +405,15 @@ body.icp-admin {
 }
 
 .infosec-dns-table th {
-    background: #f8fafc;
     color: #344054;
-    font-size: 0.8125rem;
     font-weight: 600;
-    line-height: 1.3;
     white-space: nowrap;
 }
 
 .infosec-dns-table th,
 .infosec-dns-table td {
     padding: 0.625rem 0.75rem;
-}
-
-.infosec-dns-table th {
     vertical-align: middle;
-}
-
-.infosec-dns-table td {
-    color: #172033;
-    line-height: 1.35;
-    vertical-align: top;
 }
 
 .infosec-dns-table th:nth-child(1) {
@@ -507,8 +462,6 @@ body.icp-admin {
 .infosec-dns-port-cell,
 .infosec-dns-batch-cell,
 .infosec-dns-location-cell,
-.infosec-dns-date-cell,
-.infosec-dns-action-cell,
 .infosec-dns-status-stack {
     max-width: 18rem;
     overflow-wrap: anywhere;
@@ -519,33 +472,11 @@ body.icp-admin {
     min-width: 14rem;
 }
 
-.infosec-dns-cell-main {
-    color: #172033;
-    font-weight: 600;
-    line-height: 1.35;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
-
-.infosec-dns-cell-sub {
-    color: #667085;
-    display: block;
-    font-size: 0.8125rem;
-    line-height: 1.35;
-    margin-top: 0.25rem;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
-
 .infosec-dns-meta-cell > div,
 .infosec-dns-date-cell > div,
 .infosec-dns-id-cell > div {
     max-width: 100%;
     overflow-wrap: anywhere;
-}
-
-.infosec-dns-meta-cell > div + div {
-    margin-top: 0.25rem;
 }
 
 .infosec-dns-domain-cell {
@@ -570,7 +501,6 @@ body.icp-admin {
 .infosec-dns-domain-item a,
 .infosec-dns-domain-item span {
     display: block;
-    line-height: 1.35;
     max-width: 100%;
     overflow-wrap: anywhere;
     word-break: break-word;
@@ -581,7 +511,6 @@ body.icp-admin {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.35rem;
-    margin-top: 0.25rem;
     min-width: 10rem;
 }
 
@@ -598,23 +527,6 @@ body.icp-admin {
     white-space: nowrap;
 }
 
-.infosec-dns-date-cell {
-    min-width: 9rem;
-}
-
-.infosec-dns-action-cell {
-    min-width: 8rem;
-    text-align: center;
-}
-
-.infosec-dns-action-cell .infosec-dns-plugin-button {
-    font-size: 0.8125rem;
-    line-height: 1.35;
-    min-height: 2rem;
-    padding: 0.25rem 0.625rem;
-    white-space: nowrap;
-}
-
 .infosec-dns-port-cell .badge {
     flex: 0 0 auto;
     margin-right: 0;
@@ -627,50 +539,23 @@ body.icp-admin {
 }
 
 .infosec-dns-status-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
     min-width: 11rem;
 }
 
-.infosec-dns-status-item {
-    align-items: flex-start;
-    background: #f8fafc;
-    border: 1px solid #e4e9f0;
-    border-radius: 0.25rem;
-    display: flex;
-    gap: 0.35rem;
+.infosec-dns-status-stack > div {
     max-width: 100%;
     min-width: 0;
-    padding: 0.25rem 0.35rem;
 }
 
-.infosec-dns-status-prefix {
-    color: #667085;
-    flex: 0 0 4rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.35;
-    white-space: nowrap;
+.infosec-dns-status-stack > div + div {
+    margin-top: 0.35rem;
 }
 
-.infosec-dns-status-value {
-    border-radius: 0.25rem;
-    flex: 1 1 auto;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.35;
+.infosec-dns-status-stack .badge {
     max-width: 100%;
-    min-width: 0;
     overflow-wrap: anywhere;
-    padding: 0.18rem 0.4rem;
     text-align: left;
     white-space: normal;
-}
-
-.infosec-dns-status-value.badge-danger {
-    border: 1px solid #b42318;
-    font-weight: 700;
 }
 
 .infosec-dns-empty {
@@ -684,36 +569,14 @@ body.icp-admin {
 
 .infosec-dns-page-summary,
 .infosec-dns-pager {
-    margin-bottom: 0.15rem;
-    margin-top: 0.15rem;
-}
-
-.infosec-dns-page-summary {
-    color: #6c757d;
-    font-size: 0.78rem;
-    line-height: 1.35;
-    padding-right: 0.75rem;
-}
-
-.infosec-dns-pager {
-    max-width: 100%;
-    min-width: 0;
+    margin-bottom: 0.25rem;
+    margin-top: 0.25rem;
 }
 
 .infosec-dns-pager .pagination {
-    column-gap: 0.2rem;
     flex-wrap: wrap;
     justify-content: flex-end;
-    row-gap: 0.2rem;
-}
-
-.infosec-dns-pager .page-link {
-    border-radius: 0.2rem;
-    font-size: 0.78rem;
-    line-height: 1.2;
-    min-width: 1.7rem;
-    padding: 0.22rem 0.42rem;
-    text-align: center;
+    row-gap: 0.25rem;
 }
 
 @media (max-width: 575.98px) {
@@ -726,10 +589,6 @@ body.icp-admin {
     .infosec-dns-batch-actions,
     .infosec-dns-batch-control {
         width: 100%;
-    }
-
-    .infosec-dns-filter-actions {
-        align-items: stretch;
     }
 
     .infosec-dns-batch-actions {
@@ -750,20 +609,30 @@ body.icp-admin {
     .infosec-dns-pager .pagination {
         justify-content: flex-start;
     }
-
-    .infosec-dns-page-summary {
-        padding-right: 0;
-        width: 100%;
-    }
 }
 
 .icp-log-filter-grid,
 .icp-access-log-page form > .row {
     display: grid;
-    gap: 0.75rem 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 12px 14px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     margin-left: 0;
     margin-right: 0;
+}
+
+.icp-access-log-page {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.icp-access-log-filter-card,
+.icp-access-log-list-card {
+    margin-bottom: 0;
+}
+
+.icp-access-log-filter-card .card-body {
+    padding: 14px;
 }
 
 .icp-access-log-page form > .row > [class*="col-"] {
@@ -782,10 +651,40 @@ body.icp-admin {
 
 .icp-log-filter-grid label,
 .icp-access-log-page form > .row label {
-    color: #344054;
-    font-size: 0.875rem;
+    color: #172033;
+    font-size: 13px;
     font-weight: 600;
-    margin-bottom: 0.35rem;
+    margin-bottom: 5px;
+}
+
+.icp-access-log-filter-form .form-control {
+    border-color: #cfd8e6;
+    border-radius: 4px;
+    font-size: 13px;
+    height: 34px;
+    line-height: 20px;
+    padding: 6px 10px;
+}
+
+.icp-access-log-filter-form select.form-control,
+.icp-access-log-filter-form input[type="date"].form-control {
+    padding-bottom: 4px;
+    padding-top: 4px;
+}
+
+.icp-access-log-filter-form .btn {
+    border-radius: 4px;
+    font-size: 13px;
+    height: 34px;
+    line-height: 20px;
+    padding: 6px 14px;
+}
+
+.icp-access-log-filter-form > .form-group.mb-0 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .icp-access-log-page .table-responsive {
@@ -793,14 +692,56 @@ body.icp-admin {
 }
 
 .icp-access-log-page .table {
-    font-size: 0.875rem;
-    min-width: 76rem;
+    font-size: 12px;
+    line-height: 1.35;
+    min-width: 1400px;
+    table-layout: fixed;
 }
 
 .icp-access-log-page .table th {
+    background: #f3f7fc;
     color: #344054;
+    font-size: 12px;
     font-weight: 600;
+    padding: 7px 8px;
     white-space: nowrap;
+}
+
+.icp-access-log-page .table td {
+    padding: 7px 8px;
+    vertical-align: middle;
+}
+
+.icp-access-log-page .table-hover tbody tr:hover td {
+    background: #f8fbff;
+}
+
+.icp-access-log-table th:nth-child(1) {
+    width: 64px;
+}
+
+.icp-access-log-table th:nth-child(2),
+.icp-access-log-table th:nth-child(3),
+.icp-access-log-table th:nth-child(5) {
+    width: 110px;
+}
+
+.icp-access-log-table th:nth-child(4) {
+    width: 260px;
+}
+
+.icp-access-log-table th:nth-child(6) {
+    width: 150px;
+}
+
+.icp-access-log-table th:nth-child(7),
+.icp-access-log-table th:nth-child(8),
+.icp-access-log-table th:nth-child(9) {
+    width: 150px;
+}
+
+.icp-access-log-table th:nth-child(10) {
+    width: 150px;
 }
 
 .icp-log-long-cell,
@@ -812,7 +753,17 @@ body.icp-admin {
 }
 
 .icp-access-log-details {
-    max-width: 22rem;
+    max-width: 100%;
+}
+
+.icp-access-log-details summary {
+    color: #172033;
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+.icp-access-log-details summary:hover {
+    color: #2468A9;
 }
 
 .icp-log-empty,

@@ -4,7 +4,7 @@ return [
     'systemName' => 'ICP Platform Local',
     'version' => 'v0.4-local',
     'static' => [
-        'domain' => 'http://localhost',
+        'domain' => '',
     ],
     'visibleApps' => [
         'icp',

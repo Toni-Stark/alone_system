@@ -80,9 +80,9 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
     <div class="alert alert-danger"><?= Html::encode($error) ?></div>
 <?php endif; ?>
 
-<div class="row">
-    <div class="col-lg-11">
-        <div class="card">
+<div class="row rbac-tree-page rbac-role-page">
+    <div class="col-lg-12">
+        <div class="card rbac-tree-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">岗位层级</h3>
                 <div class="admin-card-actions">
@@ -92,7 +92,7 @@ $renderRoleTree = static function (array $nodes, int $level = 0) use (&$renderRo
                 </div>
             </div>
             <div class="card-body">
-                <div class="rbac-tree-node__meta mb-3">
+                <div class="rbac-tree-summary mb-3">
                     共 <?= Html::encode((string)count($roles)) ?> 个岗位。岗位停用和恢复只能通过 POST 提交；停用前必须先处理有效子岗位。
                 </div>
                 <?= $renderRoleTree($roleTree) ?>
