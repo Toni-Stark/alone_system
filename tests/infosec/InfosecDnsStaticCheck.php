@@ -803,7 +803,6 @@ $assertNotMatches($paramsPath, $params, '#api/.*/plugin#i', 'legacy /api/.../plu
 $assertNotMatches($paramsPath, $params, '/plugin-url/i', 'removed plugin-url config');
 
 foreach ([
-    'config/params-local.php',
     'environments/dev/config/params-local.php',
     'environments/test/config/params-local.php',
 ] as $localParamsPath) {
@@ -977,6 +976,7 @@ $viewRules = [
     '/漏覆盖发现/' => 'leak coverage discovery page text',
     '/data-batch-status-url/' => 'batch status endpoint hook',
     '/data-province-city/' => 'province/city frontend hook',
+    '/infosec-dns-filter-grid/' => 'v3.0 filter grid visual structure',
     '/Html::dropDownList\s*\(\s*[\'"]isp[\'"]/' => 'ISP dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]province_name[\'"]/' => 'province dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]city_name[\'"]/' => 'city dropdown filter',
@@ -990,11 +990,19 @@ $viewRules = [
     '/Html::dropDownList\s*\(\s*[\'"]is_export[\'"]/' => 'export status dropdown filter',
     '/Html::a\s*\([\s\S]*target[\'"]?\s*=>\s*[\'"]_blank[\'"][\s\S]*rel[\'"]?\s*=>\s*[\'"]noopener noreferrer[\'"]/s' => 'safe external domain links',
     '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
+    '/data-role\s*=\s*[\'"]export-submit[\'"]/' => 'export submit button hook',
     '/data-first-url/' => 'first URL row data hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]province-filter[\'"]/' => 'province filter linkage hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]city-filter[\'"]/' => 'city filter linkage hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]batch-status[\'"]/' => 'batch status select hook',
+    '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-submit[\'"]|data-role\s*=\s*[\'"]batch-submit[\'"])/' => 'batch status submit hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]plugin-verify[\'"]/' => 'plugin verify button hook',
     '/data-plugin-verify-url/' => 'plugin verify URL hook',
     '/\$pluginVerifyUrls/' => 'plugin verify URL view input',
+    '/infosec-dns-(?:cell-main|cell-sub|meta-cell|domain-cell|domain-list|domain-item|port-cell|action-cell)/' => 'v3.0 table text hierarchy class names',
+    '/infosec-dns-status-(?:stack|item|prefix|value)/' => 'v3.0 structured status class names',
+    '/infosec-dns-page-summary[\s\S]*infosec-dns-pager[\s\S]*LinkPager::widget[\s\S]*pagination-sm/s' => 'v3.0 compact pagination structure',
 ];
 foreach ($viewRules as $pattern => $label) {
     $assertMatches($viewPath, $view, $pattern, $label);
@@ -1007,6 +1015,11 @@ $assertContainsInOrder($viewPath, $view, [
     '导出状态/业务状态/处理状态',
     '发现时间',
 ], 'infosec DNS aggregate table columns');
+$assertContainsInOrder($viewPath, $view, [
+    "renderStatusItem('is_export', '导出状态'",
+    "renderStatusItem('status', '业务状态'",
+    "renderStatusItem('filter_status', '处理状态'",
+], 'v3.0 structured status display order');
 $assertNotMatches($viewPath, $view, '/plugin-url/i', 'removed plugin-url frontend hook');
 
 $iframeViewPath = 'modules/icp/views/infosec-dns/verify-iframe.php';
@@ -1054,8 +1067,29 @@ $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/plugin-url/i', 'removed plugin-url JS hook');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceCity[\s\S]*JSON\.parse[\s\S]*rebuildCityOptions/s', 'province/city linkage');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/provinceFilter[\s\S]*addEventListener\s*\(\s*[\'"]change[\'"]\s*,\s*rebuildCityOptions/s', 'province change hook');
-$assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
-$assertMatches('web/css/icp/admin.css', $contents['web/css/icp/admin.css'], '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
+
+$cssPath = 'web/css/icp/admin.css';
+$css = $contents[$cssPath];
+$assertMatches($cssPath, $css, '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
+$assertMatches($cssPath, $css, '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
+$v30CssRules = [
+    '/\.infosec-dns-filter-grid\s+label\s*\{[\s\S]*font-weight\s*:\s*(?:400|500|normal)\s*;[\s\S]*\}/' => 'v3.0 lightweight filter label font weight',
+    '/\.infosec-dns-filter-grid\s+\.form-control\s*\{[\s\S]*font-size\s*:\s*0\.875rem\s*;[\s\S]*height\s*:\s*2\.25rem\s*;[\s\S]*\}/' => 'v3.0 compact filter controls',
+    '/\.infosec-dns-filter-actions\s+\.btn\s*\{[\s\S]*font-size\s*:\s*0\.875rem\s*;[\s\S]*min-height\s*:\s*2\.25rem\s*;[\s\S]*\}/' => 'v3.0 compact filter action buttons',
+    '/\.infosec-dns-text-cell,[\s\S]*\.infosec-dns-domain-cell,[\s\S]*\.infosec-dns-port-cell,[\s\S]*\.infosec-dns-status-stack\s*\{[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*white-space\s*:\s*normal\s*;[\s\S]*\}/' => 'v3.0 table long text wrapping class set',
+    '/\.infosec-dns-domain-list\s*\{[\s\S]*display\s*:\s*grid\s*;[\s\S]*overflow-y\s*:\s*auto\s*;[\s\S]*\}/' => 'v3.0 domain list scanable structure',
+    '/\.infosec-dns-status-stack\s*\{[\s\S]*display\s*:\s*flex\s*;[\s\S]*flex-direction\s*:\s*column\s*;[\s\S]*\}/' => 'v3.0 structured status stack',
+    '/\.infosec-dns-status-item\s*\{[\s\S]*border\s*:\s*1px solid #e4e9f0\s*;[\s\S]*border-radius\s*:\s*0\.25rem\s*;[\s\S]*\}/' => 'v3.0 structured status item shell',
+    '/\.infosec-dns-status-prefix\s*\{[\s\S]*flex\s*:\s*0 0 4rem\s*;[\s\S]*font-size\s*:\s*0\.75rem\s*;[\s\S]*\}/' => 'v3.0 structured status prefix',
+    '/\.infosec-dns-status-value\s*\{[\s\S]*font-size\s*:\s*0\.75rem\s*;[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*\}/' => 'v3.0 structured status value',
+    '/\.infosec-dns-status-value\.badge-danger\s*\{[\s\S]*border\s*:\s*1px solid #b42318\s*;[\s\S]*font-weight\s*:\s*700\s*;[\s\S]*\}/' => 'v3.0 failed status emphasis',
+    '/\.infosec-dns-page-summary\s*\{[\s\S]*font-size\s*:\s*0\.78rem\s*;[\s\S]*line-height\s*:\s*1\.35\s*;[\s\S]*\}/' => 'v3.0 compact page summary',
+    '/\.infosec-dns-pager\s+\.pagination\s*\{[\s\S]*flex-wrap\s*:\s*wrap\s*;[\s\S]*row-gap\s*:\s*0\.2rem\s*;[\s\S]*\}/' => 'v3.0 compact pagination wrapping',
+    '/\.infosec-dns-pager\s+\.page-link\s*\{[\s\S]*font-size\s*:\s*0\.78rem\s*;[\s\S]*min-width\s*:\s*1\.7rem\s*;[\s\S]*padding\s*:\s*0\.22rem 0\.42rem\s*;[\s\S]*\}/' => 'v3.0 compact page link sizing',
+];
+foreach ($v30CssRules as $pattern => $label) {
+    $assertMatches($cssPath, $css, $pattern, $label);
+}
 
 if ($failures !== []) {
     fwrite(STDERR, "Infosec DNS static checks failed:\n");

@@ -86,7 +86,7 @@
   3. `rg -n "infosec-dns-page-summary|infosec-dns-pager|page-link" web/css/icp/admin.css` -> 能命中分页精致化样式规则
 
 ## task-05 · 补充信安漏覆盖视觉结构静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php
