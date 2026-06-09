@@ -373,7 +373,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
     <div class="card infosec-dns-list-card">
         <div class="card-header d-flex flex-wrap align-items-center infosec-dns-card-header infosec-dns-list-header">
             <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现数据') ?></h3>
-            <div class="infosec-dns-batch-actions ml-auto" role="group" aria-label="<?= Html::encode('批量操作') ?>">
+            <div class="infosec-dns-batch-actions" role="group" aria-label="<?= Html::encode('批量操作') ?>">
                 <div class="input-group input-group-sm flex-nowrap infosec-dns-batch-control">
                     <div class="input-group-prepend">
                         <button class="btn btn-outline-secondary" type="button" data-role="batch-open">

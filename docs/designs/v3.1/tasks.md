@@ -23,7 +23,7 @@
   3. `rg -n "infosec-dns-filter-grid|infosec-dns-filter-actions|font-weight: (400|500|normal)|grid-template-columns" web/css/icp/admin.css` -> 能命中筛选网格、按钮区和轻量字重样式
 
 ## task-02 · 列表头部与批量操作区稳定化
-- 状态: failed
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
