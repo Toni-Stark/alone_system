@@ -44,7 +44,7 @@
   3. `rg -n "data-role=\"row-check\"|data-role=\"batch-open\"|data-role=\"batch-submit\"|data-role=\"plugin-verify\"" modules/icp/views/infosec-dns/index.php` -> 能命中既有交互 hook
 
 ## task-03 · 状态列结构化展示
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php

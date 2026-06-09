@@ -107,7 +107,18 @@ $renderBadge = static function (string $type, $value, array $map) use ($badgeCla
     $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
 
     return Html::tag('span', Html::encode($label), [
-        'class' => 'badge ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+        'class' => 'badge infosec-dns-status-value ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+    ]);
+};
+
+$renderStatusItem = static function (string $type, string $prefix, $value, array $map) use ($renderBadge): string {
+    $typeClass = str_replace('_', '-', $type);
+
+    return Html::tag('div', implode('', [
+        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
+        $renderBadge($type, $value, $map),
+    ]), [
+        'class' => 'infosec-dns-status-item infosec-dns-status-item--' . $typeClass,
     ]);
 };
 
@@ -454,9 +465,9 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <?= $renderDomainLinks($domains) ?>
                             </td>
                             <td class="infosec-dns-status-stack">
-                                <div><?= $renderBadge('is_export', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?></div>
-                                <div><?= $renderBadge('status', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?></div>
-                                <div><?= $renderBadge('filter_status', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?></div>
+                                <?= $renderStatusItem('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?>
+                                <?= $renderStatusItem('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?>
+                                <?= $renderStatusItem('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?>
                             </td>
                             <td class="infosec-dns-date-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-date-main"><?= Html::encode($foundTime($model)) ?></div>
