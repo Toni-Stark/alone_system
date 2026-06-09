@@ -174,7 +174,7 @@ $renderItems = function (array $items) use (&$renderItems) {
         $hasChildren = !empty($item['items']);
         $isPlaceholder = !empty($item['placeholder']);
         $itemClass = 'nav-item' . ($hasChildren ? ' has-treeview' : '') . (!empty($item['open']) ? ' menu-open' : '');
-        $linkClass = 'nav-link' . (!empty($item['active']) ? ' active' : '') . ($isPlaceholder ? ' disabled module-admin-placeholder' : '');
+        $linkClass = 'nav-link' . (!empty($item['active']) ? ' active' : '') . ($isPlaceholder ? ' disabled' : '');
         $label = $item['label'] ?? '';
         $title = $item['title'] ?? ($isPlaceholder ? $label . '（暂未接入）' : $label);
         ?>
