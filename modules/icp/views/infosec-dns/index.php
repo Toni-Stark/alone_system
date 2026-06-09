@@ -368,8 +368,8 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
     <div class="card infosec-dns-list-card">
         <div class="card-header d-flex flex-wrap align-items-center infosec-dns-card-header infosec-dns-list-header">
             <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现数据') ?></h3>
-            <div class="infosec-dns-batch-actions ml-auto">
-                <div class="input-group input-group-sm infosec-dns-batch-control">
+            <div class="infosec-dns-batch-actions ml-auto" role="group" aria-label="<?= Html::encode('批量操作') ?>">
+                <div class="input-group input-group-sm flex-nowrap infosec-dns-batch-control">
                     <div class="input-group-prepend">
                         <button class="btn btn-outline-secondary" type="button" data-role="batch-open">
                             <?= Html::encode('批量打开') ?>
@@ -395,6 +395,16 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
             <div class="infosec-dns-alert d-none" role="alert" data-role="notice"></div>
             <div class="table-responsive infosec-dns-table-wrap">
                 <table class="table table-hover table-bordered mb-0 infosec-dns-table">
+                    <colgroup>
+                        <col class="infosec-dns-col-check">
+                        <col class="infosec-dns-col-id">
+                        <col class="infosec-dns-col-source">
+                        <col class="infosec-dns-col-network">
+                        <col class="infosec-dns-col-domain">
+                        <col class="infosec-dns-col-status">
+                        <col class="infosec-dns-col-date">
+                        <col class="infosec-dns-col-action">
+                    </colgroup>
                     <thead>
                     <tr>
                         <th scope="col" class="infosec-dns-check-cell">
@@ -407,13 +417,13 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <span class="sr-only"><?= Html::encode('全选当前页') ?></span>
                             </label>
                         </th>
-                        <th scope="col"><?= Html::encode('序号') ?></th>
-                        <th scope="col"><?= Html::encode('运营商/数据来源/批次') ?></th>
-                        <th scope="col"><?= Html::encode('IP/端口/地域') ?></th>
-                        <th scope="col"><?= Html::encode('网址') ?></th>
-                        <th scope="col"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
-                        <th scope="col"><?= Html::encode('发现时间') ?></th>
-                        <th scope="col"><?= Html::encode('操作') ?></th>
+                        <th scope="col" class="infosec-dns-id-cell"><?= Html::encode('序号') ?></th>
+                        <th scope="col" class="infosec-dns-meta-cell"><?= Html::encode('运营商/数据来源/批次') ?></th>
+                        <th scope="col" class="infosec-dns-meta-cell infosec-dns-network-cell"><?= Html::encode('IP/端口/地域') ?></th>
+                        <th scope="col" class="infosec-dns-domain-cell"><?= Html::encode('网址') ?></th>
+                        <th scope="col" class="infosec-dns-status-stack"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
+                        <th scope="col" class="infosec-dns-date-cell"><?= Html::encode('发现时间') ?></th>
+                        <th scope="col" class="infosec-dns-action-cell"><?= Html::encode('操作') ?></th>
                     </tr>
                     </thead>
                     <tbody>
@@ -448,12 +458,12 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <div class="infosec-dns-cell-main"><?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?></div>
                                 <div class="infosec-dns-cell-sub"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
-                            <td class="infosec-dns-meta-cell">
+                            <td class="infosec-dns-meta-cell infosec-dns-source-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-isp-text"><?= Html::encode($displayText($model->isp)) ?></div>
                                 <div class="infosec-dns-cell-sub infosec-dns-merchant-text"><?= Html::encode($merchantLabel($model)) ?></div>
                                 <div class="infosec-dns-cell-sub infosec-dns-batch-cell"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
-                            <td class="infosec-dns-meta-cell">
+                            <td class="infosec-dns-meta-cell infosec-dns-network-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
                                 <div class="infosec-dns-port-cell">
                                     <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>

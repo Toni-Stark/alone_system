@@ -46,7 +46,7 @@
   3. `rg -n "infosec-dns-list-header|infosec-dns-batch-actions|infosec-dns-batch-control|@media" web/css/icp/admin.css` -> 能命中列表头部、批量控件和响应式规则
 
 ## task-03 · 表格列宽与多行信息层级优化
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
