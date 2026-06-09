@@ -1,7 +1,7 @@
 # Tasks - v3.1
 
 ## task-01 · 筛选区网格与操作区收敛
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
@@ -73,13 +73,12 @@
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
   - web/css/icp/admin.css
-  - common/services/infosec/InfosecDnsStatus.php
 - 关键约束:
   - 不能修改 `is_export`、`status`、`filter_status` 的枚举值、文案来源、状态判断、导出标记逻辑、批量处理逻辑或插件回传状态逻辑。
   - 必须保持展示顺序为导出状态、业务状态、处理状态。
   - 不能继续把导出状态、业务状态、处理状态逐条 label 化纵向排列为主要展示方式。
 - 任务目的: 对应 PRD 的“状态列简洁化展示”，降低三类状态重复前缀和纵向堆叠带来的视觉噪音。
-- 实现入口: modules/icp/views/infosec-dns/index.php:82; modules/icp/views/infosec-dns/index.php:104; modules/icp/views/infosec-dns/index.php:114; modules/icp/views/infosec-dns/index.php:467; web/css/icp/admin.css:541; common/services/infosec/InfosecDnsStatus.php:5
+- 实现入口: modules/icp/views/infosec-dns/index.php:82; modules/icp/views/infosec-dns/index.php:104; modules/icp/views/infosec-dns/index.php:114; modules/icp/views/infosec-dns/index.php:467; web/css/icp/admin.css:541
 - 期望行为: 状态列以紧凑组合形式表达“导出/业务/处理”三类状态，可使用短前缀、分隔符、分组容器或横向换行组合；已导出/未导出、正常/废弃/人工删除、待处理/机器人待判定/已处理/处理失败颜色语义清楚，处理失败足够醒目但不过度放大；状态组件圆角不超过 12px。
 - 范围边界:
   - 必须: 在视图局部渲染 helper 中复用 `$statusMaps` 和 `InfosecDnsStatus` 现有 map，配套 `infosec-dns-*` 状态类样式。

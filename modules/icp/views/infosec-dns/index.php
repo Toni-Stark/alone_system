@@ -249,21 +249,21 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
         <div class="card-body">
             <?= Html::beginForm($indexUrl, 'get', ['class' => 'infosec-dns-filter-form']) ?>
                 <div class="infosec-dns-filter-grid">
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-date-begin"><?= Html::encode('开始日期') ?></label>
                         <?= Html::input('date', 'date_begin', $filterValue($filters, 'date_begin'), [
                             'id' => 'infosec-dns-date-begin',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-date-end"><?= Html::encode('结束日期') ?></label>
                         <?= Html::input('date', 'date_end', $filterValue($filters, 'date_end'), [
                             'id' => 'infosec-dns-date-end',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-keyword"><?= Html::encode('关键字') ?></label>
                         <?= Html::textInput('keyword', $filterValue($filters, 'keyword'), [
                             'id' => 'infosec-dns-keyword',
@@ -271,14 +271,14 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'placeholder' => 'IP / 域名 / 批次 / ID',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-isp"><?= Html::encode('运营商') ?></label>
                         <?= Html::dropDownList('isp', $filterValue($filters, 'isp'), $withAllOption($filterOptions['isp'] ?? [], '全部运营商'), [
                             'id' => 'infosec-dns-isp',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-province"><?= Html::encode('省份') ?></label>
                         <?= Html::dropDownList('province_name', $filterValue($filters, 'province_name'), $withAllOption($filterOptions['province'] ?? [], '全部省份'), [
                             'id' => 'infosec-dns-province',
@@ -286,7 +286,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'data-role' => 'province-filter',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-city"><?= Html::encode('城市') ?></label>
                         <?= Html::dropDownList('city_name', $selectedCity, $withAllOption($cityOptions, '全部城市'), [
                             'id' => 'infosec-dns-city',
@@ -294,7 +294,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'data-role' => 'city-filter',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-merchant"><?= Html::encode('数据来源/商户') ?></label>
                         <?php if ($canSelectMerchant): ?>
                             <?= Html::dropDownList('merchant_id', $currentMerchantId, $merchantSelectOptions, [
@@ -310,35 +310,35 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             ]) ?>
                         <?php endif; ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-batch"><?= Html::encode('批次号') ?></label>
                         <?= Html::dropDownList('batch_no', $filterValue($filters, 'batch_no'), $batchOptions, [
                             'id' => 'infosec-dns-batch',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-status"><?= Html::encode('业务状态') ?></label>
                         <?= Html::dropDownList('status', $filterValue($filters, 'status'), $withAllOption($filterOptions['status'] ?? $statusMaps['statusMap'] ?? [], '全部业务状态'), [
                             'id' => 'infosec-dns-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-filter-status"><?= Html::encode('处理状态') ?></label>
                         <?= Html::dropDownList('filter_status', $filterValue($filters, 'filter_status'), $withAllOption($filterOptions['filterStatus'] ?? $statusMaps['filterStatusMap'] ?? [], '全部处理状态'), [
                             'id' => 'infosec-dns-filter-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-export-status"><?= Html::encode('导出状态') ?></label>
                         <?= Html::dropDownList('is_export', $filterValue($filters, 'is_export'), $withAllOption($filterOptions['exportStatus'] ?? $statusMaps['exportStatusMap'] ?? [], '全部导出状态'), [
                             'id' => 'infosec-dns-export-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-page-size"><?= Html::encode('每页条数') ?></label>
                         <?= Html::dropDownList('page_size', (string)$pageSize, [
                             '20' => '20 条',
