@@ -90,7 +90,7 @@
   3. `rg -n "FILTER_FAILED|badge-danger|status.*failed|处理失败|border-radius: (1[0-2]|[0-9])px" modules/icp/views/infosec-dns/index.php web/css/icp/admin.css common/services/infosec/InfosecDnsStatus.php` -> 能命中失败状态醒目语义和不超过 12px 的圆角规则
 
 ## task-05 · 补充漏覆盖页面视觉结构静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - tests/infosec/InfosecDnsStaticCheck.php
