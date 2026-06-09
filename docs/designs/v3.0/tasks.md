@@ -1,7 +1,7 @@
 # Tasks - v3.0
 
 ## task-01 · 筛选表单轻量化
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - modules/icp/views/infosec-dns/index.php
