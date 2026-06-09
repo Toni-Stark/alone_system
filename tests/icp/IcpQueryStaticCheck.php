@@ -205,12 +205,12 @@ $assertMatches(
     $viewPath
 );
 $assertMatches($view, '/Url::to\s*\(\s*\[\s*[\'"]\/icp\/tool\/icp-query-search[\'"]\s*\]\s*\)/', 'search route URL helper', $viewPath);
-$assertMatches($view, '/(?:Html::textarea\s*\(|<textarea\b[\s\S]*?Html::encode\s*\([\s\S]*?<\/textarea>)/', 'safe textarea markup', $viewPath);
+$assertMatches($view, '/Html::textarea\s*\(/', 'safe textarea helper', $viewPath);
 $assertMatches($view, '/Html::encode\s*\(/', 'safe text encoding helper', $viewPath);
 $assertMatches($view, '/data-search-url/', 'search URL data attribute', $viewPath);
 $assertMatches($view, '/data-csrf-param/', 'CSRF parameter data attribute', $viewPath);
 $assertMatches($view, '/data-csrf-token/', 'CSRF token data attribute', $viewPath);
-$assertMatches($view, '/(?:data-role[\'"]\s*=>\s*[\'"]domains[\'"]|data-role="domains")/', 'domains textarea role', $viewPath);
+$assertMatches($view, '/data-role[\'"]\s*=>\s*[\'"]domains[\'"]/', 'domains textarea role', $viewPath);
 $assertMatches($view, '/data-role="result-wrap"/', 'result wrapper role', $viewPath);
 $assertMatches($view, '/data-role="result-body"/', 'result body role', $viewPath);
 $assertMatches($view, '/table-responsive/', 'responsive result table wrapper', $viewPath);

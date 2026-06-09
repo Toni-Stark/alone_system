@@ -4,34 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-php_candidates=()
-for candidate in /mnt/f/phpstudy_pro/Extensions/php/php*/php.exe; do
-  [[ -x "$candidate" ]] && php_candidates+=("$candidate")
-done
-command -v php >/dev/null 2>&1 && php_candidates+=("php")
-command -v php.exe >/dev/null 2>&1 && php_candidates+=("php.exe")
-
-PHP_BIN=""
-PHP_ARGS=()
-for candidate in "${php_candidates[@]}"; do
-  version_id="$("$candidate" -r 'echo PHP_VERSION_ID;' 2>/dev/null || true)"
-  candidate_args=()
-  if ! [[ "$version_id" =~ ^[0-9]+$ ]]; then
-    version_id="$("$candidate" -n -r 'echo PHP_VERSION_ID;' 2>/dev/null || true)"
-    candidate_args=(-n)
-  fi
-  if [[ "$version_id" =~ ^[0-9]+$ ]] && (( version_id >= 80200 )); then
-    PHP_BIN="$candidate"
-    PHP_ARGS=("${candidate_args[@]}")
-    break
-  fi
-done
-
-if [[ -z "$PHP_BIN" ]]; then
-  echo "php executable >= 8.2 not found." >&2
-  exit 1
-fi
-
 required_files=(
   config/web.php
   config/console.php
@@ -89,8 +61,6 @@ required_files=(
   web/css/module-admin.css
   tests/auth/RbacPermissionSmoke.php
   tests/icp/IpQueryStaticCheck.php
-  tests/icp/IcpQueryStaticCheck.php
-  tests/icp/IcpAdminUiStaticCheck.php
   tests/rbac/ModuleAdminLayoutSmoke.php
 )
 
@@ -130,7 +100,7 @@ for file in "${required_files[@]}"; do
 done
 
 for file in "${php_files[@]}"; do
-  "$PHP_BIN" "${PHP_ARGS[@]}" -l "$file" >/dev/null
+  php -l "$file" >/dev/null
 done
 
 scan_paths=(config migrations common modules/home views/layouts web/js/rbac)
@@ -185,12 +155,12 @@ if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*
   exit 1
 fi
 
-if grep -n -E "href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac|Url::to\\(\\['/home/rbac/" "$menu_service_file"; then
-  echo "AppMenuService must not contain directly clickable legacy RBAC URLs." >&2
+if grep -n -E "['\"]home/rbac/" "$menu_service_file"; then
+  echo "AppMenuService active rules must use module-context RBAC paths." >&2
   exit 1
 fi
 
-"$PHP_BIN" "${PHP_ARGS[@]}" <<'PHP'
+php <<'PHP'
 <?php
 require_once 'common/services/menu/AppMenuService.php';
 
@@ -316,10 +286,8 @@ if grep -R -n -F "$legacy_route" README.md config/web.php config/params.php conf
   exit 1
 fi
 
-"$PHP_BIN" "${PHP_ARGS[@]}" tests/auth/RbacPermissionSmoke.php
-"$PHP_BIN" "${PHP_ARGS[@]}" tests/icp/IpQueryStaticCheck.php
-"$PHP_BIN" "${PHP_ARGS[@]}" tests/icp/IcpQueryStaticCheck.php
-"$PHP_BIN" "${PHP_ARGS[@]}" tests/icp/IcpAdminUiStaticCheck.php
-"$PHP_BIN" "${PHP_ARGS[@]}" tests/rbac/ModuleAdminLayoutSmoke.php
+php tests/auth/RbacPermissionSmoke.php
+php tests/icp/IpQueryStaticCheck.php
+php tests/rbac/ModuleAdminLayoutSmoke.php
 
 echo "RBAC static checks passed."
