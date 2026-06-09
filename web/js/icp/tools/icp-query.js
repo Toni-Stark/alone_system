@@ -18,10 +18,8 @@
     var empty = root.querySelector('[data-role="empty"]');
     var resultWrap = root.querySelector('[data-role="result-wrap"]');
     var resultBody = root.querySelector('[data-role="result-body"]');
-    var resultSurface = root.querySelector('.icp-query-result-surface');
     var searchUrl = root.getAttribute('data-search-url') || '';
     var originalButtonText = submitButton ? submitButton.textContent : '';
-    var defaultEmptyText = empty ? empty.textContent : '';
 
     if (!domainsInput || !submitButton || !lineCount || !notice || !loading || !empty || !resultWrap || !resultBody || searchUrl === '') {
         return;
@@ -56,23 +54,15 @@
         submitButton.disabled = active;
         submitButton.textContent = active ? '查询中...' : originalButtonText;
         loading.classList.toggle('d-none', !active);
-        if (resultSurface) {
-            resultSurface.setAttribute('aria-busy', active ? 'true' : 'false');
-            resultSurface.setAttribute('data-state', active ? 'loading' : 'idle');
-        }
     }
 
-    function clearResults(emptyText) {
+    function clearResults() {
         while (resultBody.firstChild) {
             resultBody.removeChild(resultBody.firstChild);
         }
 
         resultWrap.classList.add('d-none');
-        empty.textContent = emptyText || defaultEmptyText;
         empty.classList.remove('d-none');
-        if (resultSurface) {
-            resultSurface.setAttribute('data-state', 'empty');
-        }
     }
 
     function asText(value) {
@@ -97,9 +87,6 @@
 
         if (!Array.isArray(items) || items.length === 0) {
             empty.textContent = '暂无查询结果。';
-            if (resultSurface) {
-                resultSurface.setAttribute('data-state', 'empty');
-            }
             return;
         }
 
@@ -120,9 +107,6 @@
 
         empty.classList.add('d-none');
         resultWrap.classList.remove('d-none');
-        if (resultSurface) {
-            resultSurface.setAttribute('data-state', 'result');
-        }
     }
 
     function getMetaContent(name) {
@@ -162,7 +146,7 @@
         };
 
         if (lines.length === 0) {
-            clearResults('请输入域名后再查询。');
+            clearResults();
             setNotice('请输入域名后再查询。', 'error');
             updateCount();
             return;
@@ -199,7 +183,7 @@
                 setNotice(message, payload && payload.success ? 'info' : 'error');
             }
         }).catch(function () {
-            clearResults('请求失败，未能展示结果。');
+            clearResults();
             setNotice('备案查询请求失败，请稍后重试。', 'error');
         }).finally(function () {
             setLoading(false);

@@ -50,7 +50,7 @@
   3. `grep -n "css/module-admin.css" assets/ModuleAdminAsset.php && grep -n "css/icp/admin.css" assets/IcpAsset.php` → 两个资源入口仍加载原 CSS 文件
 
 ## task-03 · 优化 ICP 仪表盘与工具查询页
-- 状态: done
+- 状态: pending
 - 依赖: task-02
 - 文件范围:
   - web/css/icp/admin.css
