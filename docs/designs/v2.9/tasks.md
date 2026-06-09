@@ -75,7 +75,7 @@
   3. `grep -n "icp-tool-entry-card\\|icp-ip-query-layout\\|icp-query-result-surface\\|@media (max-width: 575.98px)" web/css/icp/admin.css` → 工具页、查询页和移动端规则均能命中
 
 ## task-04 · 优化信安漏覆盖列表视觉与宽表格
-- 状态: done
+- 状态: pending
 - 依赖: task-02
 - 文件范围:
   - web/css/icp/admin.css
