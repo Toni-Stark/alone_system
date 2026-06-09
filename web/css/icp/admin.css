@@ -597,14 +597,27 @@ body.icp-admin {
     word-break: break-word;
 }
 
-.infosec-dns-port-cell {
-    align-items: flex-start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.35rem;
-    line-height: 1.35;
-    margin-top: 0.3rem;
+.infosec-dns-network-card {
+    border-left: 3px solid #c7d7fe;
+    display: grid;
+    gap: 0.35rem;
     min-width: 0;
+    padding-left: 0.65rem;
+}
+
+.infosec-dns-port-cell {
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e4e7ec;
+    border-radius: 999px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.3rem;
+    line-height: 1.25;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.18rem 0.28rem;
+    width: fit-content;
 }
 
 .infosec-dns-batch-cell {
@@ -620,17 +633,63 @@ body.icp-admin {
     white-space: nowrap;
 }
 
-.infosec-dns-port-cell .badge {
-    flex: 0 0 auto;
-    margin-right: 0;
+.infosec-dns-ip-text {
+    color: #0f172a;
+    font-family: Consolas, "Liberation Mono", monospace;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
 }
 
-.infosec-dns-port-cell span:not(.badge) {
-    color: #475467;
-    flex: 1 1 6.5rem;
+.infosec-dns-port-count {
+    background: #155eef;
+    border-radius: 999px;
+    color: #ffffff;
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.38rem;
+}
+
+.infosec-dns-port-list {
+    display: inline-flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 0.2rem;
     min-width: 0;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+}
+
+.infosec-dns-port-chip {
+    background: #ffffff;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    color: #344054;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.08rem 0.32rem;
+}
+
+.infosec-dns-port-chip--empty {
+    color: #98a2b3;
+}
+
+.infosec-dns-location-cell {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0;
+}
+
+.infosec-dns-location-label {
+    background: #ffffff;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    color: #667085;
+    flex: 0 0 auto;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    padding: 0.05rem 0.28rem;
 }
 
 .infosec-dns-status-stack {
@@ -662,13 +721,6 @@ body.icp-admin {
     padding: 0.22rem 0.42rem;
     text-align: left;
     white-space: normal;
-}
-
-.infosec-dns-status-prefix {
-    flex: 0 0 auto;
-    font-size: 0.75rem;
-    font-weight: 700;
-    opacity: 0.82;
 }
 
 .infosec-dns-status-value {

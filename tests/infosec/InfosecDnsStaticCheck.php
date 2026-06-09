@@ -1007,7 +1007,7 @@ $viewRules = [
     '/infosec-dns-batch-actions[\s\S]*infosec-dns-batch-control/s' => 'v3.1 batch action visual structure',
     '/<colgroup>[\s\S]*infosec-dns-col-check[\s\S]*infosec-dns-col-status[\s\S]*infosec-dns-col-action[\s\S]*<\/colgroup>/s' => 'v3.1 fixed table column structure',
     '/infosec-dns-(?:cell-main|cell-sub|meta-cell|source-cell|network-cell|domain-cell|domain-list|domain-item|port-cell|action-cell)/' => 'v3.1 table text hierarchy class names',
-    '/infosec-dns-status-(?:stack|group|compact|pill|prefix|value|--failed)/' => 'v3.1 compact status class names',
+    '/infosec-dns-status-(?:stack|group|compact|pill|value|--failed)/' => 'v3.1 compact status class names',
     '/infosec-dns-status-pill--[\s\S]*filter-status/s' => 'v3.1 typed status pill class names',
     '/infosec-dns-page-summary[\s\S]*infosec-dns-pager[\s\S]*LinkPager::widget[\s\S]*pagination-sm/s' => 'v3.1 compact pagination structure',
 ];
@@ -1044,15 +1044,15 @@ $assertContainsInOrder($viewPath, $view, [
     '发现时间',
 ], 'infosec DNS aggregate table columns');
 $assertContainsInOrder($viewPath, $view, [
-    "renderStatusPill('is_export', '导', '导出状态'",
-    "renderStatusPill('status', '业', '业务状态'",
-    "renderStatusPill('filter_status', '处', '处理状态'",
+    "renderStatusPill('is_export', '导出状态'",
+    "renderStatusPill('status', '业务状态'",
+    "renderStatusPill('filter_status', '处理状态'",
 ], 'v3.1 compact status display order');
 $assertContainsInOrder($viewPath, $view, [
-    'infosec-dns-status-prefix',
     'infosec-dns-status-value',
     'aria-label',
 ], 'v3.1 status pill accessible structure');
+$assertNotMatches($viewPath, $view, '/infosec-dns-status-prefix/', 'removed compact status prefix element');
 $assertNotMatches($viewPath, $view, '/plugin-url/i', 'removed plugin-url frontend hook');
 
 $iframeViewPath = 'modules/icp/views/infosec-dns/verify-iframe.php';
@@ -1129,7 +1129,6 @@ $v31CssRules = [
     '/\.infosec-dns-domain-list\s*\{[\s\S]*display\s*:\s*grid\s*;[\s\S]*overflow-y\s*:\s*auto\s*;[\s\S]*\}/' => 'v3.1 domain list scannable structure',
     '/\.infosec-dns-status-group\s*\{[\s\S]*display\s*:\s*flex\s*;[\s\S]*flex-wrap\s*:\s*wrap\s*;[\s\S]*\}/' => 'v3.1 compact status group',
     '/\.infosec-dns-status-pill\s*\{[\s\S]*display\s*:\s*inline-flex\s*;[\s\S]*min-height\s*:\s*1\.35rem\s*;[\s\S]*padding\s*:\s*0\.22rem 0\.42rem\s*;[\s\S]*\}/' => 'v3.1 compact status pill shell',
-    '/\.infosec-dns-status-prefix\s*\{[\s\S]*flex\s*:\s*0 0 auto\s*;[\s\S]*font-size\s*:\s*0\.75rem\s*;[\s\S]*\}/' => 'v3.1 compact status prefix',
     '/\.infosec-dns-status-value\s*\{[\s\S]*min-width\s*:\s*0\s*;[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*\}/' => 'v3.1 compact status value wrapping',
     '/\.infosec-dns-status--failed\s*\{[\s\S]*border\s*:\s*1px solid #9f1a2b\s*;[\s\S]*font-weight\s*:\s*700\s*;[\s\S]*\}/' => 'v3.1 failed status emphasis',
     '/\.infosec-dns-page-summary,[\s\S]*\.infosec-dns-pager\s*\{[\s\S]*margin-bottom\s*:\s*0\.25rem\s*;[\s\S]*margin-top\s*:\s*0\.25rem\s*;[\s\S]*\}/' => 'v3.1 compact page summary',

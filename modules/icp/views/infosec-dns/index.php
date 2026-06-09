@@ -101,17 +101,14 @@ $badgeClass = static function (string $type, int $value): string {
     return $classes[$type][$value] ?? 'badge-light';
 };
 
-$renderStatusPill = static function (string $type, string $prefix, string $labelPrefix, $value, array $map) use ($badgeClass): string {
+$renderStatusPill = static function (string $type, string $labelPrefix, $value, array $map) use ($badgeClass): string {
     $rawValue = is_scalar($value) ? trim((string)$value) : '';
     $statusValue = is_numeric($rawValue) ? (int)$rawValue : $rawValue;
     $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
     $typeClass = str_replace('_', '-', $type);
     $stateClass = $type === 'filter_status' && $statusValue === InfosecDnsStatus::FILTER_FAILED ? ' infosec-dns-status--failed' : '';
 
-    return Html::tag('span', implode('', [
-        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
-        Html::tag('span', Html::encode($label), ['class' => 'infosec-dns-status-value']),
-    ]), [
+    return Html::tag('span', Html::tag('span', Html::encode($label), ['class' => 'infosec-dns-status-value']), [
         'class' => 'badge infosec-dns-status-pill infosec-dns-status-pill--' . $typeClass . $stateClass . ' ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
         'aria-label' => $labelPrefix . '：' . $label,
     ]);
@@ -119,9 +116,9 @@ $renderStatusPill = static function (string $type, string $prefix, string $label
 
 $renderStatusCompact = static function (InfosecDns $model) use ($renderStatusPill, $statusMaps): string {
     return Html::tag('div', implode('', [
-        $renderStatusPill('is_export', '导', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()),
-        $renderStatusPill('status', '业', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()),
-        $renderStatusPill('filter_status', '处', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()),
+        $renderStatusPill('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()),
+        $renderStatusPill('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()),
+        $renderStatusPill('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()),
     ]), [
         'class' => 'infosec-dns-status-group infosec-dns-status-compact',
     ]);
@@ -161,6 +158,38 @@ $splitDomainList = static function ($value): array {
     }
 
     return $domains;
+};
+
+$splitPortList = static function ($value): array {
+    $text = trim((string)$value);
+    if ($text === '') {
+        return [];
+    }
+
+    $parts = preg_split('/[|,\x{FF0C}\s]+/u', $text) ?: [];
+    $ports = [];
+    foreach ($parts as $part) {
+        $port = trim((string)$part);
+        if ($port !== '') {
+            $ports[] = $port;
+        }
+    }
+
+    return $ports;
+};
+
+$renderPortList = static function ($value) use ($splitPortList, $displayText): string {
+    $ports = $splitPortList($value);
+    if ($ports === []) {
+        return Html::tag('span', Html::encode($displayText($value)), ['class' => 'infosec-dns-port-chip infosec-dns-port-chip--empty']);
+    }
+
+    $items = [];
+    foreach ($ports as $port) {
+        $items[] = Html::tag('span', Html::encode($port), ['class' => 'infosec-dns-port-chip']);
+    }
+
+    return implode('', $items);
 };
 
 $safeUrl = static function (string $domain): string {
@@ -469,12 +498,17 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <div class="infosec-dns-cell-sub infosec-dns-batch-cell"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
                             <td class="infosec-dns-meta-cell infosec-dns-network-cell">
-                                <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
-                                <div class="infosec-dns-port-cell">
-                                    <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
-                                    <span class="infosec-dns-port-list"><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                                <div class="infosec-dns-network-card">
+                                    <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
+                                    <div class="infosec-dns-port-cell">
+                                        <span class="infosec-dns-port-count"><?= Html::encode('端口 ' . (int)$model->port_active_num) ?></span>
+                                        <span class="infosec-dns-port-list"><?= $renderPortList($model->port_active_list) ?></span>
+                                    </div>
+                                    <div class="infosec-dns-cell-sub infosec-dns-location-cell">
+                                        <span class="infosec-dns-location-label"><?= Html::encode('地域') ?></span>
+                                        <span><?= Html::encode($location) ?></span>
+                                    </div>
                                 </div>
-                                <div class="infosec-dns-cell-sub infosec-dns-location-cell"><?= Html::encode($location) ?></div>
                             </td>
                             <td class="infosec-dns-domain-cell">
                                 <?= $renderDomainLinks($domains) ?>
