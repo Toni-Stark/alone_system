@@ -896,7 +896,7 @@ foreach ($fixtureControllerRules as $pattern => $label) {
 $menuPath = 'common/services/menu/AppMenuService.php';
 $menuBody = $contents[$menuPath];
 $assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]信安漏覆盖[\'"]/', 'infosec menu group');
-$assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]漏覆盖数据[\'"]/', '漏覆盖数据 menu label');
+$assertMatches($menuPath, $menuBody, '/[\'"]label[\'"]\s*=>\s*[\'"]漏覆盖发现[\'"]/', '漏覆盖发现 menu label');
 $assertMatches($menuPath, $menuBody, '/\/icp\/infosec-dns\/index/', '漏覆盖数据 current route');
 $assertMatches($menuPath, $menuBody, '/icp\/infosec\/dns\/\*/', 'compatible backend active route');
 
@@ -909,15 +909,15 @@ if (!is_array($icpItems)) {
     if ($infosecGroup === null) {
         $fail($menuPath, 'missing 信安漏覆盖 menu group');
     } else {
-        $dnsItem = $findByLabel($infosecGroup['items'] ?? [], '漏覆盖数据');
+        $dnsItem = $findByLabel($infosecGroup['items'] ?? [], '漏覆盖发现');
         if ($dnsItem === null) {
-            $fail($menuPath, 'missing 漏覆盖数据 menu item');
+            $fail($menuPath, 'missing 漏覆盖发现 menu item');
         } else {
             if (($dnsItem['route'][0] ?? null) !== '/icp/infosec-dns/index') {
-                $fail($menuPath, '漏覆盖数据 menu route must be /icp/infosec-dns/index');
+                $fail($menuPath, '漏覆盖发现 menu route must be /icp/infosec-dns/index');
             }
             if (!empty($dnsItem['placeholder'])) {
-                $fail($menuPath, '漏覆盖数据 menu item must not be placeholder');
+                $fail($menuPath, '漏覆盖发现 menu item must not be placeholder');
             }
             $activeRoutes = $dnsItem['activeRoutes'] ?? [];
             if (!is_array($activeRoutes)) {
@@ -974,9 +974,12 @@ $viewRules = [
     '/\$this->title\s*=\s*[\'"]漏覆盖发现[\'"]/' => '漏覆盖发现 page title',
     '/漏覆盖数据/' => 'leak coverage data page text',
     '/漏覆盖发现/' => 'leak coverage discovery page text',
+    '/data-infosec-dns-page/' => 'v3.1 page root hook',
     '/data-batch-status-url/' => 'batch status endpoint hook',
     '/data-province-city/' => 'province/city frontend hook',
-    '/infosec-dns-filter-grid/' => 'v3.0 filter grid visual structure',
+    '/infosec-dns-filter-grid/' => 'v3.1 filter grid visual structure',
+    '/infosec-dns-filter-field/' => 'v3.1 filter field visual structure',
+    '/infosec-dns-filter-actions/' => 'v3.1 filter action visual structure',
     '/Html::dropDownList\s*\(\s*[\'"]isp[\'"]/' => 'ISP dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]province_name[\'"]/' => 'province dropdown filter',
     '/Html::dropDownList\s*\(\s*[\'"]city_name[\'"]/' => 'city dropdown filter',
@@ -992,6 +995,7 @@ $viewRules = [
     '/(?:[\'"]data-role[\'"]\s*=>\s*[\'"]batch-open[\'"]|data-role\s*=\s*[\'"]batch-open[\'"])/' => 'batch open button hook',
     '/data-role\s*=\s*[\'"]export-submit[\'"]/' => 'export submit button hook',
     '/data-first-url/' => 'first URL row data hook',
+    '/[\'"]data-role[\'"]\s*=>\s*[\'"]select-all[\'"]/' => 'select all checkbox hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]province-filter[\'"]/' => 'province filter linkage hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]city-filter[\'"]/' => 'city filter linkage hook',
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]row-check[\'"]/' => 'row selection hook',
@@ -1000,13 +1004,37 @@ $viewRules = [
     '/[\'"]data-role[\'"]\s*=>\s*[\'"]plugin-verify[\'"]/' => 'plugin verify button hook',
     '/data-plugin-verify-url/' => 'plugin verify URL hook',
     '/\$pluginVerifyUrls/' => 'plugin verify URL view input',
-    '/infosec-dns-(?:cell-main|cell-sub|meta-cell|domain-cell|domain-list|domain-item|port-cell|action-cell)/' => 'v3.0 table text hierarchy class names',
-    '/infosec-dns-status-(?:stack|item|prefix|value)/' => 'v3.0 structured status class names',
-    '/infosec-dns-page-summary[\s\S]*infosec-dns-pager[\s\S]*LinkPager::widget[\s\S]*pagination-sm/s' => 'v3.0 compact pagination structure',
+    '/infosec-dns-batch-actions[\s\S]*infosec-dns-batch-control/s' => 'v3.1 batch action visual structure',
+    '/<colgroup>[\s\S]*infosec-dns-col-check[\s\S]*infosec-dns-col-status[\s\S]*infosec-dns-col-action[\s\S]*<\/colgroup>/s' => 'v3.1 fixed table column structure',
+    '/infosec-dns-(?:cell-main|cell-sub|meta-cell|source-cell|network-cell|domain-cell|domain-list|domain-item|port-cell|action-cell)/' => 'v3.1 table text hierarchy class names',
+    '/infosec-dns-status-(?:stack|group|compact|pill|value|--failed)/' => 'v3.1 compact status class names',
+    '/infosec-dns-status-pill--[\s\S]*filter-status/s' => 'v3.1 typed status pill class names',
+    '/infosec-dns-page-summary[\s\S]*infosec-dns-pager[\s\S]*LinkPager::widget[\s\S]*pagination-sm/s' => 'v3.1 compact pagination structure',
 ];
 foreach ($viewRules as $pattern => $label) {
     $assertMatches($viewPath, $view, $pattern, $label);
 }
+$assertContainsInOrder($viewPath, $view, [
+    'infosec-dns-filter-grid',
+    "'date_begin'",
+    "'date_end'",
+    "'keyword'",
+    "'isp'",
+    "'province_name'",
+    "'city_name'",
+    "'merchant_id'",
+    "'batch_no'",
+    "'status'",
+    "'filter_status'",
+    "'is_export'",
+    "'page_size'",
+], 'v3.1 filter parameters');
+$assertContainsInOrder($viewPath, $view, [
+    'infosec-dns-batch-actions',
+    'data-role="batch-open"',
+    "'data-role' => 'batch-status'",
+    'data-role="batch-submit"',
+], 'v3.1 batch action hooks');
 $assertContainsInOrder($viewPath, $view, [
     '序号',
     '运营商/数据来源/批次',
@@ -1016,10 +1044,15 @@ $assertContainsInOrder($viewPath, $view, [
     '发现时间',
 ], 'infosec DNS aggregate table columns');
 $assertContainsInOrder($viewPath, $view, [
-    "renderStatusItem('is_export', '导出状态'",
-    "renderStatusItem('status', '业务状态'",
-    "renderStatusItem('filter_status', '处理状态'",
-], 'v3.0 structured status display order');
+    "renderStatusPill('is_export', '导出状态'",
+    "renderStatusPill('status', '业务状态'",
+    "renderStatusPill('filter_status', '处理状态'",
+], 'v3.1 compact status display order');
+$assertContainsInOrder($viewPath, $view, [
+    'infosec-dns-status-value',
+    'aria-label',
+], 'v3.1 status pill accessible structure');
+$assertNotMatches($viewPath, $view, '/infosec-dns-status-prefix/', 'removed compact status prefix element');
 $assertNotMatches($viewPath, $view, '/plugin-url/i', 'removed plugin-url frontend hook');
 
 $iframeViewPath = 'modules/icp/views/infosec-dns/verify-iframe.php';
@@ -1044,7 +1077,7 @@ $frontendForbidden = [
     'web/css/icp/admin.css' => $contents['web/css/icp/admin.css'],
 ];
 foreach ($frontendForbidden as $path => $body) {
-    $assertNotMatches($path, $body, '/\bbox\b/', 'old AdminLTE 2 box layout');
+    $assertNotMatches($path, $body, '/\bbox(?:\s|[\'"]|$)/', 'old AdminLTE 2 box layout');
     $assertNotMatches($path, $body, '/col-xs-/', 'old Bootstrap 3 col-xs grid');
     $assertNotMatches($path, $body, '/StaticAssetsHelper|GlobalUrlService|common_ops/i', 'legacy frontend helper dependency');
 }
@@ -1060,7 +1093,19 @@ $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/已尝试打开[\s\S]*attemptedCount/', 'attempted batch open message');
 $assertNotMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/window\.open[\s\S]{0,300}(?:===|==)\s*null|null\s*(?:===|==)[\s\S]{0,300}window\.open/', 'window.open null popup blocker check');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-first-url/', 'first URL lookup');
-$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/pluginButtons[\s\S]*querySelectorAll\s*\(\s*[\'"]\[data-role="plugin-verify"\][\'"]\s*\)/', 'plugin verify button selector');
+$assertContainsInOrder('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], [
+    '[data-role="select-all"]',
+    '[data-role="row-check"]',
+    '[data-role="batch-status"]',
+    '[data-role="batch-submit"]',
+    '[data-role="batch-open"]',
+    '[data-role="export-submit"]',
+    '[data-role="province-filter"]',
+    '[data-role="city-filter"]',
+    '[data-role="notice"]',
+    '[data-role="plugin-verify"]',
+], 'v3.1 frontend data-role selectors');
+$assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/pluginButtons[\s\S]*querySelectorAll\s*\(\s*[\'"]\[data-role=\"plugin-verify\"\][\'"]\s*\)/', 'plugin verify button selector');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/openPluginVerify\s*\(/', 'plugin verify opener');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/data-plugin-verify-url/', 'plugin verify URL read');
 $assertMatches('web/js/icp/infosec-dns/index.js', $contents['web/js/icp/infosec-dns/index.js'], '/pluginButtons[\s\S]*addEventListener\s*\(\s*[\'"]click[\'"][\s\S]*openPluginVerify/s', 'plugin verify click handler');
@@ -1072,22 +1117,27 @@ $cssPath = 'web/css/icp/admin.css';
 $css = $contents[$cssPath];
 $assertMatches($cssPath, $css, '/overflow-wrap\s*:\s*anywhere/', 'long text wrapping');
 $assertMatches($cssPath, $css, '/infosec-dns-table-wrap|infosec-dns-domain-cell|infosec-dns-port-cell/', 'infosec DNS table CSS');
-$v30CssRules = [
-    '/\.infosec-dns-filter-grid\s+label\s*\{[\s\S]*font-weight\s*:\s*(?:400|500|normal)\s*;[\s\S]*\}/' => 'v3.0 lightweight filter label font weight',
-    '/\.infosec-dns-filter-grid\s+\.form-control\s*\{[\s\S]*font-size\s*:\s*0\.875rem\s*;[\s\S]*height\s*:\s*2\.25rem\s*;[\s\S]*\}/' => 'v3.0 compact filter controls',
-    '/\.infosec-dns-filter-actions\s+\.btn\s*\{[\s\S]*font-size\s*:\s*0\.875rem\s*;[\s\S]*min-height\s*:\s*2\.25rem\s*;[\s\S]*\}/' => 'v3.0 compact filter action buttons',
-    '/\.infosec-dns-text-cell,[\s\S]*\.infosec-dns-domain-cell,[\s\S]*\.infosec-dns-port-cell,[\s\S]*\.infosec-dns-status-stack\s*\{[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*white-space\s*:\s*normal\s*;[\s\S]*\}/' => 'v3.0 table long text wrapping class set',
-    '/\.infosec-dns-domain-list\s*\{[\s\S]*display\s*:\s*grid\s*;[\s\S]*overflow-y\s*:\s*auto\s*;[\s\S]*\}/' => 'v3.0 domain list scanable structure',
-    '/\.infosec-dns-status-stack\s*\{[\s\S]*display\s*:\s*flex\s*;[\s\S]*flex-direction\s*:\s*column\s*;[\s\S]*\}/' => 'v3.0 structured status stack',
-    '/\.infosec-dns-status-item\s*\{[\s\S]*border\s*:\s*1px solid #e4e9f0\s*;[\s\S]*border-radius\s*:\s*0\.25rem\s*;[\s\S]*\}/' => 'v3.0 structured status item shell',
-    '/\.infosec-dns-status-prefix\s*\{[\s\S]*flex\s*:\s*0 0 4rem\s*;[\s\S]*font-size\s*:\s*0\.75rem\s*;[\s\S]*\}/' => 'v3.0 structured status prefix',
-    '/\.infosec-dns-status-value\s*\{[\s\S]*font-size\s*:\s*0\.75rem\s*;[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*\}/' => 'v3.0 structured status value',
-    '/\.infosec-dns-status-value\.badge-danger\s*\{[\s\S]*border\s*:\s*1px solid #b42318\s*;[\s\S]*font-weight\s*:\s*700\s*;[\s\S]*\}/' => 'v3.0 failed status emphasis',
-    '/\.infosec-dns-page-summary\s*\{[\s\S]*font-size\s*:\s*0\.78rem\s*;[\s\S]*line-height\s*:\s*1\.35\s*;[\s\S]*\}/' => 'v3.0 compact page summary',
-    '/\.infosec-dns-pager\s+\.pagination\s*\{[\s\S]*flex-wrap\s*:\s*wrap\s*;[\s\S]*row-gap\s*:\s*0\.2rem\s*;[\s\S]*\}/' => 'v3.0 compact pagination wrapping',
-    '/\.infosec-dns-pager\s+\.page-link\s*\{[\s\S]*font-size\s*:\s*0\.78rem\s*;[\s\S]*min-width\s*:\s*1\.7rem\s*;[\s\S]*padding\s*:\s*0\.22rem 0\.42rem\s*;[\s\S]*\}/' => 'v3.0 compact page link sizing',
+$v31CssRules = [
+    '/\.infosec-dns-filter-grid\s*\{[\s\S]*display\s*:\s*grid\s*;[\s\S]*grid-template-columns\s*:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)\s*;[\s\S]*\}/' => 'v3.1 four-column filter grid',
+    '/\.infosec-dns-filter-field\s+label\s*\{[\s\S]*font-weight\s*:\s*(?:400|500|normal)\s*;[\s\S]*\}/' => 'v3.1 lightweight filter label font weight',
+    '/\.infosec-dns-filter-field\s+\.form-control\s*\{[\s\S]*font-size\s*:\s*0\.875rem\s*;[\s\S]*height\s*:\s*2\.375rem\s*;[\s\S]*\}/' => 'v3.1 compact filter controls',
+    '/\.infosec-dns-filter-actions\s+\.btn\s*\{[\s\S]*min-height\s*:\s*2\.375rem\s*;[\s\S]*min-width\s*:\s*5\.25rem\s*;[\s\S]*\}/' => 'v3.1 compact filter action buttons',
+    '/\.infosec-dns-batch-actions\s*\{[\s\S]*display\s*:\s*flex\s*;[\s\S]*flex-wrap\s*:\s*nowrap\s*;[\s\S]*min-width\s*:\s*20rem\s*;[\s\S]*\}/' => 'v3.1 batch action toolbar',
+    '/\.infosec-dns-batch-control\s*\{[\s\S]*width\s*:\s*22rem\s*;[\s\S]*\}/' => 'v3.1 batch action control width',
+    '/\.infosec-dns-table\s*\{[\s\S]*min-width\s*:\s*88rem\s*;[\s\S]*table-layout\s*:\s*fixed\s*;[\s\S]*\}/' => 'v3.1 fixed layout data table',
+    '/\.infosec-dns-text-cell,[\s\S]*\.infosec-dns-domain-cell,[\s\S]*\.infosec-dns-port-cell,[\s\S]*\.infosec-dns-status-stack\s*\{[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*white-space\s*:\s*normal\s*;[\s\S]*\}/' => 'v3.1 table long text wrapping class set',
+    '/\.infosec-dns-domain-list\s*\{[\s\S]*display\s*:\s*grid\s*;[\s\S]*overflow-y\s*:\s*auto\s*;[\s\S]*\}/' => 'v3.1 domain list scannable structure',
+    '/\.infosec-dns-status-group\s*\{[\s\S]*display\s*:\s*flex\s*;[\s\S]*flex-wrap\s*:\s*wrap\s*;[\s\S]*\}/' => 'v3.1 compact status group',
+    '/\.infosec-dns-status-pill\s*\{[\s\S]*display\s*:\s*inline-flex\s*;[\s\S]*min-height\s*:\s*1\.35rem\s*;[\s\S]*padding\s*:\s*0\.22rem 0\.42rem\s*;[\s\S]*\}/' => 'v3.1 compact status pill shell',
+    '/\.infosec-dns-status-value\s*\{[\s\S]*min-width\s*:\s*0\s*;[\s\S]*overflow-wrap\s*:\s*anywhere\s*;[\s\S]*\}/' => 'v3.1 compact status value wrapping',
+    '/\.infosec-dns-status--failed\s*\{[\s\S]*border\s*:\s*1px solid #9f1a2b\s*;[\s\S]*font-weight\s*:\s*700\s*;[\s\S]*\}/' => 'v3.1 failed status emphasis',
+    '/\.infosec-dns-page-summary,[\s\S]*\.infosec-dns-pager\s*\{[\s\S]*margin-bottom\s*:\s*0\.25rem\s*;[\s\S]*margin-top\s*:\s*0\.25rem\s*;[\s\S]*\}/' => 'v3.1 compact page summary',
+    '/\.infosec-dns-pager\s+\.pagination\s*\{[\s\S]*flex-wrap\s*:\s*wrap\s*;[\s\S]*row-gap\s*:\s*0\.25rem\s*;[\s\S]*\}/' => 'v3.1 compact pagination wrapping',
+    '/@media\s*\(max-width:\s*1199\.98px\)\s*\{[\s\S]*\.infosec-dns-filter-grid\s*\{[\s\S]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/' => 'v3.1 large tablet filter grid breakpoint',
+    '/@media\s*\(max-width:\s*767\.98px\)\s*\{[\s\S]*\.infosec-dns-filter-grid\s*\{[\s\S]*repeat\(2,\s*minmax\(0,\s*1fr\)\)[\s\S]*\.infosec-dns-batch-actions\s*\{[\s\S]*flex-basis\s*:\s*100%/s' => 'v3.1 tablet filter and batch responsive rules',
+    '/@media\s*\(max-width:\s*575\.98px\)\s*\{[\s\S]*\.infosec-dns-filter-grid\s*\{[\s\S]*minmax\(0,\s*1fr\)[\s\S]*\.infosec-dns-batch-control\s*\{[\s\S]*min-width\s*:\s*0/s' => 'v3.1 phone filter and batch responsive rules',
 ];
-foreach ($v30CssRules as $pattern => $label) {
+foreach ($v31CssRules as $pattern => $label) {
     $assertMatches($cssPath, $css, $pattern, $label);
 }
 

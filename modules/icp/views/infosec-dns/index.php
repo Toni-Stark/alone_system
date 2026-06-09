@@ -101,24 +101,26 @@ $badgeClass = static function (string $type, int $value): string {
     return $classes[$type][$value] ?? 'badge-light';
 };
 
-$renderBadge = static function (string $type, $value, array $map) use ($badgeClass): string {
+$renderStatusPill = static function (string $type, string $labelPrefix, $value, array $map) use ($badgeClass): string {
     $rawValue = is_scalar($value) ? trim((string)$value) : '';
     $statusValue = is_numeric($rawValue) ? (int)$rawValue : $rawValue;
     $label = $map[$statusValue] ?? ($rawValue === '' ? '-' : $rawValue);
+    $typeClass = str_replace('_', '-', $type);
+    $stateClass = $type === 'filter_status' && $statusValue === InfosecDnsStatus::FILTER_FAILED ? ' infosec-dns-status--failed' : '';
 
-    return Html::tag('span', Html::encode($label), [
-        'class' => 'badge infosec-dns-status-value ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+    return Html::tag('span', Html::tag('span', Html::encode($label), ['class' => 'infosec-dns-status-value']), [
+        'class' => 'badge infosec-dns-status-pill infosec-dns-status-pill--' . $typeClass . $stateClass . ' ' . (is_int($statusValue) ? $badgeClass($type, $statusValue) : 'badge-light'),
+        'aria-label' => $labelPrefix . '：' . $label,
     ]);
 };
 
-$renderStatusItem = static function (string $type, string $prefix, $value, array $map) use ($renderBadge): string {
-    $typeClass = str_replace('_', '-', $type);
-
+$renderStatusCompact = static function (InfosecDns $model) use ($renderStatusPill, $statusMaps): string {
     return Html::tag('div', implode('', [
-        Html::tag('span', Html::encode($prefix), ['class' => 'infosec-dns-status-prefix']),
-        $renderBadge($type, $value, $map),
+        $renderStatusPill('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()),
+        $renderStatusPill('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()),
+        $renderStatusPill('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()),
     ]), [
-        'class' => 'infosec-dns-status-item infosec-dns-status-item--' . $typeClass,
+        'class' => 'infosec-dns-status-group infosec-dns-status-compact',
     ]);
 };
 
@@ -156,6 +158,38 @@ $splitDomainList = static function ($value): array {
     }
 
     return $domains;
+};
+
+$splitPortList = static function ($value): array {
+    $text = trim((string)$value);
+    if ($text === '') {
+        return [];
+    }
+
+    $parts = preg_split('/[|,\x{FF0C}\s]+/u', $text) ?: [];
+    $ports = [];
+    foreach ($parts as $part) {
+        $port = trim((string)$part);
+        if ($port !== '') {
+            $ports[] = $port;
+        }
+    }
+
+    return $ports;
+};
+
+$renderPortList = static function ($value) use ($splitPortList, $displayText): string {
+    $ports = $splitPortList($value);
+    if ($ports === []) {
+        return Html::tag('span', Html::encode($displayText($value)), ['class' => 'infosec-dns-port-chip infosec-dns-port-chip--empty']);
+    }
+
+    $items = [];
+    foreach ($ports as $port) {
+        $items[] = Html::tag('span', Html::encode($port), ['class' => 'infosec-dns-port-chip']);
+    }
+
+    return implode('', $items);
 };
 
 $safeUrl = static function (string $domain): string {
@@ -249,21 +283,21 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
         <div class="card-body">
             <?= Html::beginForm($indexUrl, 'get', ['class' => 'infosec-dns-filter-form']) ?>
                 <div class="infosec-dns-filter-grid">
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-date-begin"><?= Html::encode('开始日期') ?></label>
                         <?= Html::input('date', 'date_begin', $filterValue($filters, 'date_begin'), [
                             'id' => 'infosec-dns-date-begin',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-date-end"><?= Html::encode('结束日期') ?></label>
                         <?= Html::input('date', 'date_end', $filterValue($filters, 'date_end'), [
                             'id' => 'infosec-dns-date-end',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-keyword"><?= Html::encode('关键字') ?></label>
                         <?= Html::textInput('keyword', $filterValue($filters, 'keyword'), [
                             'id' => 'infosec-dns-keyword',
@@ -271,14 +305,14 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'placeholder' => 'IP / 域名 / 批次 / ID',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-isp"><?= Html::encode('运营商') ?></label>
                         <?= Html::dropDownList('isp', $filterValue($filters, 'isp'), $withAllOption($filterOptions['isp'] ?? [], '全部运营商'), [
                             'id' => 'infosec-dns-isp',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-province"><?= Html::encode('省份') ?></label>
                         <?= Html::dropDownList('province_name', $filterValue($filters, 'province_name'), $withAllOption($filterOptions['province'] ?? [], '全部省份'), [
                             'id' => 'infosec-dns-province',
@@ -286,7 +320,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'data-role' => 'province-filter',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-city"><?= Html::encode('城市') ?></label>
                         <?= Html::dropDownList('city_name', $selectedCity, $withAllOption($cityOptions, '全部城市'), [
                             'id' => 'infosec-dns-city',
@@ -294,7 +328,7 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             'data-role' => 'city-filter',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-merchant"><?= Html::encode('数据来源/商户') ?></label>
                         <?php if ($canSelectMerchant): ?>
                             <?= Html::dropDownList('merchant_id', $currentMerchantId, $merchantSelectOptions, [
@@ -310,35 +344,35 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                             ]) ?>
                         <?php endif; ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-batch"><?= Html::encode('批次号') ?></label>
                         <?= Html::dropDownList('batch_no', $filterValue($filters, 'batch_no'), $batchOptions, [
                             'id' => 'infosec-dns-batch',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-status"><?= Html::encode('业务状态') ?></label>
                         <?= Html::dropDownList('status', $filterValue($filters, 'status'), $withAllOption($filterOptions['status'] ?? $statusMaps['statusMap'] ?? [], '全部业务状态'), [
                             'id' => 'infosec-dns-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-filter-status"><?= Html::encode('处理状态') ?></label>
                         <?= Html::dropDownList('filter_status', $filterValue($filters, 'filter_status'), $withAllOption($filterOptions['filterStatus'] ?? $statusMaps['filterStatusMap'] ?? [], '全部处理状态'), [
                             'id' => 'infosec-dns-filter-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-export-status"><?= Html::encode('导出状态') ?></label>
                         <?= Html::dropDownList('is_export', $filterValue($filters, 'is_export'), $withAllOption($filterOptions['exportStatus'] ?? $statusMaps['exportStatusMap'] ?? [], '全部导出状态'), [
                             'id' => 'infosec-dns-export-status',
                             'class' => 'form-control',
                         ]) ?>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group infosec-dns-filter-field">
                         <label for="infosec-dns-page-size"><?= Html::encode('每页条数') ?></label>
                         <?= Html::dropDownList('page_size', (string)$pageSize, [
                             '20' => '20 条',
@@ -368,8 +402,8 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
     <div class="card infosec-dns-list-card">
         <div class="card-header d-flex flex-wrap align-items-center infosec-dns-card-header infosec-dns-list-header">
             <h3 class="card-title mb-0 infosec-dns-card-title"><?= Html::encode('漏覆盖发现数据') ?></h3>
-            <div class="infosec-dns-batch-actions ml-auto">
-                <div class="input-group input-group-sm infosec-dns-batch-control">
+            <div class="infosec-dns-batch-actions" role="group" aria-label="<?= Html::encode('批量操作') ?>">
+                <div class="input-group input-group-sm flex-nowrap infosec-dns-batch-control">
                     <div class="input-group-prepend">
                         <button class="btn btn-outline-secondary" type="button" data-role="batch-open">
                             <?= Html::encode('批量打开') ?>
@@ -395,6 +429,16 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
             <div class="infosec-dns-alert d-none" role="alert" data-role="notice"></div>
             <div class="table-responsive infosec-dns-table-wrap">
                 <table class="table table-hover table-bordered mb-0 infosec-dns-table">
+                    <colgroup>
+                        <col class="infosec-dns-col-check">
+                        <col class="infosec-dns-col-id">
+                        <col class="infosec-dns-col-source">
+                        <col class="infosec-dns-col-network">
+                        <col class="infosec-dns-col-domain">
+                        <col class="infosec-dns-col-status">
+                        <col class="infosec-dns-col-date">
+                        <col class="infosec-dns-col-action">
+                    </colgroup>
                     <thead>
                     <tr>
                         <th scope="col" class="infosec-dns-check-cell">
@@ -407,13 +451,13 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <span class="sr-only"><?= Html::encode('全选当前页') ?></span>
                             </label>
                         </th>
-                        <th scope="col"><?= Html::encode('序号') ?></th>
-                        <th scope="col"><?= Html::encode('运营商/数据来源/批次') ?></th>
-                        <th scope="col"><?= Html::encode('IP/端口/地域') ?></th>
-                        <th scope="col"><?= Html::encode('网址') ?></th>
-                        <th scope="col"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
-                        <th scope="col"><?= Html::encode('发现时间') ?></th>
-                        <th scope="col"><?= Html::encode('操作') ?></th>
+                        <th scope="col" class="infosec-dns-id-cell"><?= Html::encode('序号') ?></th>
+                        <th scope="col" class="infosec-dns-meta-cell"><?= Html::encode('运营商/数据来源/批次') ?></th>
+                        <th scope="col" class="infosec-dns-meta-cell infosec-dns-network-cell"><?= Html::encode('IP/端口/地域') ?></th>
+                        <th scope="col" class="infosec-dns-domain-cell"><?= Html::encode('网址') ?></th>
+                        <th scope="col" class="infosec-dns-status-stack"><?= Html::encode('导出状态/业务状态/处理状态') ?></th>
+                        <th scope="col" class="infosec-dns-date-cell"><?= Html::encode('发现时间') ?></th>
+                        <th scope="col" class="infosec-dns-action-cell"><?= Html::encode('操作') ?></th>
                     </tr>
                     </thead>
                     <tbody>
@@ -448,26 +492,29 @@ $foundTime = static function (InfosecDns $model) use ($displayText): string {
                                 <div class="infosec-dns-cell-main"><?= Html::encode((string)($pagination->getOffset() + (int)$rowIndex + 1)) ?></div>
                                 <div class="infosec-dns-cell-sub"><?= Html::encode('ID ' . (int)$model->id) ?></div>
                             </td>
-                            <td class="infosec-dns-meta-cell">
+                            <td class="infosec-dns-meta-cell infosec-dns-source-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-isp-text"><?= Html::encode($displayText($model->isp)) ?></div>
                                 <div class="infosec-dns-cell-sub infosec-dns-merchant-text"><?= Html::encode($merchantLabel($model)) ?></div>
                                 <div class="infosec-dns-cell-sub infosec-dns-batch-cell"><?= Html::encode('批次 ' . $displayText($model->batch_no)) ?></div>
                             </td>
-                            <td class="infosec-dns-meta-cell">
-                                <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
-                                <div class="infosec-dns-port-cell">
-                                    <span class="badge badge-light"><?= Html::encode((string)(int)$model->port_active_num) ?></span>
-                                    <span class="infosec-dns-port-list"><?= Html::encode($displayText($model->port_active_list)) ?></span>
+                            <td class="infosec-dns-meta-cell infosec-dns-network-cell">
+                                <div class="infosec-dns-network-card">
+                                    <div class="infosec-dns-cell-main infosec-dns-ip-text"><?= Html::encode($displayText($model->ip)) ?></div>
+                                    <div class="infosec-dns-port-cell">
+                                        <span class="infosec-dns-port-count"><?= Html::encode('端口 ' . (int)$model->port_active_num) ?></span>
+                                        <span class="infosec-dns-port-list"><?= $renderPortList($model->port_active_list) ?></span>
+                                    </div>
+                                    <div class="infosec-dns-cell-sub infosec-dns-location-cell">
+                                        <span class="infosec-dns-location-label"><?= Html::encode('地域') ?></span>
+                                        <span><?= Html::encode($location) ?></span>
+                                    </div>
                                 </div>
-                                <div class="infosec-dns-cell-sub infosec-dns-location-cell"><?= Html::encode($location) ?></div>
                             </td>
                             <td class="infosec-dns-domain-cell">
                                 <?= $renderDomainLinks($domains) ?>
                             </td>
                             <td class="infosec-dns-status-stack">
-                                <?= $renderStatusItem('is_export', '导出状态', $model->is_export, $statusMaps['exportStatusMap'] ?? InfosecDnsStatus::exportStatusMap()) ?>
-                                <?= $renderStatusItem('status', '业务状态', $model->status, $statusMaps['statusMap'] ?? InfosecDnsStatus::statusMap()) ?>
-                                <?= $renderStatusItem('filter_status', '处理状态', $model->filter_status, $statusMaps['filterStatusMap'] ?? InfosecDnsStatus::filterStatusMap()) ?>
+                                <?= $renderStatusCompact($model) ?>
                             </td>
                             <td class="infosec-dns-date-cell">
                                 <div class="infosec-dns-cell-main infosec-dns-date-main"><?= Html::encode($foundTime($model)) ?></div>
