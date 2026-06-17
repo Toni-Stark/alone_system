@@ -1,32 +1,37 @@
 # Tasks - v3.2
 
-## task-01 · 更新 params.php 认证配置节
+## task-01 · 更新认证配置节（params.php 删废弃项 + params-local.php 新增项）
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/params.php
+  - config/params-local.php
 - 关键约束:
-  - 不能删除 captchaCookieName、applicationCookieName、tokenExpire、rememberExpire、captchaExpire 等其他 auth 配置项
-  - 不能将 HARDCODED_SALT 默认值以外的真实生产值硬编码进文件
-- 任务目的: 为 MD5 legacy SSO 方案新增所需配置项，废弃 HMAC-SHA256 的 authTokenSalt
-- 实现入口: config/params.php:30-52（auth 节）
-- 期望行为: `params['auth']` 中存在 `authCookieName`（值改为 `env('CMS_AUTH_COOKIE_NAME', 'staff_auth')`）、`cookieDomain`（值为 `env('AUTH_COOKIE_DOMAIN', '')`）、`cookieHardcodedSalt`（值为 `env('AUTH_COOKIE_SALT', 'dm3HsNYz3Uy46Rjg')`）、`loginSaltLength`（值为整数 32）；`authTokenSalt` 键已删除或注释说明废弃
+  - 不能删除 params.php 中 captchaCookieName、applicationCookieName、tokenExpire、rememberExpire、captchaExpire 等其他 auth 配置项
+  - 敏感盐值与环境相关配置全部写入 params-local.php，不进 params.php
+- 任务目的: 为 MD5 legacy SSO 方案新增所需配置项，废弃 HMAC-SHA256 的 authTokenSalt；敏感/环境相关值走 params-local.php（gitignored）
+- 实现入口:
+  - config/params.php:34（authTokenSalt 行，删除）
+  - config/params-local.php（auth 节，新增四个键）
+- 期望行为:
+  - `params.php`：删除 `authTokenSalt` 键
+  - `params-local.php`：在 auth 节新增 `authCookieName`（值 `'staff_auth'`）、`cookieDomain`（值 `''`）、`cookieHardcodedSalt`（值 `'dm3HsNYz3Uy46Rjg'`）、`loginSaltLength`（值整数 `32`）；若 auth 节不存在则新建
 - 范围边界:
-  - 必须: 新增四个键 authCookieName、cookieDomain、cookieHardcodedSalt、loginSaltLength，且通过 env() 读取或为整数字面量
-  - 不能: 修改 params.php 中 auth 节以外的任何内容
+  - 必须: params-local.php 的 auth 节通过 array_replace_recursive 覆盖 params.php 对应键（现有合并逻辑已支持，无需改动 web.php 合并代码）
+  - 不能: 在 params.php 中写入 cookieHardcodedSalt、cookieDomain、loginSaltLength 等新键
   - 不做: 不修改 web.php、StaffAuthComponent.php 等其他文件
 - 验收标准:
-  1. `grep -n "cookieHardcodedSalt" config/params.php` → 输出包含 `dm3HsNYz3Uy46Rjg` 的行
-  2. `grep -n "loginSaltLength" config/params.php` → 输出包含 `32` 的行
-  3. `grep -n "authTokenSalt" config/params.php` → 无输出或输出仅为注释行（以 `//` 开头）
-  4. `php -r "define('YII_DEBUG', false); define('YII_ENV', 'prod');" 2>&1` → 语法无报错（文件可被 PHP 解析）
+  1. `grep -n "authTokenSalt" config/params.php` → 无输出
+  2. `grep -n "cookieHardcodedSalt" config/params-local.php` → 输出包含 `dm3HsNYz3Uy46Rjg` 的行
+  3. `grep -n "loginSaltLength" config/params-local.php` → 输出包含 `32` 的行
+  4. `grep -n "authCookieName" config/params-local.php` → 输出包含 `staff_auth` 的行
 
 ---
 
 ## task-02 · 更新 StaffAuthComponent 属性声明与 web.php 组件配置
 
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/components/StaffAuthComponent.php

@@ -15,7 +15,9 @@ class StaffAuthComponent extends Component
     public string $authCookieName = 'icp_staff_auth';
     public string $captchaCookieName = 'icp_captcha_id';
     public string $applicationCookieName = 'icp_current_app';
-    public string $authTokenSalt = '';
+    public string $cookieDomain = '';
+    public string $cookieHardcodedSalt = '';
+    public int $loginSaltLength = 32;
     public int $tokenExpire = 7200;
     public int $rememberExpire = 1209600;
     public int $captchaExpire = 300;
@@ -122,7 +124,9 @@ class StaffAuthComponent extends Component
                 'authCookieName' => $this->authCookieName,
                 'captchaCookieName' => $this->captchaCookieName,
                 'applicationCookieName' => $this->applicationCookieName,
-                'authTokenSalt' => $this->authTokenSalt,
+                'cookieDomain' => $this->cookieDomain,
+                'cookieHardcodedSalt' => $this->cookieHardcodedSalt,
+                'loginSaltLength' => $this->loginSaltLength,
                 'tokenExpire' => $this->tokenExpire,
                 'rememberExpire' => $this->rememberExpire,
                 'captchaExpire' => $this->captchaExpire,
