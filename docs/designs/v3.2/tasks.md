@@ -56,7 +56,7 @@
 
 ## task-03 · 修改 Staff::setPassword() 为 MD5 legacy 算法
 
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - common/models/rbac/Staff.php

@@ -132,8 +132,10 @@ class Staff extends ActiveRecord
 
     public function setPassword(string $password): void
     {
-        $this->login_pwd = Yii::$app->security->generatePasswordHash($password);
-        $this->login_salt = '';
+        if ($this->login_salt === '') {
+            $this->login_salt = Yii::$app->security->generateRandomString(Yii::$app->params['auth']['loginSaltLength']);
+        }
+        $this->login_pwd = md5($password . md5($this->login_salt));
     }
 
     public function validatePassword(string $password): bool
