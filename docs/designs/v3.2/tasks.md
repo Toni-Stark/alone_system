@@ -105,7 +105,7 @@
 
 ## task-05 · 重写 StaffAuthService 的 Token 生成、Cookie 写入与 Cookie 验证逻辑
 
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04
 - 文件范围:
   - common/services/auth/StaffAuthService.php
