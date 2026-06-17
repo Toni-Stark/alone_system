@@ -81,7 +81,7 @@
 
 ## task-04 · 简化 StaffPasswordService 为仅 MD5 legacy 验证
 
-- 状态: pending
+- 状态: done
 - 依赖: task-03
 - 文件范围:
   - common/services/auth/StaffPasswordService.php
