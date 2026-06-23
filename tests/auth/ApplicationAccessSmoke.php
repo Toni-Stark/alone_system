@@ -61,35 +61,33 @@ new yii\web\Application([
         'home' => [
             'class' => 'app\\modules\\home\\Module',
         ],
-        'icp' => [
-            'class' => 'app\\modules\\icp\\Module',
-        ],
-        'isp' => [
-            'class' => 'app\modules\isp\Module',
+        'company' => [
+            'class' => 'app\\modules\\company\\Module',
         ],
     ],
 ]);
 
 AppService::setApplicationsForTest([
     1 => [
-        'module' => 'icp',
-        'label' => 'ICP',
-        'brand' => 'ICP Platform',
-        'homeUrl' => '/icp',
+        'module' => 'company',
+        'label' => 'Company',
+        'brand' => 'Company',
+        'homeUrl' => '/company',
+        'description' => 'Company 管理后台',
     ],
     2 => [
-        'module' => 'isp',
-        'label' => 'ISP',
-        'brand' => 'ISP Platform',
-        'homeUrl' => '/isp',
-        'description' => '接入商信息核查系统',
+        'module' => 'company',
+        'label' => 'Company Reports',
+        'brand' => 'Company Reports',
+        'homeUrl' => '/company/reports',
+        'description' => 'Company 报表后台',
     ],
     'embedded-app-id' => [
         'app_id' => 3,
-        'module' => 'icp',
-        'label' => 'Embedded ICP',
-        'brand' => 'Embedded ICP Platform',
-        'homeUrl' => '/embedded-icp',
+        'module' => 'company',
+        'label' => 'Embedded Company',
+        'brand' => 'Embedded Company',
+        'homeUrl' => '/embedded-company',
     ],
     99 => [
         'module' => 'missing-module',
@@ -99,7 +97,7 @@ AppService::setApplicationsForTest([
     ],
     'invalid-app-id' => [
         'app_id' => 0,
-        'module' => 'icp',
+        'module' => 'company',
         'label' => 'Invalid',
         'homeUrl' => '/invalid',
     ],
@@ -158,36 +156,38 @@ $staff->app_ids = '1';
 $singleApp = $service->getAvailableApps($staff);
 $assertSame(1, count($singleApp), 'Single application branch should return one app.');
 $assertSame(1, $singleApp[0]['app_id'] ?? null, 'Single application id mismatch.');
-$assertSame('/icp', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUrl mismatch.');
+$assertSame('company', $singleApp[0]['module'] ?? null, 'Single application module mismatch.');
+$assertSame('Company', $singleApp[0]['label'] ?? null, 'Single application label mismatch.');
+$assertSame('/company', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUrl mismatch.');
 $assertSame(null, $service->getApp($staff, 3), 'AppMenuService applications must not bypass staff authorization.');
 
-$identity = $service->createIdentity($staff, null, [7], ['icp/default/index']);
+$identity = $service->createIdentity($staff, null, [7], ['company/default/index']);
 $assertSame(1, $identity->current_app_id, 'Identity should select the only available app.');
 $assertSame(Staff::TYPE_NORMAL, $identity->staff_type, 'Normal staff_type should be written to identity.');
 $assertSame([7], $identity->getRoleIds(), 'Identity role ids mismatch.');
-$assertSame(['icp/default/index'], $identity->getPermissions(), 'Identity permissions mismatch.');
-$assertTrue($identity->hasApp(1), 'Identity should expose authorized ICP app.');
+$assertSame(['company/default/index'], $identity->getPermissions(), 'Identity permissions mismatch.');
+$assertTrue($identity->hasApp(1), 'Identity should expose authorized Company app.');
 
 $staff->app_ids = '1,2,99';
 $multiApp = $service->getAvailableApps($staff);
 $assertSame(2, count($multiApp), 'Multiple application branch should filter unsupported modules.');
 $assertSame([1, 2], array_map(static fn(array $app): int => (int)$app['app_id'], $multiApp), 'Multiple application ids mismatch.');
-$assertTrue($service->canAccessApp($staff, 2), 'Staff should access authorized ISP app.');
-$assertSame('isp', $multiApp[1]['module'] ?? null, 'Application id 2 module mismatch.');
-$assertSame('ISP', $multiApp[1]['label'] ?? null, 'Application id 2 label mismatch.');
-$assertSame('/isp', $multiApp[1]['homeUrl'] ?? null, 'Application id 2 homeUrl mismatch.');
-$assertSame('接入商信息核查系统', $multiApp[1]['description'] ?? null, 'Application id 2 description mismatch.');
+$assertTrue($service->canAccessApp($staff, 2), 'Staff should access the injected secondary Company app.');
+$assertSame('company', $multiApp[1]['module'] ?? null, 'Application id 2 module mismatch.');
+$assertSame('Company Reports', $multiApp[1]['label'] ?? null, 'Application id 2 label mismatch.');
+$assertSame('/company/reports', $multiApp[1]['homeUrl'] ?? null, 'Application id 2 homeUrl mismatch.');
+$assertSame('Company 报表后台', $multiApp[1]['description'] ?? null, 'Application id 2 description mismatch.');
 $assertSame(null, $service->getApp($staff, 99), 'Unsupported configured modules must not be accessible.');
 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(2, $identity->current_app_id, 'Identity should keep a valid selected app.');
-$assertTrue($identity->hasApp(2), 'Identity should expose authorized ISP app.');
+$assertTrue($identity->hasApp(2), 'Identity should expose authorized secondary Company app.');
 
 $staff->app_ids = '3';
 $embeddedApp = $service->getAvailableApps($staff);
 $assertSame([3], array_map(static fn(array $app): int => (int)$app['app_id'], $embeddedApp), 'ApplicationAccessService should consume standardized AppMenuService app_id values.');
-$assertSame('Embedded ICP', $embeddedApp[0]['label'] ?? null, 'Standardized application label mismatch.');
-$assertSame('/embedded-icp', $embeddedApp[0]['homeUrl'] ?? null, 'Standardized application homeUrl mismatch.');
+$assertSame('Embedded Company', $embeddedApp[0]['label'] ?? null, 'Standardized application label mismatch.');
+$assertSame('/embedded-company', $embeddedApp[0]['homeUrl'] ?? null, 'Standardized application homeUrl mismatch.');
 
 $identity = $service->createIdentity($staff, 2);
 $assertSame(3, $identity->current_app_id, 'Identity should fall back to the authorized standardized app.');
@@ -210,7 +210,7 @@ $staff->type = Staff::TYPE_ADMIN;
 $staff->app_ids = '1,2,99';
 $adminMultiApp = $service->getAvailableApps($staff);
 $assertSame($multiApp, $adminMultiApp, 'Super admin should use the same application source as normal staff.');
-$assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized ISP app.');
+$assertTrue($service->canAccessApp($staff, 2), 'Super admin should access explicitly authorized secondary Company app.');
 $assertSame(null, $service->getApp($staff, 99), 'Super admin must not access unsupported configured modules.');
 
 $staff->app_ids = '1';
@@ -270,13 +270,13 @@ $staff->app_ids = '1';
 $singleAppResponse = $renderApplication($staff);
 $assertTrue($singleAppResponse instanceof Response, 'Single application branch should return a redirect response.');
 $assertSame(302, $singleAppResponse->statusCode, 'Single application branch should redirect.');
-$assertSame('/icp', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized homeUrl.');
+$assertSame('/company', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized homeUrl.');
 
 $staff->app_ids = '1,2';
 $multiAppHtml = $renderApplication($staff);
 $assertSame(200, Yii::$app->response->statusCode, 'Multiple application branch should render successfully.');
-$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/icp"') !== false, 'Multiple application branch should render the ICP direct link.');
-$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/isp"') !== false, 'Multiple application branch should render the ISP direct link.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/company"') !== false, 'Multiple application branch should render the Company direct link.');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/company/reports"') !== false, 'Multiple application branch should render the injected secondary Company direct link.');
 $legacyHomeUrl = '/' . 'be' . 'ian';
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="' . $legacyHomeUrl . '"') === false, 'Multiple application branch should not render the legacy direct link.');
 
@@ -287,16 +287,16 @@ $singleNavbarIdentity = $service->createIdentity($staff);
 $singleNavbarHtml = $renderNavbar($singleNavbarIdentity);
 $assertStringNotContains('切换应用', $singleNavbarHtml, 'Single application navbar should not show the application switch entry.');
 $assertStringNotContains('href="' . $applicationSwitchHref . '"', $singleNavbarHtml, 'Single application navbar should not link to the application switch page.');
-$assertStringNotContains('href="/icp"', $singleNavbarHtml, 'Navbar must not render the ICP single application direct link.');
-$assertStringNotContains('href="/isp"', $singleNavbarHtml, 'Navbar must not render the ISP single application direct link.');
+$assertStringNotContains('href="/company"', $singleNavbarHtml, 'Navbar must not render the Company single application direct link.');
+$assertStringNotContains('href="/company/reports"', $singleNavbarHtml, 'Navbar must not render the injected secondary Company direct link.');
 
 $staff->app_ids = '1,2';
 $multiNavbarIdentity = $service->createIdentity($staff, 2);
 $multiNavbarHtml = $renderNavbar($multiNavbarIdentity);
 $assertStringContains('切换应用', $multiNavbarHtml, 'Multiple application navbar should show the application switch entry.');
 $assertStringContains('href="' . $applicationSwitchHref . '"', $multiNavbarHtml, 'Multiple application navbar should link to the application switch page.');
-$assertStringNotContains('href="/icp"', $multiNavbarHtml, 'Multiple application navbar must not render the ICP single application direct link.');
-$assertStringNotContains('href="/isp"', $multiNavbarHtml, 'Multiple application navbar must not render the ISP single application direct link.');
+$assertStringNotContains('href="/company"', $multiNavbarHtml, 'Multiple application navbar must not render the Company direct link.');
+$assertStringNotContains('href="/company/reports"', $multiNavbarHtml, 'Multiple application navbar must not render the injected secondary Company direct link.');
 
 $staff->app_ids = '99';
 $invalidNavbarApps = $service->getAvailableApps($staff);
@@ -305,7 +305,7 @@ $invalidNavbarIdentity = $service->createIdentity($staff);
 $invalidNavbarHtml = $renderNavbar($invalidNavbarIdentity);
 $assertStringNotContains('切换应用', $invalidNavbarHtml, 'Invalid application navbar should not show the application switch entry.');
 $assertStringNotContains('href="' . $applicationSwitchHref . '"', $invalidNavbarHtml, 'Invalid application navbar should not link to the application switch page.');
-$assertStringNotContains('href="/icp"', $invalidNavbarHtml, 'Invalid application navbar must not render the ICP single application direct link.');
-$assertStringNotContains('href="/isp"', $invalidNavbarHtml, 'Invalid application navbar must not render the ISP single application direct link.');
+$assertStringNotContains('href="/company"', $invalidNavbarHtml, 'Invalid application navbar must not render the Company direct link.');
+$assertStringNotContains('href="/company/reports"', $invalidNavbarHtml, 'Invalid application navbar must not render the injected secondary Company direct link.');
 
-echo "ApplicationAccess smoke passed.\n";
+echo "ApplicationAccessSmoke passed\n";

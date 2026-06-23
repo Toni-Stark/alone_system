@@ -175,9 +175,10 @@ $staff = new class extends Staff {
 };
 
 $plainPassword = 'SmokePass-7815';
-$staff->login_pwd = Yii::$app->security->generatePasswordHash($plainPassword);
-$assertTrue(StaffPasswordService::validateStaffPassword($staff, $plainPassword), 'Yii password hash should validate.');
-$assertFalse(StaffPasswordService::validateStaffPassword($staff, 'wrong-password'), 'Wrong Yii password should be rejected.');
+$staff->login_salt = 'smoke-salt-7815';
+$staff->login_pwd = md5($plainPassword . md5($staff->login_salt));
+$assertTrue(StaffPasswordService::validateStaffPassword($staff, $plainPassword), 'Staff password hash should validate.');
+$assertFalse(StaffPasswordService::validateStaffPassword($staff, 'wrong-password'), 'Wrong staff password should be rejected.');
 
 $legacySalt = 'legacy-salt-7815';
 $legacyHash = md5($plainPassword . md5($legacySalt));
@@ -185,7 +186,7 @@ $assertTrue(StaffPasswordService::validateHash($plainPassword, $legacyHash, $leg
 $assertFalse(StaffPasswordService::validateHash('wrong-password', $legacyHash, $legacySalt), 'Wrong legacy password should be rejected.');
 
 $authService = new StaffAuthService([
-    'authTokenSalt' => 'auth-smoke-token-salt',
+    'cookieHardcodedSalt' => 'auth-smoke-token-salt',
 ]);
 $tokenMethod = new ReflectionMethod($authService, 'generateAuthToken');
 $tokenMethod->setAccessible(true);
@@ -205,7 +206,7 @@ $invalidatedByStatus = $tokenMethod->invoke($authService, $staff, $payload);
 $assertNotSame($token, $invalidatedByStatus, 'Auth token should change when staff status changes.');
 
 $staff->status = RbacDefaults::STATUS_ACTIVE;
-$staff->login_pwd = Yii::$app->security->generatePasswordHash($plainPassword . '-rotated');
+$staff->login_pwd = md5(($plainPassword . '-rotated') . md5($staff->login_salt));
 $invalidatedByPassword = $tokenMethod->invoke($authService, $staff, $payload);
 $assertNotSame($token, $invalidatedByPassword, 'Auth token should change when password hash changes.');
 
@@ -225,24 +226,25 @@ $makeLoginStaff = static function (string $loginName, string $password): Staff {
         public $avatar = '';
     };
     $staff->login_name = $loginName;
-    $staff->login_pwd = Yii::$app->security->generatePasswordHash($password);
+    $staff->login_salt = 'login-salt-' . substr(md5($loginName), 0, 12);
+    $staff->login_pwd = md5($password . md5($staff->login_salt));
 
     return $staff;
 };
 
 $makeLoginService = static function (Staff $staff, bool $bound): AuthServiceSmokeStaffAuthService {
     $service = new AuthServiceSmokeStaffAuthService([
-        'authTokenSalt' => 'auth-smoke-token-salt',
+        'cookieHardcodedSalt' => 'auth-smoke-token-salt',
     ]);
     $service->staff = $staff;
     $service->captcha = new AuthServiceSmokeCaptchaService();
     $service->apps = new AuthServiceSmokeApplicationAccessService();
     $service->apps->apps = [[
         'app_id' => 1,
-        'module' => 'icp',
-        'label' => 'ICP',
-        'homeUrl' => '/icp',
-        'brand' => 'ICP',
+        'module' => 'company',
+        'label' => 'Company',
+        'homeUrl' => '/company',
+        'brand' => 'Company',
     ]];
     $service->binds = new AuthServiceSmokeStaffOauthBindService();
     $service->binds->bound = $bound;
@@ -262,9 +264,42 @@ $resetResponse();
 $unboundResult = $unboundLoginService->login('unbound_user', $loginPassword, 'K7P2', false);
 $assertTrue($unboundResult['success'], 'Unbound staff password login should keep the original success path.');
 $assertSame('OK', $unboundResult['code'], 'Unbound staff password login should return OK for one app.');
+$assertSame('/company', $unboundResult['data']['redirect_url'] ?? null, 'Single Company app login should redirect to Company.');
+$assertSame(1, $unboundResult['data']['staff']['current_app_id'] ?? null, 'Single Company app login should select app id 1.');
+$assertSame(1, $unboundResult['data']['apps'][0]['app_id'] ?? null, 'Single Company app should be exposed in login data.');
+$assertSame('company', $unboundResult['data']['apps'][0]['module'] ?? null, 'Single Company app module mismatch.');
+$assertSame('Company', $unboundResult['data']['apps'][0]['label'] ?? null, 'Single Company app label mismatch.');
+$assertSame('/company', $unboundResult['data']['apps'][0]['homeUrl'] ?? null, 'Single Company app homeUrl mismatch.');
+$assertSame('/company', $unboundResult['data']['apps'][0]['home_url'] ?? null, 'Single Company app home_url mismatch.');
 $assertSame(1, $unboundLoginService->binds->checks, 'Wechat bind check should run after password validation.');
 $assertTrue(Yii::$app->response->cookies->has('icp_staff_auth'), 'Unbound password login should issue staff auth cookie.');
 $assertTrue(Yii::$app->response->cookies->has('icp_current_app'), 'Unbound password login should issue current app cookie.');
+$assertSame('1', (string)Yii::$app->response->cookies->get('icp_current_app')->value, 'Unbound password login should issue the Company app cookie.');
+
+$forbiddenLoginService = $makeLoginService($makeLoginStaff('forbidden_user', $loginPassword), false);
+$forbiddenLoginService->apps->apps = [];
+$resetResponse();
+$forbiddenResult = $forbiddenLoginService->login('forbidden_user', $loginPassword, 'K7P2', false);
+$assertFalse($forbiddenResult['success'], 'Staff without Company app authorization should be rejected.');
+$assertSame('APP_FORBIDDEN', $forbiddenResult['code'], 'Staff without Company app authorization should receive the app forbidden code.');
+$assertFalse(Yii::$app->response->cookies->has('icp_staff_auth'), 'Forbidden app login must not issue staff auth cookie.');
+$assertFalse(Yii::$app->response->cookies->has('icp_current_app'), 'Forbidden app login must not issue current app cookie.');
+
+$multiAppLoginService = $makeLoginService($makeLoginStaff('multi_app_user', $loginPassword), false);
+$multiAppLoginService->apps->apps[] = [
+    'app_id' => 2,
+    'module' => 'company',
+    'label' => 'Company Reports',
+    'homeUrl' => '/company/reports',
+    'brand' => 'Company Reports',
+];
+$resetResponse();
+$multiAppResult = $multiAppLoginService->login('multi_app_user', $loginPassword, 'K7P2', false);
+$assertTrue($multiAppResult['success'], 'Injected multi-app login should authenticate before app selection.');
+$assertSame('NEED_APP_SELECT', $multiAppResult['code'], 'Injected multi-app login should require application selection.');
+$assertSame(\yii\helpers\Url::to(['/home/default/application']), $multiAppResult['data']['redirect_url'] ?? null, 'Injected multi-app login should redirect to the application selector.');
+$assertSame(0, $multiAppResult['data']['staff']['current_app_id'] ?? null, 'Injected multi-app login should not select an app before choice.');
+$assertSame([1, 2], array_map(static fn(array $app): int => (int)$app['app_id'], $multiAppResult['data']['apps'] ?? []), 'Injected multi-app login should expose both available apps.');
 
 $boundLoginService = $makeLoginService($makeLoginStaff('bound_user', $loginPassword), true);
 $resetResponse();
@@ -280,6 +315,7 @@ $resetResponse();
 $unboundAgainResult = $boundLoginService->login('bound_user', $loginPassword, 'K7P2', false);
 $assertTrue($unboundAgainResult['success'], 'Password login should recover after the wechat bind is removed.');
 $assertSame('OK', $unboundAgainResult['code'], 'Unbound-again staff password login should return OK for one app.');
+$assertSame('/company', $unboundAgainResult['data']['redirect_url'] ?? null, 'Unbound-again staff password login should redirect to Company.');
 $assertSame(2, $boundLoginService->binds->checks, 'Wechat bind check should run again after unbind.');
 $assertTrue(Yii::$app->response->cookies->has('icp_staff_auth'), 'Unbound-again password login should issue staff auth cookie.');
 $assertTrue(Yii::$app->response->cookies->has('icp_current_app'), 'Unbound-again password login should issue current app cookie.');
@@ -308,4 +344,4 @@ Yii::$app->cache->set($cacheKey, [
 $assertTrue($captcha->validate($captchaInput), 'Captcha should validate with the cached digest.');
 $assertFalse($captcha->validate($captchaInput), 'Captcha should be one-time and fail after first validation.');
 
-echo "AuthService smoke passed.\n";
+echo "AuthServiceSmoke passed\n";

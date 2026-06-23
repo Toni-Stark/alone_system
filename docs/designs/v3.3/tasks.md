@@ -117,7 +117,7 @@
   3. `php -l views/layouts/module-admin/_navbar.php && php -l views/layouts/module-admin/_sidebar.php && php -l views/layouts/module-admin/_footer.php && php -l modules/home/views/default/application.php && php -l modules/home/views/user/login.php` → 无语法错误
 
 ## task-06 · 更新登录与应用授权 smoke 测试
-- 状态: failed
+- 状态: done
 - 依赖: task-01, task-02, task-03
 - 文件范围:
   - common/services/auth/ApplicationAccessService.php
