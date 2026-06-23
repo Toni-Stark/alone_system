@@ -165,7 +165,7 @@
   3. `grep -RniE "home/(icp|isp)/rbac|module' => '(icp|isp)'|/icp|/isp" tests/auth/RbacPermissionSmoke.php tests/auth/SuperAdminPermissionSmoke.php tests/rbac/RouteContextHelperSmoke.php tests/rbac/ModuleAdminContextResolverSmoke.php tests/rbac/ModuleAdminLayoutSmoke.php` → 无匹配
 
 ## task-08 · 更新菜单解析 smoke 测试
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - tests/menu/AppMenuServiceSmoke.php
