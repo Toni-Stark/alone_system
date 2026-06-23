@@ -188,7 +188,7 @@
   3. `grep -RniE "备案查询|IP 查询|信安漏覆盖|访问日志|错误日志|modules\\['icp'\\]|modules\\['isp'\\]" tests/menu/AppMenuServiceSmoke.php tests/rbac/ModuleMenuResolverSmoke.php` → 无匹配
 
 ## task-09 · 删除 ICP 模块 Controller 与 MenuHelper
-- 状态: pending
+- 状态: failed
 - 依赖: task-02, task-04
 - 文件范围:
   - modules/icp/Module.php
