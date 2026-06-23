@@ -418,7 +418,7 @@
   2. `rg -n "InfosecDnsFixture|common\\\\models\\\\isp|IspMerchant" common modules tests commands --glob '!docs/**'` → 无匹配
 
 ## task-19 · 处理 BackendRequestContextService 去留
-- 状态: pending
+- 状态: failed
 - 依赖: task-13, task-16
 - 文件范围:
   - common/services/backend/BackendRequestContextService.php
