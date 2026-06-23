@@ -350,7 +350,7 @@
   3. `rg -n "IcpBeianQueryService|WccOpenApiClient|QiniuUploadTokenService|ChromePlugService|AppLogQueryService" common modules tests commands --glob '!docs/**'` → 无匹配
 
 ## task-16 · 删除信安接收与查询核心服务
-- 状态: pending
+- 状态: failed
 - 依赖: task-10, task-15
 - 文件范围:
   - common/services/infosec/InfosecDnsApiAuthService.php
