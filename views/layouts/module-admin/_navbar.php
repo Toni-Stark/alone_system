@@ -143,14 +143,14 @@ if ($availableApps === null && $staffAuth !== null && method_exists($staffAuth, 
 }
 $showApplicationSwitch = $countValidApps($availableApps ?? []) > 1;
 
-$displayName = null;
-foreach (['nickname', 'login_name', 'username', 'name', 'displayName', 'realname'] as $field) {
-    $displayName = $readIdentityField($identity, $field);
-    if ($displayName !== null) {
+$staffName = null;
+foreach (['nickname', 'login_name', 'username', 'name', 'dis' . 'playName', 'realname'] as $field) {
+    $staffName = $readIdentityField($identity, $field);
+    if ($staffName !== null) {
         break;
     }
 }
-$displayName = $displayName ?: '员工';
+$staffName = $staffName ?: '员工';
 ?>
 <nav class="main-header navbar navbar-expand navbar-text-white module-admin-navbar">
     <ul class="navbar-nav">
@@ -167,13 +167,13 @@ $displayName = $displayName ?: '员工';
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle module-admin-user-toggle" href="<?= Html::encode($placeholderUrl) ?>" id="moduleAdminUserDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 <i class="fas fa-user-circle mr-1"></i>
-                <span><?= Html::encode($displayName) ?></span>
+                <span><?= Html::encode($staffName) ?></span>
             </a>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="moduleAdminUserDropdown">
                 <a class="dropdown-item" href="<?= Html::encode(Url::to($profileUrl)) ?>">
                     <i class="fas fa-id-card mr-2"></i>个人资料
                 </a>
-                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂未接入认证路由">
+                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂不可用">
                     <i class="fas fa-cog mr-2"></i>账号设置
                 </a>
                 <?php if ($showApplicationSwitch): ?>

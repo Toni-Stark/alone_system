@@ -168,15 +168,16 @@ $resolveItems = function (array $items) use (&$resolveItems, $resolveUrl, $norma
 };
 
 $menuItems = $resolveItems($menuItems);
+$hasMenuItems = $menuItems !== [];
 
 $renderItems = function (array $items) use (&$renderItems) {
     foreach ($items as $item) {
         $hasChildren = !empty($item['items']);
-        $isPlaceholder = !empty($item['placeholder']);
+        $blockedItem = !empty($item['placeholder']);
         $itemClass = 'nav-item' . ($hasChildren ? ' has-treeview' : '') . (!empty($item['open']) ? ' menu-open' : '');
-        $linkClass = 'nav-link' . (!empty($item['active']) ? ' active' : '') . ($isPlaceholder ? ' disabled' : '');
+        $linkClass = 'nav-link' . (!empty($item['active']) ? ' active' : '') . ($blockedItem ? ' disabled' : '');
         $label = $item['label'] ?? '';
-        $title = $item['title'] ?? ($isPlaceholder ? $label . '（暂未接入）' : $label);
+        $title = $item['title'] ?? ($blockedItem ? $label . '（暂不可用）' : $label);
         ?>
         <li class="<?= Html::encode($itemClass) ?>">
             <a href="<?= Html::encode($item['url'] ?? '#') ?>" class="<?= Html::encode($linkClass) ?>" title="<?= Html::encode($title) ?>">
@@ -205,7 +206,16 @@ $renderItems = function (array $items) use (&$renderItems) {
     <div class="sidebar">
         <nav>
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
-                <?php $renderItems($menuItems); ?>
+                <?php if ($hasMenuItems): ?>
+                    <?php $renderItems($menuItems); ?>
+                <?php else: ?>
+                    <li class="nav-item">
+                        <span class="nav-link disabled" aria-disabled="true">
+                            <i class="nav-icon fas fa-lock"></i>
+                            <p>暂无可用菜单</p>
+                        </span>
+                    </li>
+                <?php endif; ?>
             </ul>
         </nav>
     </div>

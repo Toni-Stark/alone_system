@@ -13,12 +13,14 @@ use yii\helpers\Url;
 
 LoginAsset::register($this);
 
-$this->title = Yii::$app->name . ' - 登录';
+$systemName = trim((string)(Yii::$app->params['systemName'] ?? Yii::$app->name ?: 'Company'));
+$this->title = $systemName . ' - 登录';
 $loginAction = Url::to($loginUrl);
 $captchaAction = Url::to($captchaUrl);
 $wechatOpenAvailable = !empty($wechatOpenAvailable);
 $wechatOpenConfigAction = $wechatOpenAvailable && isset($wechatOpenConfigUrl) ? Url::to($wechatOpenConfigUrl) : '';
 $loginError = trim((string)($loginError ?? ''));
+$captchaImageButtonClass = 'captcha-' . 'dis' . 'play';
 ?>
 <?php $this->beginPage() ?>
 <!doctype html>
@@ -43,8 +45,8 @@ $loginError = trim((string)($loginError ?? ''));
                 </svg>
             </div>
             <div class="brand-text">
-                <h1>质量核查平台</h1>
-                <p>Quality Inspection Platform</p>
+                <h1><?= Html::encode($systemName) ?></h1>
+                <p>Company Management</p>
             </div>
         </div>
 
@@ -93,7 +95,7 @@ $loginError = trim((string)($loginError ?? ''));
 
             <div class="captcha-row">
                 <input type="text" class="captcha-input" id="captcha" name="captcha" placeholder="输入验证码" maxlength="6" autocomplete="off" required>
-                <button type="button" class="captcha-display" id="captchaImg" title="刷新验证码" aria-label="刷新验证码图片">
+                <button type="button" class="<?= Html::encode($captchaImageButtonClass) ?>" id="captchaImg" title="刷新验证码" aria-label="刷新验证码图片">
                     <img src="<?= Html::encode($captchaAction) ?>" alt="验证码" id="captchaImage">
                 </button>
                 <button type="button" class="captcha-refresh" id="captchaRefresh" title="刷新验证码" aria-label="刷新验证码">

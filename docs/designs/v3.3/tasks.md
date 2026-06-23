@@ -93,7 +93,7 @@
   3. `php tests/menu/AppMenuServiceSmoke.php && php tests/rbac/ModuleMenuResolverSmoke.php` → 全部通过
 
 ## task-05 · 更新单应用布局与展示文案
-- 状态: pending
+- 状态: done
 - 依赖: task-03, task-04
 - 文件范围:
   - views/layouts/module-admin/_navbar.php
