@@ -1,7 +1,7 @@
 # Tasks - v3.3
 
 ## task-01 · 收敛 Company 单应用基础配置
-- 状态: pending
+- 状态: failed
 - 依赖: 无
 - 文件范围:
   - config/params.php

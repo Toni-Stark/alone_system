@@ -1,29 +1,21 @@
 <?php
 
 return [
-    'systemName' => 'ICP Platform',
+    'systemName' => 'Company',
     'version' => 'v0.4',
     'static' => [
         'domain' => 'https://cms.static.jia10000.cn',
     ],
     'visibleApps' => [
-        'icp',
-        'isp',
+        'company',
     ],
     'applications' => [
         1 => [
-            'module' => 'icp',
-            'label' => 'ICP',
-            'brand' => 'ICP Platform',
-            'homeUrl' => '/icp',
-            'description' => '工信数据核查系统',
-        ],
-        2 => [
-            'module' => 'isp',
-            'label' => 'ISP',
-            'brand' => 'ISP Platform',
-            'homeUrl' => '/isp',
-            'description' => '接入商信息核查系统',
+            'module' => 'company',
+            'label' => 'Company',
+            'brand' => 'Company',
+            'homeUrl' => '/company',
+            'description' => 'Company 管理后台',
         ],
     ],
     'defaultMerchantId' => 'default-merchant',

@@ -15,19 +15,11 @@ class AppService
         return [
             1 => [
                 'app_id' => 1,
-                'module' => 'icp',
-                'label' => 'ICP',
-                'brand' => 'ICP Platform',
-                'homeUrl' => '/icp',
-                'description' => '工信数据核查系统',
-            ],
-            'isp' => [
-                'app_id' => 2,
-                'module' => 'isp',
-                'label' => 'ISP',
-                'brand' => 'ISP Platform',
-                'homeUrl' => '/isp',
-                'description' => '接入商信息核查系统',
+                'module' => 'company',
+                'label' => 'Company',
+                'brand' => 'Company',
+                'homeUrl' => '/company',
+                'description' => 'Company 管理后台',
             ],
         ];
     }
