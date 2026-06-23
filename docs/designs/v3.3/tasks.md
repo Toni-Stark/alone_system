@@ -303,7 +303,7 @@
   3. `rg -n "access-log|error-log|app\\\\modules\\\\isp|/isp|ISP 管理后台" config common modules views tests --glob '!docs/**'` → 无匹配
 
 ## task-14 · 删除 ICP 专属前端资源
-- 状态: failed
+- 状态: done
 - 依赖: task-04, task-11
 - 文件范围:
   - assets/IcpAsset.php
