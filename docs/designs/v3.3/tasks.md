@@ -326,7 +326,7 @@
   2. `rg -n "IcpAsset|css/icp|js/icp|icp-access-log|icp-query|ip-query" assets common modules views web tests --glob '!docs/**'` → 无匹配
 
 ## task-15 · 删除 ICP 查询、上传、插件和日志查询服务
-- 状态: pending
+- 状态: failed
 - 依赖: task-10, task-13, task-14
 - 文件范围:
   - common/services/icp/IcpBeianQueryService.php
