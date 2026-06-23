@@ -14,6 +14,8 @@ if (is_file($dbLocalFile)) {
 $dbComponents = $dbConfig['components'] ?? [];
 $webRouter = require __DIR__ . '/web-router.php';
 $webRouterComponents = is_array($webRouter['components'] ?? null) ? $webRouter['components'] : [];
+$isDebug = defined('YII_DEBUG') && YII_DEBUG;
+$isDev = defined('YII_ENV_DEV') && YII_ENV_DEV;
 
 $config = [
     'id' => 'icp-platform-web',
@@ -29,7 +31,7 @@ $config = [
     'components' => array_replace_recursive([
         'request' => [
             'cookieValidationKey' => getenv('ICP_PLATFORM_COOKIE_KEY')
-                ?: ($params['cookieValidationKey'] ?? (YII_ENV_DEV ? 'v0.1-development-cookie-key' : '')),
+                ?: ($params['cookieValidationKey'] ?? ($isDev ? 'v0.1-development-cookie-key' : '')),
         ],
         'staffAuth' => [
             'class' => 'app\\common\\components\\StaffAuthComponent',
@@ -53,7 +55,7 @@ $config = [
             'errorAction' => 'home/default/error',
         ],
         'log' => [
-            'traceLevel' => YII_DEBUG ? 3 : 0,
+            'traceLevel' => $isDebug ? 3 : 0,
             'targets' => [
                 [
                     'class' => 'yii\\log\\FileTarget',
@@ -70,20 +72,14 @@ $config = [
         'home' => [
             'class' => 'app\\modules\\home\\Module',
         ],
-        'icp' => [
-            'class' => 'app\\modules\\icp\\Module',
-        ],
-        'isp' => [
-            'class' => 'app\modules\isp\Module',
-        ],
-        'api' => [
-            'class' => 'app\\modules\\api\\Module',
+        'company' => [
+            'class' => 'app\\modules\\company\\Module',
         ],
     ],
     'params' => $params,
 ];
 
-if (YII_ENV_DEV && class_exists('yii\\gii\\Module')) {
+if ($isDev && class_exists('yii\\gii\\Module')) {
     $allowedIPs = getenv('ICP_PLATFORM_GII_ALLOWED_IPS');
     $allowedIPs = $allowedIPs ? preg_split('/\\s*,\\s*/', $allowedIPs, -1, PREG_SPLIT_NO_EMPTY) : [
         '127.0.0.1',

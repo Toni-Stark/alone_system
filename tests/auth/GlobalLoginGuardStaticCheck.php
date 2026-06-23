@@ -45,17 +45,6 @@ $pageRoutes = [
     'home/user/logout',
     'home/default/error',
 ];
-$apiRoutes = [
-    'api/infosec/received',
-    'api/icp/infosec/received',
-    'api/infosec/result',
-    'api/icp/infosec/result',
-    'api/icp/violation/info-sec-dns-sync',
-];
-$pluginJsonRoutes = [
-    'icp/infosec-dns/plugin-task',
-    'icp/infosec-dns/plugin-result',
-];
 $urlRules = is_array($urlManager['rules'] ?? null) ? $urlManager['rules'] : null;
 if (!is_array($webRouter) || !is_array($urlRules)) {
     $fail('config/web-router.php must return components.urlManager.rules array.');
@@ -85,6 +74,8 @@ if (!is_array($publicRoutes) || !is_array($jsonPublicRoutes)) {
 $requiredPublicRoutes = [
     'home/user/login',
     'home/user/captcha',
+    'home/user/wechat-open-config',
+    'home/user/wechat-open-callback',
     'home/user/logout',
     'home/default/error',
 ];
@@ -105,9 +96,8 @@ $protectedRoutes = [
     'home/user/wechat-open-bind-config',
     'home/user/wechat-open-bind-callback',
     'home/user/wechat-open-unbind',
-    'icp/infosec-dns/index',
-    'icp/infosec-dns/export',
-    'icp/infosec-dns/audit-helper',
+    'company',
+    'company/default/index',
 ];
 
 foreach ($protectedRoutes as $route) {
@@ -116,7 +106,8 @@ foreach ($protectedRoutes as $route) {
     }
 }
 
-$requiredJsonPublicRoutes = [
+$removedPublicRoutes = [
+    'home/icp/upload/token',
     'api/infosec/received',
     'api/icp/infosec/received',
     'api/infosec/result',
@@ -126,43 +117,48 @@ $requiredJsonPublicRoutes = [
     'icp/infosec-dns/plugin-result',
 ];
 
-foreach ($requiredJsonPublicRoutes as $route) {
-    if (!in_array($route, $jsonPublicRoutes, true)) {
-        $fail('Missing JSON public route: ' . $route);
-    }
-}
-
-foreach ($apiRoutes as $route) {
-    if (!in_array($route, $publicRoutes, true) || !in_array($route, $jsonPublicRoutes, true)) {
-        $fail('API public route must remain both public and JSON: ' . $route);
-    }
-}
-
-foreach ($pluginJsonRoutes as $route) {
-    if (!in_array($route, $jsonPublicRoutes, true)) {
-        $fail('Plugin route must remain JSON public: ' . $route);
-    }
-    if (in_array($route, $publicRoutes, true)) {
-        $fail('Plugin JSON route should be classified through jsonPublicRoutes, not page/api publicRoutes: ' . $route);
+foreach ($removedPublicRoutes as $route) {
+    if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
+        $fail('Removed public route must not be configured: ' . $route);
     }
 }
 
 $requiredUrlRules = [
     '' => 'home/default/application',
+    'home/user/login' => 'home/user/login',
+    'home/user/captcha' => 'home/user/captcha',
+    'home/user/wechat-open-config' => 'home/user/wechat-open-config',
+    'home/user/wechat-open-callback' => 'home/user/wechat-open-callback',
+    'home/user/profile' => 'home/user/profile',
+    'home/user/wechat-open-bind-config' => 'home/user/wechat-open-bind-config',
+    'home/user/wechat-open-bind-callback' => 'home/user/wechat-open-bind-callback',
+    'home/user/wechat-open-unbind' => 'home/user/wechat-open-unbind',
+    'home/user/logout' => 'home/user/logout',
+    'home/default/application' => 'home/default/application',
+    'home/default/forbidden' => 'home/default/forbidden',
+    'company' => 'company/default/index',
+    'company/default/index' => 'company/default/index',
     'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
-    'icp/infosec/dns/<action>' => 'icp/infosec-dns/<action>',
-    'GET,POST icp/infosec-dns/plugin-task' => 'icp/infosec-dns/plugin-task',
-    'POST icp/infosec-dns/plugin-result' => 'icp/infosec-dns/plugin-result',
-    'POST api/infosec/received' => 'api/infosec/received',
-    'GET,POST api/infosec/result' => 'api/infosec/result',
-    'POST api/icp/infosec/received' => 'api/infosec/received',
-    'GET,POST api/icp/infosec/result' => 'api/infosec/result',
-    'GET,POST api/icp/violation/info-sec-dns-sync' => 'api/infosec/info-sec-dns-sync',
 ];
 
 foreach ($requiredUrlRules as $pattern => $route) {
     if (($urlRules[$pattern] ?? null) !== $route) {
         $fail('Missing or changed URL rule: ' . $pattern);
+    }
+}
+
+$forbiddenUrlRulePatterns = [
+    '/^(?:GET,POST |POST )?home\/icp\//' => 'upload token URL rule',
+    '/^(?:GET,POST |POST )?icp(?:\/|$)/' => 'ICP URL rule',
+    '/^(?:GET,POST |POST )?isp(?:\/|$)/' => 'ISP URL rule',
+    '/^(?:GET,POST |POST )?api(?:\/|$)/' => 'API URL rule',
+];
+
+foreach ($urlRules as $pattern => $route) {
+    foreach ($forbiddenUrlRulePatterns as $regex => $label) {
+        if (preg_match($regex, (string)$pattern) === 1 || preg_match($regex, (string)$route) === 1) {
+            $fail('Forbidden ' . $label . ' found in config/web-router.php: ' . $pattern);
+        }
     }
 }
 

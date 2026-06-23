@@ -193,7 +193,8 @@ $assertNoPattern($applicationAccessService, '/\bStaffRole\b/', 'StaffRole depend
 
 $assertHasPattern($appServiceTarget, '/class\s+AppService\b/', 'AppService application source');
 $assertHasPattern($appServiceTarget, '/applications\s*\(/', 'AppService applications provider');
-$assertHasPattern($appServiceTarget, '/app_id[\s\S]*1[\s\S]*module[\s\S]*icp[\s\S]*app_id[\s\S]*2[\s\S]*module[\s\S]*isp/', 'default ICP and ISP applications');
+$assertHasPattern($appServiceTarget, '/app_id[\s\S]*1[\s\S]*module[\s\S]*company[\s\S]*homeUrl[\s\S]*\/company/', 'default Company application');
+$assertNoPattern($appServiceTarget, '/module[\s\S]*icp|module[\s\S]*isp/', 'default ICP or ISP applications');
 $assertHasPattern($appMenuServiceTarget, '/use\s+app\\\\common\\\\services\\\\AppService\s*;/', 'AppService import in AppMenuService');
 $assertHasPattern($appMenuServiceTarget, '/AppService::applications\s*\(\s*\)/', 'AppMenuService AppService application source');
 

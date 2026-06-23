@@ -23,7 +23,7 @@
   3. `php -r 'require "vendor/autoload.php"; require "vendor/yiisoft/yii2/Yii.php"; $apps=app\common\services\AppService::applications(); exit(array_keys($apps)===[1] && $apps[1]["homeUrl"]==="/company" ? 0 : 1);'` → 退出码 0
 
 ## task-02 · 注册 Company 模块并移除旧运行路由
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/web.php
