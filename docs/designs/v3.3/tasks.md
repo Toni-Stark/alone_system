@@ -461,7 +461,7 @@
   2. `rg -n "IcpBeianQuery|IcpQueryStatic|IpQueryStatic|QiniuUploadToken|ChromePlugServiceSmoke" tests scripts README.md --glob '!docs/**'` → 无匹配
 
 ## task-21 · 删除信安和日志 UI 测试
-- 状态: failed
+- 状态: done
 - 依赖: task-13, task-16, task-17, task-18
 - 文件范围:
   - tests/infosec/InfosecDnsPayloadSmoke.php
