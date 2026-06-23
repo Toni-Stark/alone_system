@@ -1,6 +1,7 @@
 <?php
 
 use app\common\services\applog\AppLogService;
+use app\common\services\auth\StaffIdentity;
 
 defined('YII_DEBUG') or define('YII_DEBUG', false);
 defined('YII_ENV') or define('YII_ENV', 'test');
@@ -112,7 +113,51 @@ $assertSame('abcde', AppLogService::truncate('abcdefghi', 5), 'Explicit truncate
 $assertTrue(AppLogService::shouldIgnore('home/user/login', ''), 'shouldIgnore should skip login route.');
 $assertTrue(AppLogService::shouldIgnore('', '/admin/log/index'), 'shouldIgnore should skip log paths.');
 $assertTrue(AppLogService::shouldIgnore('', '/home/default/menu'), 'shouldIgnore should skip menu path.');
-$assertFalse(AppLogService::shouldIgnore('home/order/index', '/home/order/index'), 'shouldIgnore should allow normal routes.');
+$assertFalse(AppLogService::shouldIgnore('company/default/index', '/company/default/index'), 'shouldIgnore should allow Company routes.');
+$assertFalse(AppLogService::shouldIgnore('home/company/rbac/staff/index', '/home/company/rbac/staff/index'), 'shouldIgnore should allow Company RBAC routes.');
+
+try {
+    $_GET = [
+        'page' => '1',
+        'token' => $sensitiveValues['accessToken'],
+    ];
+    $_POST = [
+        'name' => 'rbac smoke staff',
+        'sign' => $sensitiveValues['signature'],
+    ];
+    $_COOKIE = [
+        'staff_auth' => str_repeat('a', 16),
+    ];
+    $_SERVER['REQUEST_URI'] = '/home/company/rbac/staff/index';
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_SERVER['HTTP_USER_AGENT'] = 'AppLogServiceSmoke';
+    $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+
+    $identity = new StaffIdentity([
+        'uid' => 9001,
+        'merchant_id' => 7001,
+        'current_app_id' => 1,
+        'login_name' => 'applog_service_smoke',
+        'nickname' => 'AppLog Smoke',
+        'available_apps' => [
+            [
+                'app_id' => 1,
+                'module' => 'company',
+                'label' => 'Company',
+                'homeUrl' => '/company',
+            ],
+        ],
+        'permissions' => [
+            'home/company/rbac/staff/index',
+        ],
+    ]);
+
+    $accessSaved = AppLogService::addStaffAccessLog($identity, 1);
+} catch (Throwable $e) {
+    $fail('addStaffAccessLog should not throw for Company RBAC access when DB/app components are unavailable: ' . $e->getMessage());
+}
+
+$assertFalse($accessSaved, 'Missing app/db access save path should return false without an uncaught exception.');
 
 try {
     $_GET = [
@@ -126,7 +171,7 @@ try {
     $_COOKIE = [
         'auth_smoke' => str_repeat('a', 16),
     ];
-    $_SERVER['REQUEST_URI'] = '/home/order/index';
+    $_SERVER['REQUEST_URI'] = '/home/default/error';
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['HTTP_USER_AGENT'] = 'AppLogServiceSmoke';
     $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
