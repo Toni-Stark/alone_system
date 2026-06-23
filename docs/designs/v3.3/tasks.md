@@ -279,7 +279,7 @@
   2. `rg -n "modules/icp/views/layouts|icp/views/layouts|render\\('layouts/_" modules views common --glob '!docs/**'` → 无匹配
 
 ## task-13 · 删除日志 UI 与 ISP/API 占位视图
-- 状态: pending
+- 状态: failed
 - 依赖: task-02, task-04
 - 文件范围:
   - modules/icp/views/system/access-log.php
