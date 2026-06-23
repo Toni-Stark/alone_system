@@ -8,7 +8,6 @@ use app\common\models\rbac\RoleAction;
 use app\common\models\rbac\Staff;
 use app\common\models\rbac\StaffRole;
 use app\common\services\rbac\RbacDefaults;
-use RuntimeException;
 use Yii;
 use yii\base\BaseObject;
 use yii\helpers\Url;
@@ -16,16 +15,15 @@ use yii\web\Cookie;
 
 class StaffAuthService extends BaseObject
 {
-    private const COOKIE_VERSION = 1;
-    private const TOKEN_ALGO = 'sha256';
-
     public array $loginUrl = ['/home/user/login'];
     public array $forbiddenUrl = ['/home/default/forbidden'];
     public array $applicationUrl = ['/home/default/application'];
     public string $authCookieName = 'icp_staff_auth';
     public string $captchaCookieName = 'icp_captcha_id';
     public string $applicationCookieName = 'icp_current_app';
-    public string $authTokenSalt = '';
+    public string $cookieDomain = '';
+    public string $cookieHardcodedSalt = '';
+    public int $loginSaltLength = 32;
     public int $tokenExpire = 7200;
     public int $rememberExpire = 1209600;
     public int $captchaExpire = 300;
@@ -221,20 +219,13 @@ class StaffAuthService extends BaseObject
     public function issueAuthCookie(Staff $staff, bool $remember = false): void
     {
         $ttl = $remember ? $this->rememberExpireSeconds() : $this->tokenExpireSeconds();
-        $payload = [
-            'v' => self::COOKIE_VERSION,
-            'uid' => (int)$staff->uid,
-            'login_name' => (string)$staff->login_name,
-            'merchant_id' => (int)$staff->merchant_id,
-            'issued_at' => time(),
-            'expires_at' => time() + $ttl,
-        ];
-        $cookieValue = $this->encodeCookieValue($payload, $this->generateAuthToken($staff, $payload));
+        $cookieValue = $this->generateAuthToken($staff);
 
         Yii::$app->response->cookies->add(new Cookie([
             'name' => $this->authCookieName(),
             'value' => $cookieValue,
-            'expire' => (int)$payload['expires_at'],
+            'expire' => time() + $ttl,
+            'domain' => $this->cookieDomain,
             'path' => '/',
             'httpOnly' => true,
             'secure' => $this->isSecureRequest(),
@@ -267,40 +258,29 @@ class StaffAuthService extends BaseObject
             return;
         }
 
-        $parsed = $this->decodeCookieValue($cookieValue);
-        if ($parsed === null) {
+        $saltLength = $this->loginSaltLength;
+        if (strlen($cookieValue) <= $saltLength) {
             $this->clearInvalidAuthState();
 
             return;
         }
 
-        [$payload, $token] = $parsed;
-        $uid = (int)($payload['uid'] ?? 0);
-        $loginName = (string)($payload['login_name'] ?? '');
-        $merchantId = (int)($payload['merchant_id'] ?? 0);
-        $expiresAt = (int)($payload['expires_at'] ?? 0);
-
-        if ($uid <= 0 || $loginName === '' || $expiresAt <= time()) {
+        $loginSalt = substr($cookieValue, -$saltLength);
+        if ($loginSalt === '') {
             $this->clearInvalidAuthState();
 
             return;
         }
 
-        $staff = Staff::findOne(['uid' => $uid]);
+        $staff = Staff::findOne(['login_salt' => $loginSalt]);
         if ($staff === null || !$this->isStaffActive($staff)) {
             $this->clearInvalidAuthState();
 
             return;
         }
 
-        if ((string)$staff->login_name !== $loginName || (int)$staff->merchant_id !== $merchantId) {
-            $this->clearInvalidAuthState();
-
-            return;
-        }
-
-        $expectedToken = $this->generateAuthToken($staff, $payload);
-        if (!hash_equals($expectedToken, $token)) {
+        $expectedToken = $this->generateAuthToken($staff);
+        if (!hash_equals(substr($expectedToken, 0, 32), substr($cookieValue, 0, 32))) {
             $this->clearInvalidAuthState();
 
             return;
@@ -315,21 +295,9 @@ class StaffAuthService extends BaseObject
         $this->currentIdentity = $this->createIdentity($staff, $appId > 0 ? $appId : null);
     }
 
-    private function generateAuthToken(Staff $staff, array $payload): string
+    private function generateAuthToken(Staff $staff): string
     {
-        $message = implode('|', [
-            (int)$staff->uid,
-            (string)$staff->login_name,
-            (string)$staff->login_pwd,
-            (string)$staff->login_salt,
-            (int)$staff->status,
-            (int)$staff->merchant_id,
-            (int)($payload['v'] ?? self::COOKIE_VERSION),
-            (int)($payload['issued_at'] ?? 0),
-            (int)($payload['expires_at'] ?? 0),
-        ]);
-
-        return hash_hmac(self::TOKEN_ALGO, $message, $this->tokenSalt());
+        return md5($this->cookieHardcodedSalt . '-' . $staff->login_name . '-' . $staff->login_pwd . '-' . $staff->login_salt . '-' . $staff->status) . $staff->login_salt;
     }
 
     protected function createIdentity(Staff $staff, ?int $appId): StaffIdentity
@@ -473,71 +441,6 @@ class StaffAuthService extends BaseObject
         $value = trim((string)Yii::$app->request->cookies->getValue($this->applicationCookieName(), ''));
 
         return preg_match('/^\d+$/', $value) ? (int)$value : 0;
-    }
-
-    private function encodeCookieValue(array $payload, string $token): string
-    {
-        return $this->base64UrlEncode(json_encode($payload, JSON_UNESCAPED_SLASHES)) . '.' . $token;
-    }
-
-    private function decodeCookieValue(string $cookieValue): ?array
-    {
-        $parts = explode('.', $cookieValue, 2);
-        if (count($parts) !== 2 || !preg_match('/^[a-f0-9]{64}$/i', $parts[1])) {
-            return null;
-        }
-
-        $json = $this->base64UrlDecode($parts[0]);
-        if ($json === false) {
-            return null;
-        }
-
-        $payload = json_decode($json, true);
-        if (!is_array($payload)) {
-            return null;
-        }
-
-        return [$payload, strtolower($parts[1])];
-    }
-
-    private function base64UrlEncode(string $value): string
-    {
-        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
-    }
-
-    private function base64UrlDecode(string $value)
-    {
-        $padding = strlen($value) % 4;
-        if ($padding > 0) {
-            $value .= str_repeat('=', 4 - $padding);
-        }
-
-        return base64_decode(strtr($value, '-_', '+/'), true);
-    }
-
-    private function tokenSalt(): string
-    {
-        $salt = trim($this->authTokenSalt);
-        if ($salt !== '') {
-            return $salt;
-        }
-
-        $params = Yii::$app->params['auth'] ?? [];
-        $salt = trim((string)($params['authTokenSalt'] ?? ''));
-        if ($salt !== '') {
-            return $salt;
-        }
-
-        $salt = trim((string)(Yii::$app->request->cookieValidationKey ?? ''));
-        if ($salt !== '') {
-            return $salt;
-        }
-
-        if (defined('YII_ENV_DEV') && YII_ENV_DEV) {
-            return 'icp-platform-development-auth-token-salt';
-        }
-
-        throw new RuntimeException('Staff auth token salt is not configured.');
     }
 
     private function resolveRedirectUrl(array $apps, int $selectedAppId, string $code): string

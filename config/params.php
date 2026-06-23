@@ -31,7 +31,6 @@ return [
         'authCookieName' => 'icp_staff_auth',
         'captchaCookieName' => 'icp_captcha_id',
         'applicationCookieName' => 'icp_current_app',
-        'authTokenSalt' => '',
         'captchaHashKey' => '',
         'tokenExpire' => 7200,
         'rememberExpire' => 1209600,
