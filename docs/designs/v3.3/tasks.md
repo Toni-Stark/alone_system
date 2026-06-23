@@ -485,7 +485,7 @@
   3. `rg -n "InfosecDns|AppLogQueryService|icp/system" tests/applog tests/infosec scripts --glob '!docs/**'` → 无匹配
 
 ## task-22 · 更新 README 与最终残留扫描
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06, task-07, task-08, task-09, task-10, task-11, task-12, task-13, task-14, task-15, task-16, task-17, task-18, task-19, task-20, task-21
 - 文件范围:
   - README.md

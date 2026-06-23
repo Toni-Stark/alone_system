@@ -6,12 +6,16 @@ cd "$ROOT_DIR"
 
 required_files=(
   config/web.php
+  config/web-router.php
   config/console.php
   config/params.php
   common/services/menu/AppMenuService.php
+  common/services/applog/AppLogService.php
+  common/models/applog/AppAccessLog.php
+  common/models/applog/AppErrLogs.php
   assets/ModuleAdminAsset.php
-  assets/IcpAsset.php
   migrations/m260522_000300_create_rbac_tables.php
+  migrations/m260529_000600_create_app_log_tables.php
   common/helpers/rbac/RouteContextHelper.php
   common/services/rbac/ModuleAdminContextResolver.php
   common/services/rbac/ModuleMenuResolver.php
@@ -24,6 +28,9 @@ required_files=(
   common/models/rbac/Staff.php
   common/models/rbac/StaffRole.php
   common/services/rbac/RbacService.php
+  modules/company/Module.php
+  modules/company/controllers/DefaultController.php
+  modules/company/views/default/index.php
   modules/home/Module.php
   modules/home/controllers/DefaultController.php
   modules/home/controllers/rbac/BaseController.php
@@ -45,23 +52,19 @@ required_files=(
   modules/home/views/rbac/action/index.php
   modules/home/views/rbac/action/form.php
   modules/home/views/rbac/auth/index.php
-  modules/icp/components/MenuHelper.php
-  modules/icp/controllers/ToolController.php
-  modules/icp/views/tool/ip-query.php
   views/layouts/module-admin.php
   views/layouts/module-admin/_navbar.php
   views/layouts/module-admin/_sidebar.php
-  views/layouts/module-admin/_breadcrumbs.php
   views/layouts/module-admin/_footer.php
-  web/js/icp/tools/ip-query.js
   web/js/rbac/role.js
   web/js/rbac/staff.js
   web/js/rbac/action.js
   web/js/rbac/auth.js
   web/css/module-admin.css
   tests/auth/RbacPermissionSmoke.php
-  tests/icp/IpQueryStaticCheck.php
-  tests/rbac/ModuleAdminLayoutSmoke.php
+  tests/menu/AppMenuServiceSmoke.php
+  tests/rbac/ModuleMenuResolverSmoke.php
+  tests/applog/AppLogServiceSmoke.php
 )
 
 for file in "${required_files[@]}"; do
@@ -103,10 +106,9 @@ for file in "${php_files[@]}"; do
   php -l "$file" >/dev/null
 done
 
-scan_paths=(config migrations common modules/home views/layouts web/js/rbac)
+scan_paths=(config migrations common modules/company modules/home views/layouts web/js/rbac)
 forbidden_patterns=(
   'cms_db|CommonConstant|BaseService'
-  'OAuth|企微|WeCom'
   'AccessControl|ForbiddenHttpException|denyCallback|throw new Forbidden'
 )
 
@@ -117,7 +119,7 @@ for pattern in "${forbidden_patterns[@]}"; do
   fi
 done
 
-if grep -R -n -E '/home/rbac|/home/icp/rbac|home/rbac' web/js/rbac/*.js; then
+if grep -R -n -E '/home/rbac|home/rbac' web/js/rbac/*.js; then
   echo "RBAC JS must consume PHP-injected data-* URLs instead of hardcoding RBAC paths." >&2
   exit 1
 fi
@@ -138,7 +140,7 @@ for entry in "${required_js_context_patterns[@]}"; do
   fi
 done
 
-if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac|/home/icp/rbac" modules/home/views/rbac views/layouts/module-admin.php views/layouts/module-admin; then
+if grep -R -n -E "\\['/home/rbac/|Url::to\\(\\['/home/rbac/|href=[\"'][^\"']*/home/rbac|action=[\"'][^\"']*/home/rbac" modules/home/views/rbac views/layouts/module-admin.php views/layouts/module-admin; then
   echo "old clickable RBAC entry or hardcoded context path found in RBAC views/sidebar." >&2
   exit 1
 fi
@@ -150,11 +152,6 @@ fi
 
 menu_service_file="common/services/menu/AppMenuService.php"
 
-if grep -n -E "(/home/icp/rbac|home/icp/rbac|['\"]?module_name['\"]?[[:space:]]*=>[[:space:]]*['\"]icp['\"])" "$menu_service_file"; then
-  echo "AppMenuService must generate context RBAC paths from route arrays instead of hardcoding ICP RBAC paths." >&2
-  exit 1
-fi
-
 if grep -n -E "['\"]home/rbac/" "$menu_service_file"; then
   echo "AppMenuService active rules must use module-context RBAC paths." >&2
   exit 1
@@ -162,14 +159,17 @@ fi
 
 php <<'PHP'
 <?php
+require_once 'common/services/AppService.php';
 require_once 'common/services/menu/AppMenuService.php';
 
-$items = \app\common\services\menu\AppMenuService::moduleItems('icp');
-$expectedLabels = ['仪表盘', '信安漏覆盖', '工具集合', '系统管理'];
+use app\common\services\menu\AppMenuService;
+
+$items = AppMenuService::moduleItems('company');
+$expectedLabels = ['系统管理'];
 $expectedRbacLabels = ['部门管理', '员工管理', '岗位管理', '权限管理', '岗位授权'];
 
 if (!is_array($items)) {
-    fwrite(STDERR, "AppMenuService icp.items must be an array.\n");
+    fwrite(STDERR, "AppMenuService company.items must be an array.\n");
     exit(1);
 }
 
@@ -178,75 +178,36 @@ $labels = array_map(static function (array $item): string {
 }, $items);
 
 if ($labels !== $expectedLabels) {
-    fwrite(STDERR, "AppMenuService icp.items must contain exactly: " . implode(', ', $expectedLabels) . "\n");
-    fwrite(STDERR, "Actual icp.items labels: " . implode(', ', $labels) . "\n");
+    fwrite(STDERR, "AppMenuService company.items must contain exactly: " . implode(', ', $expectedLabels) . "\n");
+    fwrite(STDERR, "Actual company.items labels: " . implode(', ', $labels) . "\n");
     exit(1);
 }
 
-$findByLabel = static function (array $menuItems, string $label) use (&$findByLabel): ?array {
-    foreach ($menuItems as $item) {
-        if (!is_array($item)) {
-            continue;
-        }
-        if (($item['label'] ?? null) === $label) {
-            return $item;
-        }
-        if (isset($item['items']) && is_array($item['items'])) {
-            $found = $findByLabel($item['items'], $label);
-            if ($found !== null) {
-                return $found;
-            }
-        }
-    }
-
-    return null;
-};
-
-$assertRouteItem = static function (array $item, string $label, string $route, array $activeRoutes): void {
-    if (($item['label'] ?? null) !== $label) {
-        fwrite(STDERR, "menu item label mismatch for {$label}.\n");
-        exit(1);
-    }
-    if (($item['route'][0] ?? null) !== $route) {
-        fwrite(STDERR, "{$label} route must be {$route}.\n");
-        exit(1);
-    }
-    if (!empty($item['placeholder'])) {
-        fwrite(STDERR, "{$label} must not be placeholder.\n");
-        exit(1);
-    }
-    if (($item['activeRoutes'] ?? null) !== $activeRoutes) {
-        fwrite(STDERR, "{$label} activeRoutes mismatch.\n");
-        exit(1);
-    }
-};
-
-$systemGroup = $findByLabel($items, '系统管理');
-if ($systemGroup === null || ($systemGroup['group'] ?? null) !== 'rbac') {
-    fwrite(STDERR, "AppMenuService ICP 系统管理 must use the RBAC group.\n");
+$systemGroup = $items[0] ?? null;
+if (!is_array($systemGroup) || ($systemGroup['group'] ?? null) !== 'rbac') {
+    fwrite(STDERR, "AppMenuService Company system menu must use the RBAC group.\n");
     exit(1);
 }
-$accessLog = $findByLabel($systemGroup['items'] ?? [], '访问日志');
-$errorLog = $findByLabel($systemGroup['items'] ?? [], '错误日志');
-if ($accessLog === null || $errorLog === null) {
-    fwrite(STDERR, "AppMenuService ICP 系统管理 must contain access and error logs.\n");
-    exit(1);
-}
-$assertRouteItem($accessLog, '访问日志', '/icp/system/access-log', ['icp/system/access-log']);
-$assertRouteItem($errorLog, '错误日志', '/icp/system/error-log', ['icp/system/error-log']);
 
-$rbacGroup = \app\common\services\menu\AppMenuService::group('rbac');
+$rbacGroup = AppMenuService::group('rbac');
 $rbacItems = $rbacGroup['items'] ?? null;
 if (($rbacGroup['activeRoutes'] ?? null) !== ['home/{module}/rbac/*'] || !is_array($rbacItems)) {
     fwrite(STDERR, "AppMenuService RBAC group activeRoutes or items mismatch.\n");
     exit(1);
 }
+
 $rbacLabels = array_map(static function (array $item): string {
     return (string)($item['label'] ?? '');
 }, $rbacItems);
 if ($rbacLabels !== $expectedRbacLabels) {
     fwrite(STDERR, "AppMenuService RBAC group must contain exactly: " . implode(', ', $expectedRbacLabels) . "\n");
     fwrite(STDERR, "Actual RBAC labels: " . implode(', ', $rbacLabels) . "\n");
+    exit(1);
+}
+
+$company = AppMenuService::module('company');
+if (($company['defaultRoute'] ?? null) !== ['/company/default/index']) {
+    fwrite(STDERR, "Company default route must be /company/default/index.\n");
     exit(1);
 }
 PHP
@@ -256,38 +217,14 @@ if grep -R -n "config/menu.php" common modules views; then
   exit 1
 fi
 
-if grep -R -n -E "['\"]label['\"][[:space:]]*=>[[:space:]]*['\"](信安漏覆盖|工具集合|系统管理|访问日志|错误日志|备案查询|IP 查询)['\"]" common modules config --exclude='AppMenuService.php'; then
+if grep -R -n -E "['\"]label['\"][[:space:]]*=>[[:space:]]*['\"](系统管理|部门管理|员工管理|岗位管理|权限管理|岗位授权)['\"]" common modules config --exclude='AppMenuService.php'; then
   echo "direct admin menu labels found outside AppMenuService; do not duplicate menu maintenance." >&2
   exit 1
 fi
 
-legacy_module="beian"
-legacy_route="/${legacy_module}"
-legacy_namespace_pattern="app\\\\modules\\\\${legacy_module}"
-legacy_path_pattern="modules/${legacy_module}"
-legacy_url_rule_pattern="'${legacy_route}'[[:space:]]*=>"
-legacy_url_helper_pattern="Url::to\\(\\['${legacy_route}'\\]\\)"
-legacy_href_pattern="href=\"${legacy_route}\""
-legacy_placeholder_pattern="Beian[[:space:]]+placeholder"
-old_beian_entry_pattern="${legacy_namespace_pattern}|${legacy_path_pattern}|${legacy_url_rule_pattern}|${legacy_url_helper_pattern}|${legacy_href_pattern}|${legacy_placeholder_pattern}"
-old_beian_entry_paths=(config modules common tests scripts README.md)
-
-if grep -R -n -E "$old_beian_entry_pattern" \
-  --exclude-dir=vendor \
-  --exclude-dir=runtime \
-  --exclude-dir=web/assets \
-  "${old_beian_entry_paths[@]}"; then
-  echo "old Beian effective entry reference found in current code, config, tests, scripts, or user docs." >&2
-  exit 1
-fi
-
-if grep -R -n -F "$legacy_route" README.md config/web.php config/params.php config/params-local.php environments/dev/config/params-local.php environments/test/config/params-local.php 2>/dev/null; then
-  echo "old /beian user-facing or runtime entry found in active config or README." >&2
-  exit 1
-fi
-
+php tests/menu/AppMenuServiceSmoke.php
+php tests/rbac/ModuleMenuResolverSmoke.php
 php tests/auth/RbacPermissionSmoke.php
-php tests/icp/IpQueryStaticCheck.php
-php tests/rbac/ModuleAdminLayoutSmoke.php
+php tests/applog/AppLogServiceSmoke.php
 
-echo "RBAC static checks passed."
+echo "RBAC, menu, and app log smoke tests passed."

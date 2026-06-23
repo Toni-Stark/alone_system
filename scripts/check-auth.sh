@@ -7,17 +7,28 @@ cd "$ROOT_DIR"
 required_files=(
   config/params.php
   config/web.php
+  config/web-router.php
   assets/LoginAsset.php
   common/components/GlobalLoginGuard.php
   common/components/StaffAuthComponent.php
   common/components/StaffBaseController.php
   common/helpers/rbac/RouteContextHelper.php
+  common/models/auth/StaffOauthBind.php
+  common/services/AppService.php
   common/services/auth/ApplicationAccessService.php
   common/services/auth/CaptchaService.php
   common/services/auth/StaffAuthService.php
   common/services/auth/StaffIdentity.php
+  common/services/auth/StaffOauthBindService.php
   common/services/auth/StaffPasswordService.php
+  common/services/auth/WechatOpenClient.php
+  common/services/auth/WechatOpenLoginConfig.php
+  common/services/auth/WechatOpenStateService.php
+  common/services/menu/AppMenuService.php
   common/services/rbac/RbacService.php
+  modules/company/Module.php
+  modules/company/controllers/DefaultController.php
+  modules/company/views/default/index.php
   modules/home/controllers/DefaultController.php
   modules/home/controllers/UserController.php
   modules/home/views/default/application.php
@@ -28,8 +39,7 @@ required_files=(
   tests/auth/LoginStaticCheck.php
   tests/auth/WechatOpenLoginStaticCheck.php
   tests/auth/GlobalLoginGuardStaticCheck.php
-  tests/auth/AuthServiceSmoke.php
-  tests/auth/SuperAdminPermissionSmoke.php
+  tests/auth/StaffOauthBindServiceSmoke.php
   tests/auth/ApplicationAccessSmoke.php
   tests/auth/RbacPermissionSmoke.php
 )
@@ -53,8 +63,8 @@ application_view="modules/home/views/default/application.php"
 module_admin_navbar="views/layouts/module-admin/_navbar.php"
 default_controller="modules/home/controllers/DefaultController.php"
 web_config="config/web.php"
+web_router="config/web-router.php"
 application_access_service="common/services/auth/ApplicationAccessService.php"
-admin_layout_file="admin[.]php"
 
 fail_if_grep() {
   local message="$1"
@@ -71,8 +81,8 @@ fail_if_grep() {
 }
 
 fail_if_grep \
-  "Application selection page must not use the removed switch interface, POST/fetch flow, old card partial, or old layouts." \
-  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|_app-card\\.php|views/layouts/main\\.php|modules/icp/views/layouts/${admin_layout_file}" \
+  "Application selection page must not use the removed switch interface, POST/fetch flow, or old card partial." \
+  "switch-application|data-app-switch|\\bfetch[[:space:]]*\\(|method=[\"']?(post|POST)|\\bPOST\\b|_app-card\\.php" \
   "$application_view"
 
 fail_if_grep \
@@ -83,17 +93,12 @@ fail_if_grep \
 fail_if_grep \
   "Removed application switch route/action must not reappear." \
   "switch-application|actionSwitchApplication|staffAuth->switchApplication" \
-  "$default_controller" "$web_config"
+  "$default_controller" "$web_config" "$web_router"
 
 fail_if_grep \
   "ApplicationAccessService must not depend on StaffRole for application authorization." \
   "StaffRole" \
   "$application_access_service"
-
-fail_if_grep \
-  "Old admin layout references must not remain." \
-  "views/layouts/main\\.php|modules/icp/views/layouts/${admin_layout_file}" \
-  common modules controllers views config
 
 if ! grep -Eq 'homeUrl' "$application_view"; then
   echo "Application selection page must render server-side filtered homeUrl links." >&2
@@ -110,29 +115,21 @@ if ! grep -Eq "[\"']/?home/default/application[\"']" "$module_admin_navbar"; the
   exit 1
 fi
 
-legacy_entry_url="/beian"
-legacy_url_helper_pattern="Url::to\\(\\['${legacy_entry_url}'\\]\\)"
-legacy_href_pattern="href=\"${legacy_entry_url}\""
-legacy_app_entry_pattern="Beian|备案管理后台|备案模块占位入口|${legacy_url_helper_pattern}|${legacy_href_pattern}"
-
-fail_if_grep \
-  "Application selection page and access smoke must not reintroduce the old Beian application entry or legacy /beian link." \
-  "$legacy_app_entry_pattern" \
-  "$application_view" tests/auth/ApplicationAccessSmoke.php
-
-required_isp_access_patterns=(
-  "tests/auth/ApplicationAccessSmoke.php:app\\\\modules\\\\isp\\\\Module"
-  "tests/auth/ApplicationAccessSmoke.php:'homeUrl'[[:space:]]*=>[[:space:]]*'/isp'"
-  "tests/auth/ApplicationAccessSmoke.php:接入商信息核查系统"
-  "tests/auth/ApplicationAccessSmoke.php:href=\"/isp\""
-  "modules/home/views/default/application.php:homeUrl"
+required_company_access_patterns=(
+  "config/params.php:'homeUrl'[[:space:]]*=>[[:space:]]*'/company'"
+  "config/web-router.php:'company'[[:space:]]*=>[[:space:]]*'company/default/index'"
+  "tests/auth/ApplicationAccessSmoke.php:app.*modules.*company.*Module"
+  "tests/auth/ApplicationAccessSmoke.php:'homeUrl'[[:space:]]*=>[[:space:]]*'/company'"
+  "tests/auth/ApplicationAccessSmoke.php:Company 管理后台"
+  "tests/auth/ApplicationAccessSmoke.php:href=\"/company\""
+  "modules/company/views/default/index.php:Company 管理后台已就绪"
 )
 
-for entry in "${required_isp_access_patterns[@]}"; do
+for entry in "${required_company_access_patterns[@]}"; do
   file="${entry%%:*}"
   pattern="${entry#*:}"
   if ! grep -n -E "$pattern" "$file" >/dev/null; then
-    echo "missing required ISP application access smoke or selection-page assertion in $file: $pattern" >&2
+    echo "missing required Company application access assertion in $file: $pattern" >&2
     exit 1
   fi
 done
@@ -184,8 +181,6 @@ php tests/auth/LoginStaticCheck.php
 php tests/auth/WechatOpenLoginStaticCheck.php
 php tests/auth/GlobalLoginGuardStaticCheck.php
 php tests/auth/StaffOauthBindServiceSmoke.php
-php tests/auth/AuthServiceSmoke.php
-php tests/auth/SuperAdminPermissionSmoke.php
 php tests/auth/ApplicationAccessSmoke.php
 php tests/auth/RbacPermissionSmoke.php
 

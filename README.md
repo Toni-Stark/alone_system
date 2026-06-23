@@ -1,14 +1,8 @@
-# ICP Platform
+# Company Platform
 
-CMS v2 v0.1 is a Yii2 Basic based initialization baseline for the ICP Platform rebuild.
+Company Platform is a Yii2 Basic based single-application admin backend.
 
-## Version Scope
-
-v0.1 是初始化版本，不包含旧业务逻辑。
-
-This version only provides the new project skeleton, basic Web and Console entry points, AdminLTE based layout, and placeholder pages for the ICP and ISP application boundaries. The existing `cms_v2/` directory is retained only as reference material for later rebuild work and is not a runtime dependency of this version.
-
-v0.1 does not restore legacy business flows, database models, data migration, permissions, ICP processing, ISP processing, external API processing, or background jobs.
+The current system exposes the Company admin application as the default business entry. Legacy business modules and external API examples are not part of the current runtime surface.
 
 ## Requirements
 
@@ -51,7 +45,7 @@ Use `config/db-local.php` for environment-specific database connection values an
 
 Do not commit `config/db-local.php`, `config/params-local.php`, or any file containing real accounts, passwords, domains, keys, or other sensitive environment values.
 
-For local development, configure `ICP_PLATFORM_COOKIE_KEY` if you need a custom cookie validation key. Without it, the project uses the v0.1 development key from `config/web.php`.
+For local development, configure `ICP_PLATFORM_COOKIE_KEY` if you need a custom cookie validation key. Without it, the project uses the development key from `config/web.php`.
 
 ## Start the Web Server
 
@@ -67,28 +61,28 @@ If the default port is occupied, choose another port:
 php yii serve --docroot=web --port=8081
 ```
 
-## Visit Placeholder Pages
+## Open Company
 
-With the development server running, open:
+With the development server running, open the Company admin backend:
 
-- Home: `http://localhost:8080/`
-- ICP placeholder: `http://localhost:8080/icp`
-- ISP placeholder: `http://localhost:8080/isp`
-
-These pages verify the v0.1 application shell, routing, layout, and module boundaries. They are not real business operation pages.
-
-## Run Console Commands
-
-Run the basic Console command:
-
-```bash
-php yii hello
+```text
+http://localhost:8080/company
 ```
 
-You can also pass a custom message:
+The login page is available through the normal application guard at `/home/user/login`. After successful authentication, users with Company application access are redirected to `/company`; users with multiple authorized Company entries use the application selection page.
+
+## Run Smoke Checks
+
+Run the authentication and application access smoke checks:
 
 ```bash
-php yii hello "CMS v2 baseline ready"
+bash scripts/check-auth.sh
 ```
 
-The Console surface in v0.1 is limited to baseline project execution checks and Yii built-in commands. It intentionally does not add legacy business commands.
+Run the Company menu, RBAC, and application log smoke checks:
+
+```bash
+bash scripts/check-rbac.sh
+```
+
+The two scripts cover the retained Company entry, login authentication, RBAC permission behavior, menu resolution, and log write safeguards.
