@@ -396,7 +396,7 @@
   2. `rg -n "InfosecDns|infosec-dns-fixture" common modules commands tests config --glob '!docs/**'` → 无匹配
 
 ## task-18 · 删除信安 fixture 和 ISP 业务模型
-- 状态: pending
+- 状态: failed
 - 依赖: task-17
 - 文件范围:
   - common/services/infosec/fixture/InfosecDnsFixtureDatasetService.php
