@@ -257,7 +257,7 @@
   2. `rg -n "icp-query|ip-query|infosec-dns|verify-iframe|InfosecDns" modules/icp modules/company views common --glob '!docs/**'` → 无匹配
 
 ## task-12 · 删除 ICP 专属布局 partial
-- 状态: pending
+- 状态: done
 - 依赖: task-05, task-09
 - 文件范围:
   - modules/icp/views/layouts/_breadcrumbs.php
