@@ -234,7 +234,7 @@
   2. `rg -n "InfosecDnsController|UploadController|app\\\\modules\\\\api|api/infosec|home/icp/upload/token|plugin-task|plugin-result" config modules common tests --glob '!docs/**'` → 无匹配
 
 ## task-11 · 删除 ICP 业务页面视图
-- 状态: pending
+- 状态: failed
 - 依赖: task-09, task-10
 - 文件范围:
   - modules/icp/views/default/index.php
