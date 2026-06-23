@@ -47,7 +47,7 @@
   3. `php tests/auth/GlobalLoginGuardStaticCheck.php && php tests/auth/LoginStaticCheck.php && php tests/auth/WechatOpenLoginStaticCheck.php` → 全部通过
 
 ## task-03 · 新建 Company 默认入口模块
-- 状态: pending
+- 状态: done
 - 依赖: task-02
 - 文件范围:
   - modules/company/Module.php (新建)

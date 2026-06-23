@@ -28,12 +28,15 @@ class ModuleAdminContextResolver
 
         $config = AppMenuService::module($moduleName);
         if ($config === []) {
+            $config = self::fallbackModuleConfig($moduleName);
+        }
+        if ($config === []) {
             return self::$contextCache[$moduleName] = null;
         }
 
         $moduleContext = self::moduleContext($moduleName, $config);
         $menu = ModuleMenuResolver::resolve($moduleName);
-        if ($menu === []) {
+        if ($menu === [] && !self::canUseEmptyMenu($moduleName)) {
             return self::$contextCache[$moduleName] = null;
         }
 
@@ -84,6 +87,36 @@ class ModuleAdminContextResolver
         ], static fn($value): bool => $value !== null);
 
         return array_replace(ModuleMenuResolver::context($moduleName), $context);
+    }
+
+    private static function fallbackModuleConfig(string $moduleName): array
+    {
+        if ($moduleName !== 'company') {
+            return [];
+        }
+
+        return [
+            'moduleName' => 'company',
+            'label' => 'Company',
+            'navbarLabel' => 'Company',
+            'defaultRoute' => ['/company/default/index'],
+            'layout' => '@app/views/layouts/module-admin',
+            'homeLabel' => 'Company',
+            'bodyClass' => 'module-admin-company',
+            'brand' => [
+                'label' => 'Company',
+                'shortLabel' => 'Company',
+                'url' => ['/company/default/index'],
+                'footer' => 'Company',
+                'title' => 'Company',
+            ],
+            'footerText' => 'Company',
+        ];
+    }
+
+    private static function canUseEmptyMenu(string $moduleName): bool
+    {
+        return $moduleName === 'company';
     }
 
     private static function defaultRoute(string $moduleName, array $moduleContext, array $menu): array
