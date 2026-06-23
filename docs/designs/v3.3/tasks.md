@@ -71,7 +71,7 @@
   3. `php -l modules/company/Module.php && php -l modules/company/controllers/DefaultController.php && php -l modules/company/views/default/index.php` → 无语法错误
 
 ## task-04 · 将后台菜单收敛为 Company RBAC
-- 状态: pending
+- 状态: failed
 - 依赖: task-01, task-03
 - 文件范围:
   - common/services/menu/AppMenuService.php

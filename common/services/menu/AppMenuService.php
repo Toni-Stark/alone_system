@@ -2,7 +2,7 @@
 
 namespace app\common\services\menu;
 
-use app\assets\IcpAsset;
+use app\assets\ModuleAdminAsset;
 use app\common\services\AppService;
 
 class AppMenuService
@@ -67,133 +67,22 @@ class AppMenuService
                 ],
             ],
             'modules' => [
-                'icp' => [
-                    'moduleName' => 'icp',
-                    'label' => 'ICP',
-                    'defaultRoute' => ['/icp/default/index'],
+                'company' => [
+                    'moduleName' => 'company',
+                    'label' => 'Company',
+                    'defaultRoute' => ['/company/default/index'],
                     'layout' => '@app/views/layouts/module-admin',
-                    'assetClass' => IcpAsset::class,
-                    'bodyClass' => 'module-admin-icp',
-                    'footerText' => '工信网站备案管控平台',
+                    'assetClass' => ModuleAdminAsset::class,
+                    'bodyClass' => 'module-admin-company',
+                    'footerText' => 'Company',
                     'brand' => [
-                        'label' => '工信网站备案管控平台',
-                        'shortLabel' => '工信备案',
-                        'url' => ['/icp/default/index'],
-                        'footer' => '工信网站备案管控平台',
-                        'title' => '工信网站备案管控平台',
+                        'label' => 'Company',
+                        'shortLabel' => 'Company',
+                        'url' => ['/company/default/index'],
+                        'footer' => 'Company',
+                        'title' => 'Company',
                     ],
                     'items' => [
-                        [
-                            'label' => '仪表盘',
-                            'icon' => 'fas fa-th-large',
-                            'route' => ['/icp/default/index'],
-                            'activeRoutes' => [
-                                'icp',
-                                'icp/default',
-                                'icp/default/index',
-                            ],
-                        ],
-                        [
-                            'label' => '信安漏覆盖',
-                            'icon' => 'fas fa-shield-alt',
-                            'items' => [
-                                [
-                                    'label' => '覆盖核查',
-                                    'icon' => 'far fa-circle',
-                                    'placeholder' => true,
-                                    'activeRoutes' => [
-                                        'icp/security/coverage/*',
-                                    ],
-                                ],
-                                [
-                                    'label' => '漏覆盖发现',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/icp/infosec-dns/index'],
-                                    'activeRoutes' => [
-                                        'icp/infosec-dns/*',
-                                        'icp/infosec/dns/*',
-                                    ],
-                                ],
-                            ],
-                        ],
-                        [
-                            'label' => '工具集合',
-                            'icon' => 'fas fa-toolbox',
-                            'items' => [
-                                [
-                                    'label' => '备案查询',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/icp/tool/icp-query'],
-                                    'activeRoutes' => [
-                                        'icp/tool/icp-query',
-                                        'icp/tool/icp-query/*',
-                                        'icp/tool/icp-query-search',
-                                    ],
-                                ],
-                                [
-                                    'label' => 'IP 查询',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/icp/tool/ip-query'],
-                                    'activeRoutes' => [
-                                        'icp/tool/ip-query',
-                                        'icp/tool/ip-query/*',
-                                    ],
-                                ],
-                            ],
-                        ],
-                        [
-                            'group' => 'rbac',
-                            'label' => '系统管理',
-                            'icon' => 'fas fa-user-shield',
-                            'items' => [
-                                [
-                                    'label' => '访问日志',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/icp/system/access-log'],
-                                    'activeRoutes' => [
-                                        'icp/system/access-log',
-                                    ],
-                                ],
-                                [
-                                    'label' => '错误日志',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/icp/system/error-log'],
-                                    'activeRoutes' => [
-                                        'icp/system/error-log',
-                                    ],
-                                ],
-                                [
-                                    'label' => '企微管理',
-                                    'icon' => 'far fa-circle',
-                                    'placeholder' => true,
-                                    'activeRoutes' => [
-                                        'icp/system/wecom/*',
-                                    ],
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-                'isp' => [
-                    'moduleName' => 'isp',
-                    'label' => 'ISP',
-                    'defaultRoute' => ['/isp/default/index'],
-                    'brand' => [
-                        'label' => 'ISP 管理后台',
-                        'shortLabel' => 'ISP',
-                        'url' => ['/isp/default/index'],
-                    ],
-                    'items' => [
-                        [
-                            'label' => '仪表盘',
-                            'icon' => 'fas fa-th-large',
-                            'route' => ['/isp/default/index'],
-                            'activeRoutes' => [
-                                'isp',
-                                'isp/default',
-                                'isp/default/index',
-                            ],
-                        ],
                         [
                             'group' => 'rbac',
                             'label' => '系统管理',
