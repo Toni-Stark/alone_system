@@ -438,7 +438,7 @@
   2. `php -l common/services/backend/BackendRequestContextService.php 2>/dev/null || test ! -e common/services/backend/BackendRequestContextService.php` → 退出码 0
 
 ## task-20 · 删除非 RBAC 业务 smoke/static 测试
-- 状态: pending
+- 状态: failed
 - 依赖: task-15, task-17, task-18, task-19
 - 文件范围:
   - tests/icp/IcpBeianQueryServiceSmoke.php
