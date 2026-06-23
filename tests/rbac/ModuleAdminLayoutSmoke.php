@@ -27,13 +27,13 @@ set_error_handler(static function (int $severity, string $message, string $file,
 });
 
 try {
-    Yii::$app->request->setPathInfo('home/isp/rbac/staff/index');
+    Yii::$app->request->setPathInfo('home/company/rbac/staff/index');
     Yii::$app->controller = new yii\web\Controller('layout-smoke', Yii::$app);
 
     $view = new yii\web\View();
     $view->title = 'Layout Smoke';
     $view->params['moduleAdmin'] = [
-        'moduleName' => 'isp',
+        'moduleName' => 'company',
     ];
 
     $html = $view->renderFile(Yii::getAlias('@app/views/layouts/module-admin.php'), [
@@ -51,7 +51,7 @@ foreach ([
     'module-admin-navbar' => 'navbar partial',
     'module-admin-sidebar' => 'sidebar partial',
     'module-admin-footer' => 'footer partial',
-    'module-admin-isp' => 'ISP body class',
+    'module-admin-company' => 'Company body class',
 ] as $needle => $label) {
     if (strpos($html, $needle) === false) {
         $fail('Rendered layout is missing ' . $label . '.');

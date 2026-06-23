@@ -16,7 +16,7 @@ require $root . '/vendor/autoload.php';
 require $root . '/vendor/yiisoft/yii2/Yii.php';
 
 $_SERVER['HTTP_ACCEPT'] = 'application/json';
-$_SERVER['REQUEST_URI'] = '/smoke/rbac/action/index';
+$_SERVER['REQUEST_URI'] = '/company/rbac/action/index';
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['SCRIPT_FILENAME'] = $root . '/web/index.php';
@@ -61,14 +61,14 @@ new yii\web\Application([
     'params' => [
         'applications' => [
             1 => [
-                'module' => 'smoke',
-                'label' => 'Smoke',
-                'homeUrl' => '/smoke',
+                'module' => 'company',
+                'label' => 'Company',
+                'homeUrl' => '/company',
             ],
             2 => [
-                'module' => 'isp',
-                'label' => 'ISP',
-                'homeUrl' => '/isp',
+                'module' => 'secondary',
+                'label' => 'Secondary',
+                'homeUrl' => '/secondary',
             ],
         ],
     ],
@@ -114,8 +114,8 @@ $identity = static function (int $staffType, array $permissions = [], array $app
     $availableApps = [];
     foreach ($appIds as $appId) {
         $appId = (int)$appId;
-        $module = $appId === 2 ? 'isp' : 'smoke';
-        $label = $appId === 2 ? 'ISP' : ucfirst($module);
+        $module = $appId === 2 ? 'secondary' : 'company';
+        $label = ucfirst($module);
         $availableApps[] = [
             'app_id' => $appId,
             'module' => $module,
@@ -136,7 +136,7 @@ $identity = static function (int $staffType, array $permissions = [], array $app
     ]);
 };
 
-$controller = static function (string $moduleId = 'smoke', bool $checkActionPermission = true): StaffBaseController {
+$controller = static function (string $moduleId = 'company', bool $checkActionPermission = true): StaffBaseController {
     return new class('rbac/action', new Module($moduleId), $checkActionPermission) extends StaffBaseController {
         private bool $checkActionPermission;
 
@@ -187,12 +187,12 @@ $assertFalse($runBeforeAction($controller()), 'Super admin without app access mu
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1, 2]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('isp')), 'Super admin with Staff::TYPE_ADMIN must be denied when staff.app_ids does not authorize the current app.');
+$assertFalse($runBeforeAction($controller('secondary')), 'Super admin with Staff::TYPE_ADMIN must be denied when staff.app_ids does not authorize the current app.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN, [], [1]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1,2');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('isp')), 'Super admin must be denied when identity hasApp does not include the current app.');
+$assertFalse($runBeforeAction($controller('secondary')), 'Super admin must be denied when identity hasApp does not include the current app.');
 
 $staffAuth->identity = $identity(Staff::TYPE_ADMIN);
 $staffAuth->currentStaff = $staff(Staff::TYPE_ADMIN, '1');
@@ -202,11 +202,11 @@ $assertTrue($runBeforeAction($controller()), 'Super admin should bypass action p
 $staffAuth->identity = $identity(Staff::TYPE_NORMAL);
 $staffAuth->currentStaff = $staff(Staff::TYPE_NORMAL, '1');
 $staffAuth->accessibleApps = [1 => true];
-$assertTrue($runBeforeAction($controller('smoke', false)), 'Normal staff should pass when the application is authorized and action permission check is disabled.');
+$assertTrue($runBeforeAction($controller('company', false)), 'Normal staff should pass when the application is authorized and action permission check is disabled.');
 
 $staffAuth->identity = $identity(Staff::TYPE_NORMAL, [], [1, 2]);
 $staffAuth->currentStaff = $staff(Staff::TYPE_NORMAL, '1');
 $staffAuth->accessibleApps = [1 => true, 2 => true];
-$assertFalse($runBeforeAction($controller('isp', false)), 'Normal staff must be denied when staff.app_ids does not authorize the current app.');
+$assertFalse($runBeforeAction($controller('secondary', false)), 'Normal staff must be denied when staff.app_ids does not authorize the current app.');
 
 echo "SuperAdminPermission smoke passed.\n";

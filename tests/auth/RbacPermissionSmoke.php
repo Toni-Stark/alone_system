@@ -51,7 +51,7 @@ $service = new class extends RbacService {
     public array $roleIds = [11];
     public array $actions = [
         [
-            'url' => "home/icp/rbac/staff/index\nhome/rbac/role/index",
+            'url' => "home/company/rbac/staff/index\nhome/rbac/role/index",
         ],
     ];
 
@@ -89,10 +89,10 @@ $identity = new StaffIdentity([
     'available_apps' => [
         [
             'app_id' => 1,
-            'module' => 'icp',
-            'label' => 'ICP',
-            'homeUrl' => '/icp',
-            'brand' => 'ICP Platform',
+            'module' => 'company',
+            'label' => 'Company',
+            'homeUrl' => '/company',
+            'brand' => 'Company',
         ],
     ],
 ]);
@@ -106,25 +106,25 @@ $superAdminIdentity = new StaffIdentity([
     'available_apps' => [
         [
             'app_id' => 1,
-            'module' => 'icp',
-            'label' => 'ICP',
-            'homeUrl' => '/icp',
-            'brand' => 'ICP Platform',
+            'module' => 'company',
+            'label' => 'Company',
+            'homeUrl' => '/company',
+            'brand' => 'Company',
         ],
     ],
 ]);
 
-$assertSame('home/rbac/staff/index', RouteContextHelper::normalizePermissionRoute('home/icp/rbac/staff/index'), 'Context RBAC route normalization failed.');
-$assertSame('home/rbac/auth/save', $service->normalizePermissionRoute('/home/isp/rbac/auth/save'), 'RbacService permission normalization failed.');
+$assertSame('home/rbac/staff/index', RouteContextHelper::normalizePermissionRoute('home/company/rbac/staff/index'), 'Context RBAC route normalization failed.');
+$assertSame('home/rbac/auth/save', $service->normalizePermissionRoute('/home/company/rbac/auth/save'), 'RbacService permission normalization failed.');
 
-$assertTrue($service->canAccess($identity, 'home/icp/rbac/staff/index', 1), 'Context RBAC route should match normalized action permission.');
+$assertTrue($service->canAccess($identity, 'home/company/rbac/staff/index', 1), 'Context RBAC route should match normalized action permission.');
 $assertTrue($service->canAccess($identity, 'home/rbac/role/index', 1), 'Legacy internal RBAC route should match action permission.');
-$assertFalse($service->canAccess($identity, 'home/icp/rbac/action/index', 1), 'Unlisted action route should be denied.');
-$assertFalse($service->canAccess($identity, 'home/icp/rbac/staff/index', 2), 'Different current app should be denied.');
+$assertFalse($service->canAccess($identity, 'home/company/rbac/action/index', 1), 'Unlisted action route should be denied.');
+$assertFalse($service->canAccess($identity, 'home/company/rbac/staff/index', 2), 'Different current app should be denied.');
 $assertFalse($service->canAccess(['uid' => 3001, 'merchant_id' => 0, 'current_app_id' => 0], '', 1), 'Empty route should be denied.');
-$assertTrue($service->canAccess($superAdminIdentity, 'home/icp/rbac/action/index', 1), 'Super admin should bypass action permission in current app.');
-$assertFalse($service->canAccess($superAdminIdentity, 'home/icp/rbac/action/index', 2), 'Super admin should not bypass a different current app.');
-$assertFalse($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 0, 'staff_type' => Staff::TYPE_ADMIN], 'home/icp/rbac/action/index', 1), 'Super admin without current app should be denied.');
-$assertTrue($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 1, 'staff_type' => Staff::TYPE_ADMIN], 'home/icp/rbac/action/index', 1), 'Array super admin identity should bypass action permission in current app.');
+$assertTrue($service->canAccess($superAdminIdentity, 'home/company/rbac/action/index', 1), 'Super admin should bypass action permission in current app.');
+$assertFalse($service->canAccess($superAdminIdentity, 'home/company/rbac/action/index', 2), 'Super admin should not bypass a different current app.');
+$assertFalse($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 0, 'staff_type' => Staff::TYPE_ADMIN], 'home/company/rbac/action/index', 1), 'Super admin without current app should be denied.');
+$assertTrue($service->canAccess(['uid' => 3002, 'merchant_id' => 0, 'current_app_id' => 1, 'staff_type' => Staff::TYPE_ADMIN], 'home/company/rbac/action/index', 1), 'Array super admin identity should bypass action permission in current app.');
 
 echo "RbacPermission smoke passed.\n";

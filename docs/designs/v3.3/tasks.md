@@ -141,7 +141,7 @@
   3. `grep -RniE "'module' => 'icp'|'homeUrl' => '/icp'|NEED_APP_SELECT.*默认" tests/auth/ApplicationAccessSmoke.php tests/auth/AuthServiceSmoke.php` → 无匹配
 
 ## task-07 · 更新 Company 上下文 RBAC 测试
-- 状态: failed
+- 状态: done
 - 依赖: task-02, task-04
 - 文件范围:
   - tests/auth/RbacPermissionSmoke.php
