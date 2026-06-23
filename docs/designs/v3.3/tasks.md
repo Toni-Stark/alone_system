@@ -211,7 +211,7 @@
   2. `rg -n "app\\\\modules\\\\icp|modules/icp|MenuHelper|IcpBeianQueryService" config common modules tests --glob '!docs/**'` → 无匹配
 
 ## task-10 · 删除 ICP 信安、上传和 API Controller
-- 状态: pending
+- 状态: failed
 - 依赖: task-02
 - 文件范围:
   - modules/icp/controllers/InfosecDnsController.php
