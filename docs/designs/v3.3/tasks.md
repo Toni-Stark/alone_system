@@ -373,7 +373,7 @@
   2. `rg -n "InfosecDns(ApiAuth|Payload|Receive|Query|AuditHelper)Service" common modules tests commands --glob '!docs/**'` → 无匹配
 
 ## task-17 · 删除信安状态、导出、同步、模型和命令
-- 状态: pending
+- 状态: failed
 - 依赖: task-16
 - 文件范围:
   - common/services/infosec/InfosecDnsStatus.php
