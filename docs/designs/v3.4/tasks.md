@@ -214,7 +214,7 @@
 
 ## task-09 · 创建 Inquiry / SiteSettings AR 模型和全局 SiteSettings 组件
 
-- 状态: pending
+- 状态: done
 - 依赖: task-02, task-03
 - 文件范围:
   - `modules/company/models/Inquiry.php` (新建)
