@@ -12,7 +12,7 @@
 
 ## task-01 · 创建 web 目录结构与 designer 资源复制
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `web/uploads/products/covers/.gitkeep` (新建)
@@ -38,7 +38,7 @@
 
 ## task-02 · 创建 inquiry 表迁移文件
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `migrations/m260624_001000_create_company_inquiry_table.php` (新建)
