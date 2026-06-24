@@ -695,7 +695,7 @@
 
 ## task-26 · 创建 P1 Homepage AR 模型（P1）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-25
 - 文件范围:
   - `modules/company/models/HomepageBanner.php` (新建)
