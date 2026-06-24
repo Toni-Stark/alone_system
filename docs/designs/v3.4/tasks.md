@@ -475,7 +475,7 @@
 
 ## task-18 · 创建产品管理视图
 
-- 状态: pending
+- 状态: done
 - 依赖: task-14
 - 文件范围:
   - `modules/company/views/product/index.php` (新建)
