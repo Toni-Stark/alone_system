@@ -190,7 +190,7 @@
 
 ## task-08 · 改写 DefaultController 添加前台 action 方法
 
-- 状态: pending
+- 状态: done
 - 依赖: task-07
 - 文件范围:
   - `modules/company/controllers/DefaultController.php` (修改，当前 actionIndex 在第14行)
