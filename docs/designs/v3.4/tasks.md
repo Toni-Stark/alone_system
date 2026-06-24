@@ -113,7 +113,7 @@
 
 ## task-05 · 创建 staff 表扩展迁移文件
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `migrations/m260624_001300_alter_staff_add_last_login.php` (新建)
