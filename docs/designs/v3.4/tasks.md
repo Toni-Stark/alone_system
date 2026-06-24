@@ -448,7 +448,7 @@
 
 ## task-17 · 创建产品分类管理视图
 
-- 状态: pending
+- 状态: done
 - 依赖: task-13
 - 文件范围:
   - `modules/company/views/product-category/index.php` (新建)
