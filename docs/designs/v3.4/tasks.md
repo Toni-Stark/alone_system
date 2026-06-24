@@ -723,7 +723,7 @@
 
 ## task-27 · 创建 P1 Factory AR 模型 + HomepageController + CaseController（P1）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-26
 - 文件范围:
   - `modules/company/models/FactoryInfo.php` (新建)
