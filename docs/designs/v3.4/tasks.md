@@ -611,7 +611,7 @@
 
 ## task-23 · 员工扩展：Staff 模型注释 + StaffAuthService 更新 last_login_at
 
-- 状态: pending
+- 状态: done
 - 依赖: task-05
 - 文件范围:
   - `common/models/rbac/Staff.php` (修改，@property 起始行约第14行)
