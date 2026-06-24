@@ -3,6 +3,7 @@
 namespace app\modules\home\controllers\rbac;
 
 use app\common\helpers\rbac\TreeHelper;
+use app\common\models\applog\AppAccessLog;
 use app\common\models\rbac\Department;
 use app\common\models\rbac\Role;
 use app\common\models\rbac\Staff;
@@ -14,6 +15,7 @@ use app\common\services\rbac\RbacService;
 use Throwable;
 use Yii;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 
 class StaffController extends BaseController
 {
@@ -24,6 +26,7 @@ class StaffController extends BaseController
             'create' => ['GET', 'POST'],
             'update' => ['GET', 'POST'],
             'status' => ['POST'],
+            'reset-password' => ['POST'],
         ]);
     }
 
@@ -130,6 +133,66 @@ class StaffController extends BaseController
         }
 
         return $this->redirectToRbac('index');
+    }
+
+    public function actionResetPassword($id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $targetId = (int)$id;
+        $operatorId = $this->currentOperatorId();
+        if ($operatorId === $targetId) {
+            Yii::$app->response->statusCode = 422;
+            $this->flashFailure('不能重置自己的密码。');
+
+            return [
+                'success' => false,
+                'message' => '不能重置自己的密码。',
+            ];
+        }
+
+        $model = $this->findModel($targetId);
+        $password = $this->generateResetPassword();
+        $createdTime = date('Y-m-d H:i:s');
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $model->setPassword($password);
+            if (!$model->save(false, ['login_pwd', 'login_salt'])) {
+                $transaction->rollBack();
+                Yii::$app->response->statusCode = 500;
+
+                return [
+                    'success' => false,
+                    'message' => '员工密码保存失败。',
+                ];
+            }
+
+            if (!$this->writeResetPasswordAccessLog($operatorId, $model, $createdTime)) {
+                $transaction->rollBack();
+                Yii::$app->response->statusCode = 500;
+
+                return [
+                    'success' => false,
+                    'message' => '重置密码审计日志写入失败。',
+                ];
+            }
+
+            $transaction->commit();
+        } catch (Throwable $e) {
+            $transaction->rollBack();
+            Yii::$app->response->statusCode = 500;
+
+            return [
+                'success' => false,
+                'message' => '员工密码重置失败。',
+            ];
+        }
+
+        return [
+            'success' => true,
+            'password' => $password,
+        ];
     }
 
     private function renderForm(Staff $model, array $roleIds)
@@ -399,5 +462,70 @@ class StaffController extends BaseController
         }
 
         return array_values($normalized);
+    }
+
+    private function currentOperatorId(): int
+    {
+        if (Yii::$app->has('user', true) && Yii::$app->user->id !== null) {
+            return (int)Yii::$app->user->id;
+        }
+
+        if (Yii::$app->has('staffAuth')) {
+            $identity = Yii::$app->staffAuth->getIdentity();
+            if ($identity !== null && isset($identity->uid)) {
+                return (int)$identity->uid;
+            }
+        }
+
+        return 0;
+    }
+
+    private function generateResetPassword(): string
+    {
+        $letters = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+        $digits = '23456789';
+        $pool = $letters . $digits;
+        $chars = [
+            $letters[random_int(0, strlen($letters) - 1)],
+            $digits[random_int(0, strlen($digits) - 1)],
+        ];
+
+        while (count($chars) < 8) {
+            $chars[] = $pool[random_int(0, strlen($pool) - 1)];
+        }
+
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
+    }
+
+    private function writeResetPasswordAccessLog(int $operatorId, Staff $target, string $createdTime): bool
+    {
+        // Audit record for app_access_log: operator uid is staff_id; target staff id stays in note.
+        $identity = Yii::$app->has('staffAuth') ? Yii::$app->staffAuth->getIdentity() : null;
+        $request = Yii::$app->request;
+        $log = new AppAccessLog();
+        $log->merchant_id = RbacDefaults::DEFAULT_MERCHANT_ID;
+        $log->app_id = isset($identity->current_app_id) ? (int)$identity->current_app_id : RbacDefaults::DEFAULT_APP_ID;
+        $log->staff_id = $operatorId;
+        $log->staff_name = $identity !== null && method_exists($identity, 'displayName') ? $identity->displayName() : '';
+        $log->referer_url = (string)$request->getReferrer();
+        $log->target_url = (string)$request->url;
+        $log->query_params = json_encode(['target_staff_id' => (int)$target->uid], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+        $log->ua = (string)$request->getUserAgent();
+        $log->ip = (string)$request->userIP;
+        $log->ip_desc = '';
+        $log->note = json_encode([
+            'action' => 'reset_password',
+            'operator_uid' => $operatorId,
+            'target_staff_id' => (int)$target->uid,
+            'timestamp' => strtotime($createdTime),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+        $log->created_time = $createdTime;
+
+        return (bool)$log->save(false);
     }
 }

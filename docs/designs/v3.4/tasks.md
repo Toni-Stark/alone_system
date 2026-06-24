@@ -640,7 +640,7 @@
 
 ## task-24 · 员工重置密码功能（StaffController 扩展）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-23
 - 文件范围:
   - `modules/home/controllers/rbac/StaffController.php` (修改，现有 actionStatus 在第114行)
