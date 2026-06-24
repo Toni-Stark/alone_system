@@ -504,7 +504,7 @@
 
 ## task-19 · 改写前台首页视图 default/index.php
 
-- 状态: pending
+- 状态: done
 - 依赖: task-07, task-08, task-09
 - 文件范围:
   - `modules/company/views/default/index.php` (修改，已存在)
