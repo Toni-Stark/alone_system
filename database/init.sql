@@ -192,7 +192,7 @@ INSERT INTO `staff` (
   `created_time`, `updated_time`
 ) VALUES
 (1, 0, '1', 99, 'admin', '13800000000', 'admin@example.com', 0, '', 'admin',
- 'e66c10d2c60b312f8815bc8448be8ace', 'company-admin', 1, 1, 0, '', NOW(), NOW());
+ '1005549ac9a51b5e72da4fba9aa225d1', '15f7ab034c45992f1753a4b19981b474', 1, 1, 0, '', NOW(), NOW());
 
 INSERT INTO `action` (
   `id`, `level1_name`, `level2_name`, `title`, `url`, `level1_weight`, `level2_weight`,
