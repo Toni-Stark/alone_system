@@ -9,20 +9,12 @@ $this->title = Yii::$app->name;
 
 $cards = [
     [
-        'title' => 'ICP',
-        'href' => Url::to(['/icp']),
-        'summary' => '工信数据核查系统',
-        'module' => 'icp',
+        'title' => 'Company',
+        'href' => Url::to(['/company']),
+        'summary' => '企业系统',
+        'module' => 'company',
         'status' => '已接入',
-        'icon' => 'fas fa-archive',
-    ],
-    [
-        'title' => 'ISP',
-        'href' => Url::to(['/isp']),
-        'summary' => '接入商信息核查系统',
-        'module' => 'isp',
-        'status' => '已接入',
-        'icon' => 'fas fa-file-alt',
+        'icon' => 'fas fa-building',
     ],
 ];
 ?>

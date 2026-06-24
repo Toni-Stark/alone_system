@@ -108,11 +108,6 @@ foreach ($protectedRoutes as $route) {
 
 $removedPublicRoutes = [
     'home/icp/upload/token',
-    'api/infosec/received',
-    'api/icp/infosec/received',
-    'api/infosec/result',
-    'api/icp/infosec/result',
-    'api/icp/violation/info-sec-dns-sync',
 ];
 
 foreach ($removedPublicRoutes as $route) {
