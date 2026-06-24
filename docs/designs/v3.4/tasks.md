@@ -753,7 +753,7 @@
 
 ## task-28 · 创建 P1 后台视图（Homepage 和 Case）（P1）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-27
 - 文件范围:
   - `modules/company/views/homepage/banner.php` (新建)
