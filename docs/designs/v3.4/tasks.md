@@ -555,7 +555,7 @@
 
 ## task-21 · 创建前台工厂/案例/禁止页视图
 
-- 状态: pending
+- 状态: done
 - 依赖: task-08
 - 文件范围:
   - `modules/company/views/default/factory.php` (新建)
