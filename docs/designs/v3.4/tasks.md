@@ -331,7 +331,7 @@
 
 ## task-13 · 创建 ProductCategoryController
 
-- 状态: pending
+- 状态: done
 - 依赖: task-10
 - 文件范围:
   - `modules/company/controllers/ProductCategoryController.php` (新建)
