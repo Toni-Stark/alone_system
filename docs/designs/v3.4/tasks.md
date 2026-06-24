@@ -584,7 +584,7 @@
 
 ## task-22 · 创建前台家具分类落地页视图（4 个）
 
-- 状态: failed
+- 状态: done
 - 依赖: task-08, task-10
 - 文件范围:
   - `modules/company/views/default/kitchen-cabinet.php` (新建)
