@@ -88,6 +88,8 @@ class StaffAuthService extends BaseObject
             return $this->failure('APP_FORBIDDEN', '无权访问该应用。');
         }
 
+        $uid = (int)$staff->uid;
+        Staff::updateAll(['last_login_at' => time()], ['uid' => $uid]);
         $this->issueAuthCookie($staff, $remember);
         if ($selectedAppId > 0 && (count($apps) === 1 || $appId !== null)) {
             $this->issueApplicationCookie($selectedAppId, $remember);

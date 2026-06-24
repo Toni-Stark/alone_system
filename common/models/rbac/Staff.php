@@ -27,6 +27,7 @@ use yii\db\ActiveRecord;
  * @property int $status
  * @property int $superior_id
  * @property string $superior_id_str
+ * @property int|null $last_login_at 最后登录时间 Unix 时间戳
  * @property string $created_time
  * @property string $updated_time
  */
