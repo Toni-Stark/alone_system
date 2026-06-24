@@ -11,12 +11,6 @@ return [
         'isp',
     ],
     'defaultMerchantId' => 'test-merchant',
-    'wccOpenApi' => [
-        'baseUrl' => '',
-        'appId' => '',
-        'appKey' => '',
-        'timeout' => 5,
-    ],
     'infosecApi' => [
         'receiveBatchLimit' => 100,
     ],
