@@ -243,7 +243,7 @@
 
 ## task-10 · 创建 ProductCategory / Product / ProductImage AR 模型
 
-- 状态: pending
+- 状态: done
 - 依赖: task-04
 - 文件范围:
   - `modules/company/models/ProductCategory.php` (新建)
