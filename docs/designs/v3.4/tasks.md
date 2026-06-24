@@ -89,7 +89,7 @@
 
 ## task-04 · 创建产品相关三张表迁移文件
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `migrations/m260624_001200_create_product_tables.php` (新建)
