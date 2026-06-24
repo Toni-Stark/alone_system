@@ -113,8 +113,6 @@ $removedPublicRoutes = [
     'api/infosec/result',
     'api/icp/infosec/result',
     'api/icp/violation/info-sec-dns-sync',
-    'icp/infosec-dns/plugin-task',
-    'icp/infosec-dns/plugin-result',
 ];
 
 foreach ($removedPublicRoutes as $route) {
