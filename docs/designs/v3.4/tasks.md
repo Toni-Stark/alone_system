@@ -667,7 +667,7 @@
 
 ## task-25 · 创建 P1 迁移文件：首页管理表 + P1 RBAC seed（P1）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-06
 - 文件范围:
   - `migrations/m260624_001600_create_homepage_tables.php` (新建)
