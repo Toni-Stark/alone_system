@@ -136,7 +136,7 @@
 
 ## task-06 · 创建 P0 范围 RBAC actions Seed 迁移文件
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `migrations/m260624_001400_seed_company_rbac_actions.php` (新建)
