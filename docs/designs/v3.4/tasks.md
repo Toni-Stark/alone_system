@@ -418,7 +418,7 @@
 
 ## task-16 · 创建系统设置视图
 
-- 状态: pending
+- 状态: done
 - 依赖: task-12
 - 文件范围:
   - `modules/company/views/settings/contact.php` (新建)
