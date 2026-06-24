@@ -62,7 +62,7 @@
 
 ## task-03 · 创建 site_settings 迁移文件与默认数据 Seed
 
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - `migrations/m260624_001100_create_site_settings_table.php` (新建)
