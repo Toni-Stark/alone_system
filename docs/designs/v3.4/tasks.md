@@ -273,7 +273,7 @@
 
 ## task-11 · 创建 InquiryController
 
-- 状态: pending
+- 状态: done
 - 依赖: task-09
 - 文件范围:
   - `modules/company/controllers/InquiryController.php` (新建)
