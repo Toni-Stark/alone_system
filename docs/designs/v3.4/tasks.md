@@ -391,7 +391,7 @@
 
 ## task-15 · 创建工单管理视图
 
-- 状态: pending
+- 状态: done
 - 依赖: task-11
 - 文件范围:
   - `modules/company/views/inquiry/index.php` (新建)
