@@ -528,7 +528,7 @@
 
 ## task-20 · 创建前台产品页视图（products.php / product-detail.php）
 
-- 状态: pending
+- 状态: done
 - 依赖: task-08, task-10
 - 文件范围:
   - `modules/company/views/default/products.php` (新建)
