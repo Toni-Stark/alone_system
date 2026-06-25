@@ -116,7 +116,7 @@
   3. `rg -n "Url::to\\(\\['/company/default/product-detail', 'id' => \\$id\\]|Url::to\\(\\['/company/inquiry/create'\\]" modules/company/views/default/products.php modules/company/views/default/product-detail.php modules/company/views/default/factory.php modules/company/views/default/cases.php` → 命中产品详情和询盘路由
 
 ## task-06 · 修复四个产品分类落地页站内路由
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - modules/company/views/default/kitchen-cabinet.php

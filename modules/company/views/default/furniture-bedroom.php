@@ -139,7 +139,7 @@ $cover = static function ($product) use ($value): string {
 
 <section class="products-sec">
   <div class="wrap">
-    <button class="back-btn" onclick="history.back()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back to Furniture</button>
+    <a class="back-btn" href="<?= Html::encode(Url::to(['/company/default/products'])) ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back to Furniture</a>
     <?php if (empty($products)): ?>
       <div class="empty">No bedroom furniture products are available yet. Please submit an inquiry and our team will send the latest catalog.</div>
     <?php else: ?>
