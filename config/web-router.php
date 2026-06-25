@@ -9,9 +9,25 @@ $pagePublicRoutes = [
     'home/default/error',
 ];
 
+$companyPagePublicRoutes = [
+    'company/default/index',
+    'company/default/products',
+    'company/default/product-detail',
+    'company/default/factory',
+    'company/default/cases',
+    'company/default/kitchen-cabinet',
+    'company/default/furniture-bedroom',
+    'company/default/furniture-dining',
+    'company/default/furniture-living',
+];
+
+$pagePublicRoutes = array_merge($pagePublicRoutes, $companyPagePublicRoutes);
+
 $publicRoutes = $pagePublicRoutes;
 
-$jsonPublicRoutes = [];
+$jsonPublicRoutes = [
+    'company/inquiry/create',
+];
 
 $homeRules = [
     '' => 'home/default/application',
@@ -31,6 +47,15 @@ $homeRules = [
 $companyRules = [
     'company' => 'company/default/index',
     'company/default/index' => 'company/default/index',
+    'company/default/products' => 'company/default/products',
+    'company/default/product-detail' => 'company/default/product-detail',
+    'company/default/factory' => 'company/default/factory',
+    'company/default/cases' => 'company/default/cases',
+    'company/default/kitchen-cabinet' => 'company/default/kitchen-cabinet',
+    'company/default/furniture-bedroom' => 'company/default/furniture-bedroom',
+    'company/default/furniture-dining' => 'company/default/furniture-dining',
+    'company/default/furniture-living' => 'company/default/furniture-living',
+    'POST company/inquiry/create' => 'company/inquiry/create',
 ];
 
 $rbacRules = [

@@ -1,7 +1,7 @@
 # Tasks - v3.5
 
 ## task-01 · 配置官网公开白名单与 canonical Yii 路由
-- 状态: pending
+- 状态: done
 - 依赖: 无
 - 文件范围:
   - config/web-router.php
