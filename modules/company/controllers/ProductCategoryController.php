@@ -39,6 +39,13 @@ class ProductCategoryController extends StaffBaseController
                 $model->level = 1;
             } else {
                 $parent = ProductCategory::findOne($parentId);
+                if ($parent && (int)$parent->level >= 3) {
+                    Yii::$app->session->setFlash('error', '最多支持三级分类，三级分类不能再创建子分类');
+                    return $this->render('create', [
+                        'model'      => $model,
+                        'categories' => $this->parentableCategories(),
+                    ]);
+                }
                 $model->level = $parent ? ((int)$parent->level + 1) : 2;
             }
 
@@ -46,7 +53,7 @@ class ProductCategoryController extends StaffBaseController
                 Yii::$app->session->setFlash('error', '二三级分类必须上传图片');
                 return $this->render('create', [
                     'model'      => $model,
-                    'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
+                    'categories' => $this->parentableCategories(),
                 ]);
             }
 
@@ -58,7 +65,7 @@ class ProductCategoryController extends StaffBaseController
 
         return $this->render('create', [
             'model'      => $model,
-            'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
+            'categories' => $this->parentableCategories(),
         ]);
     }
 
@@ -77,6 +84,13 @@ class ProductCategoryController extends StaffBaseController
                 $model->level = 1;
             } else {
                 $parent = ProductCategory::findOne($parentId);
+                if ($parent && (int)$parent->level >= 3) {
+                    Yii::$app->session->setFlash('error', '最多支持三级分类，三级分类不能再创建子分类');
+                    return $this->render('update', [
+                        'model'      => $model,
+                        'categories' => $this->parentableCategories(),
+                    ]);
+                }
                 $model->level = $parent ? ((int)$parent->level + 1) : 2;
             }
 
@@ -84,7 +98,7 @@ class ProductCategoryController extends StaffBaseController
                 Yii::$app->session->setFlash('error', '二三级分类必须上传图片');
                 return $this->render('update', [
                     'model'      => $model,
-                    'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
+                    'categories' => $this->parentableCategories(),
                 ]);
             }
 
@@ -96,7 +110,7 @@ class ProductCategoryController extends StaffBaseController
 
         return $this->render('update', [
             'model'      => $model,
-            'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
+            'categories' => $this->parentableCategories(),
         ]);
     }
 
@@ -148,6 +162,14 @@ class ProductCategoryController extends StaffBaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function parentableCategories(): array
+    {
+        return ProductCategory::find()
+            ->where(['level' => [1, 2]])
+            ->orderBy(['level' => SORT_ASC, 'sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
     }
 
     private function findModel(int $id): ProductCategory

@@ -31,12 +31,18 @@ if ($cases === []) {
     ];
 }
 
-$caseGridClasses = ['gi-r1a', 'gi-r1b', 'gi-r1c', 'gi-r2a', 'gi-r2b', 'gi-r3a', 'gi-r3b', 'gi-r4a', 'gi-r4b', 'gi-r4c', 'gi-r5a', 'gi-r5b', 'gi-r6a', 'gi-r6b'];
+$layoutMap = [
+    '1x1' => [1, 1],
+    '2x1' => [2, 1],
+    '3x1' => [3, 1],
+    '1x2' => [1, 2],
+    '1x3' => [1, 3],
+];
+
 $caseValue = static function ($case, string $key, $default = '') {
     if (is_array($case)) {
         return $case[$key] ?? $default;
     }
-
     return $case->{$key} ?? $default;
 };
 ?>
@@ -127,39 +133,22 @@ $caseValue = static function ($case, string $key, $default = '') {
   /* GALLERY */
   .gallery-section { padding: 64px 0 96px; }
 
-  /* Mixed-ratio grid */
-  .ratio-grid {
+  /* 4-column dense grid — per design spec */
+  .gallery-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    grid-auto-rows: 300px;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 280px;
+    grid-auto-flow: row dense;
     gap: 12px;
   }
-  @media (max-width: 900px) { .ratio-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 220px; } }
-  @media (max-width: 520px) { .ratio-grid { grid-template-columns: 1fr; grid-auto-rows: 260px; } }
-
-  /* 14-image layout — 5 rows, 3 columns */
-  .gi-r1a { grid-column: 1; grid-row: 1; }
-  .gi-r1b { grid-column: 2; grid-row: 1 / span 2; } /* tall */
-  .gi-r1c { grid-column: 3; grid-row: 1; }
-  .gi-r2a { grid-column: 1; grid-row: 2; }
-  .gi-r2b { grid-column: 3; grid-row: 2; }
-  .gi-r3a { grid-column: 1 / span 2; grid-row: 3; } /* wide */
-  .gi-r3b { grid-column: 3; grid-row: 3; }
-  .gi-r4a { grid-column: 1; grid-row: 4; }
-  .gi-r4b { grid-column: 2; grid-row: 4 / span 2; } /* tall */
-  .gi-r4c { grid-column: 3; grid-row: 4; }
-  .gi-r5a { grid-column: 1; grid-row: 5; }
-  .gi-r5b { grid-column: 3; grid-row: 5; }
-  .gi-r6a { grid-column: 1; grid-row: 6; }
-  .gi-r6b { grid-column: 2 / span 2; grid-row: 6; } /* wide */
-
-  /* Mobile: all items auto flow */
   @media (max-width: 900px) {
-    .gi-r1a, .gi-r1b, .gi-r1c, .gi-r2a, .gi-r2b,
-    .gi-r3a, .gi-r3b, .gi-r4a, .gi-r4b, .gi-r4c,
-    .gi-r5a, .gi-r5b, .gi-r6a, .gi-r6b {
-      grid-column: auto; grid-row: auto;
-    }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 220px; }
+  }
+  @media (max-width: 520px) {
+    .gallery-grid { grid-template-columns: 1fr; grid-auto-rows: 260px; }
+  }
+  @media (max-width: 900px) {
+    .gallery-grid .gallery-item { grid-column: auto !important; grid-row: auto !important; }
   }
 
   .gi {
@@ -259,29 +248,6 @@ $caseValue = static function ($case, string $key, $default = '') {
   @media (max-width: 640px) { .case-form { grid-template-columns: 1fr; } }
 </style>
 
-<!-- NAV -->
-<nav id="main-nav">
-  <div class="nav-inner">
-    <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>" class="nav-logo">Ba<em>Full</em></a>
-    <ul class="nav-links">
-      <li><a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>">Home</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Products</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Factory</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>" class="active">Client Showcase</a></li>
-    </ul>
-    <button class="nav-burger" id="nav-burger" aria-label="Open menu"><span></span><span></span><span></span></button>
-  </div>
-</nav>
-
-<!-- MOBILE DRAWER -->
-<div id="nav-drawer">
-  <button id="drawer-close">✕</button>
-  <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>">Home</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Products</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Factory</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a>
-</div>
-
 <!-- HERO -->
 <div class="page-hero">
   <div class="page-hero-bg"></div>
@@ -295,17 +261,21 @@ $caseValue = static function ($case, string $key, $default = '') {
 <!-- GALLERY -->
 <section class="gallery-section">
   <div class="wrap">
-    <div class="ratio-grid" id="gallery">
-      <?php foreach ($cases as $index => $case): ?>
+    <div class="gallery-grid" id="gallery">
+      <?php foreach ($cases as $case): ?>
         <?php
-        $image = trim((string)$caseValue($case, 'image', ''));
-        $title = trim((string)$caseValue($case, 'title', 'Client Project'));
-        $label = trim((string)$caseValue($case, 'label', $title));
-        $layoutClass = $caseGridClasses[$index % count($caseGridClasses)];
+        $image  = trim((string)$caseValue($case, 'image', ''));
+        $title  = trim((string)$caseValue($case, 'title', 'Client Project'));
+        $layout = (string)$caseValue($case, 'layout_type', '1x1');
+        [$col, $row] = $layoutMap[$layout] ?? [1, 1];
         ?>
-        <div class="gi <?= Html::encode($layoutClass) ?>" data-src="<?= Html::encode($image) ?>" data-label="<?= Html::encode($label) ?>">
+        <div class="gi gallery-item"
+             data-col="<?= $col ?>"
+             data-row="<?= $row ?>"
+             data-src="<?= Html::encode($image) ?>"
+             data-label="<?= Html::encode($title) ?>">
           <img src="<?= Html::encode($image) ?>" alt="<?= Html::encode($title) ?>" loading="lazy">
-          <div class="gi-overlay"><span class="gi-label"><?= Html::encode($label) ?></span></div>
+          <div class="gi-overlay"><span class="gi-label"><?= Html::encode($title) ?></span></div>
         </div>
       <?php endforeach; ?>
     </div>
@@ -381,12 +351,22 @@ $caseValue = static function ($case, string $key, $default = '') {
 </footer>
 
 <script>
-  // Mobile drawer
-  const burger = document.getElementById('nav-burger');
-  const drawer = document.getElementById('nav-drawer');
-  const drawerClose = document.getElementById('drawer-close');
-  if (burger) burger.addEventListener('click', () => drawer.classList.add('open'));
-  if (drawerClose) drawerClose.addEventListener('click', () => drawer.classList.remove('open'));
+  // Apply grid spans from data-col / data-row
+  document.querySelectorAll('.gallery-item').forEach(function(el) {
+    var col = el.dataset.col || '1';
+    var row = el.dataset.row || '1';
+    el.style.gridColumn = 'span ' + col;
+    el.style.gridRow    = 'span ' + row;
+  });
+
+  // Warn about last-row gap
+  var total = Array.from(document.querySelectorAll('.gallery-item'))
+    .reduce(function(sum, el) { return sum + parseInt(el.dataset.col || 1); }, 0);
+  var gap = (4 - (total % 4)) % 4;
+  if (gap > 0) {
+    console.warn('末行还差 ' + gap + ' 格，建议补充布局合计为 ' + gap + ' 格的图片');
+  }
+
   if (drawer) drawer.querySelectorAll('a').forEach(a => a.addEventListener('click', () => drawer.classList.remove('open')));
 
   // Lightbox

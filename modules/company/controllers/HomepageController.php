@@ -77,7 +77,7 @@ class HomepageController extends StaffBaseController
         $model = FactoryInfo::find()->orderBy(['id' => SORT_ASC])->one();
         if ($model === null) {
             $model = new FactoryInfo();
-            $model->name = '';
+            $model->name = 'BAFULL';
         }
 
         if (Yii::$app->request->isPost) {

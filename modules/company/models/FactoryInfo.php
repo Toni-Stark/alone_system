@@ -12,6 +12,10 @@ use yii\db\ActiveRecord;
  * @property string|null $area
  * @property string|null $employees
  * @property string|null $video_url
+ * @property string|null $intro_image
+ * @property string|null $video_cover
+ * @property string|null $side_image_1
+ * @property string|null $side_image_2
  */
 class FactoryInfo extends ActiveRecord
 {
@@ -23,12 +27,12 @@ class FactoryInfo extends ActiveRecord
     public function rules()
     {
         return [
-            [['name'], 'required'],
-            [['description'], 'string'],
+            [['name'], 'default', 'value' => 'BAFULL'],
+            [['name', 'description'], 'string'],
             [['established_year'], 'integer'],
             [['name'], 'string', 'max' => 200],
             [['area', 'employees'], 'string', 'max' => 100],
-            [['video_url'], 'string', 'max' => 500],
+            [['video_url', 'intro_image', 'video_cover', 'side_image_1', 'side_image_2'], 'string', 'max' => 500],
         ];
     }
 
@@ -41,7 +45,11 @@ class FactoryInfo extends ActiveRecord
             'established_year' => 'Established Year',
             'area' => 'Area',
             'employees' => 'Employees',
-            'video_url' => 'Video URL',
+            'video_url'    => 'Video URL',
+            'intro_image'  => 'Intro Image',
+            'video_cover'  => 'Video Cover',
+            'side_image_1' => 'Side Image 1',
+            'side_image_2' => 'Side Image 2',
         ];
     }
 }

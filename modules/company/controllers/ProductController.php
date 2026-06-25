@@ -45,6 +45,14 @@ class ProductController extends StaffBaseController
         ]);
     }
 
+    private function allCategories(): array
+    {
+        return ProductCategory::find()
+            ->where(['level' => [1, 2, 3], 'status' => 1])
+            ->orderBy(['level' => SORT_ASC, 'sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+    }
+
     public function actionCreate()
     {
         $model = new Product();
@@ -52,6 +60,7 @@ class ProductController extends StaffBaseController
         $model->is_top      = 0;
         $model->sort        = 0;
         $model->category_id = 0;
+        $model->layout_flag = '1x1';
 
         if (Yii::$app->request->isPost) {
             $post = (array)Yii::$app->request->post('Product', []);
@@ -59,19 +68,15 @@ class ProductController extends StaffBaseController
 
             $categoryId = (int)($post['category_id'] ?? 0);
             $model->category_id = $categoryId;
+            $model->status = 1;
 
             $category = ProductCategory::findOne($categoryId);
             if ($category === null || !$category->isLeaf()) {
-                Yii::$app->session->setFlash('error', '产品只能挂在末级分类（无子分类的节点）');
-                return $this->render('create', [
-                    'model'      => $model,
-                    'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
-                ]);
+                Yii::$app->session->setFlash('error', '请选择最末级分类（该分类下无子分类）');
+                return $this->render('create', ['model' => $model, 'categories' => $this->allCategories()]);
             }
 
-            if ($model->description !== null && trim($model->description) !== '') {
-                $model->description = HtmlPurifier::process($model->description);
-            }
+            $model->name = (string)$category->name;
 
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', '产品创建成功');
@@ -79,10 +84,7 @@ class ProductController extends StaffBaseController
             }
         }
 
-        return $this->render('create', [
-            'model'      => $model,
-            'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
-        ]);
+        return $this->render('create', ['model' => $model, 'categories' => $this->allCategories()]);
     }
 
     public function actionUpdate(int $id)
@@ -95,19 +97,15 @@ class ProductController extends StaffBaseController
 
             $categoryId = (int)($post['category_id'] ?? 0);
             $model->category_id = $categoryId;
+            $model->status = 1;
 
             $category = ProductCategory::findOne($categoryId);
             if ($category === null || !$category->isLeaf()) {
-                Yii::$app->session->setFlash('error', '产品只能挂在末级分类（无子分类的节点）');
-                return $this->render('update', [
-                    'model'      => $model,
-                    'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
-                ]);
+                Yii::$app->session->setFlash('error', '请选择最末级分类（该分类下无子分类）');
+                return $this->render('update', ['model' => $model, 'categories' => $this->allCategories()]);
             }
 
-            if ($model->description !== null && trim($model->description) !== '') {
-                $model->description = HtmlPurifier::process($model->description);
-            }
+            $model->name = (string)$category->name;
 
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', '产品更新成功');
@@ -115,10 +113,7 @@ class ProductController extends StaffBaseController
             }
         }
 
-        return $this->render('update', [
-            'model'      => $model,
-            'categories' => ProductCategory::find()->orderBy(['sort' => SORT_ASC])->all(),
-        ]);
+        return $this->render('update', ['model' => $model, 'categories' => $this->allCategories()]);
     }
 
     public function actionDelete(): Response

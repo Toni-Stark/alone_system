@@ -84,9 +84,90 @@ class AppMenuService
                     ],
                     'items' => [
                         [
+                            'label' => '首页管理 Homepage',
+                            'icon' => 'fas fa-home',
+                            'activeRoutes' => [
+                                'company/homepage/*',
+                                'company/case/*',
+                            ],
+                            'items' => [
+                                [
+                                    'label' => '首页内容',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/homepage/banner'],
+                                    'activeRoutes' => ['company/homepage/*'],
+                                ],
+                                [
+                                    'label' => '客户案例',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/case/index'],
+                                    'activeRoutes' => ['company/case/*'],
+                                ],
+                                [
+                                    'label' => '工厂信息',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/homepage/factory'],
+                                    'activeRoutes' => [],
+                                ],
+                            ],
+                        ],
+                        [
+                            'label' => '产品管理 Products',
+                            'icon' => 'fas fa-box',
+                            'activeRoutes' => [
+                                'company/product-category/*',
+                                'company/product/*',
+                            ],
+                            'items' => [
+                                [
+                                    'label' => '产品分类',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/product-category/index'],
+                                    'activeRoutes' => ['company/product-category/*'],
+                                ],
+                                [
+                                    'label' => '产品列表',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/product/index'],
+                                    'activeRoutes' => ['company/product/*'],
+                                ],
+                            ],
+                        ],
+                        [
+                            'label' => '留言工单 Inquiry',
+                            'icon' => 'fas fa-envelope',
+                            'route' => ['/company/inquiry/index'],
+                            'activeRoutes' => ['company/inquiry/*'],
+                        ],
+                        [
+                            'label' => '系统设置 Settings',
+                            'icon' => 'fas fa-cog',
+                            'activeRoutes' => ['company/settings/*'],
+                            'items' => [
+                                [
+                                    'label' => '联系方式',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/settings/contact'],
+                                    'activeRoutes' => ['company/settings/contact'],
+                                ],
+                                [
+                                    'label' => '页脚配置',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/settings/footer'],
+                                    'activeRoutes' => ['company/settings/footer'],
+                                ],
+                                [
+                                    'label' => '通知设置',
+                                    'icon' => 'far fa-circle',
+                                    'route' => ['/company/settings/notification'],
+                                    'activeRoutes' => ['company/settings/notification'],
+                                ],
+                            ],
+                        ],
+                        [
                             'group' => 'rbac',
-                            'label' => '系统管理',
-                            'icon' => 'fas fa-user-shield',
+                            'label' => '员工管理 Staff',
+                            'icon' => 'fas fa-users',
                         ],
                     ],
                 ],

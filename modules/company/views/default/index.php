@@ -5,6 +5,9 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
+/** @var app\modules\company\models\FactoryInfo|null $factoryInfo */
+/** @var app\modules\company\models\ProductCategory[] $topCategories */
+/** @var app\modules\company\models\ClientCase[] $homeCases */
 
 $this->context->layout = false;
 
@@ -33,6 +36,12 @@ $kitchenCabinetUrl = Url::to(['/company/default/kitchen-cabinet']);
 $furnitureLivingUrl = Url::to(['/company/default/furniture-living']);
 $quoteUrl = $homeUrl . '#contact';
 $inquiryCreateUrl = Url::to(['/company/inquiry/create']);
+
+$facInfo       = $factoryInfo ?? null;
+$facVideoCover = ($facInfo && !empty($facInfo->intro_image)) ? $facInfo->intro_image : '/assets/designer/mqontjxh-工厂封面图.png';
+$facVideoUrl   = ($facInfo && !empty($facInfo->video_url))   ? $facInfo->video_url   : '';
+$facSideImage1 = ($facInfo && !empty($facInfo->side_image_1)) ? $facInfo->side_image_1 : '/assets/designer/mqontjyf-工厂图1.png';
+$facSideImage2 = ($facInfo && !empty($facInfo->side_image_2)) ? $facInfo->side_image_2 : '/assets/designer/mqontjyt-工厂图2.png';
 $footerBrandDescription = $setting('footer.brand_description', 'BAFULL Home Building Materials Co., Ltd — Quality first, customer foremost.');
 $footerCopyright = $setting('footer.copyright', '© 2026 BAFULL Home Building Materials Co., Ltd. All rights reserved.');
 $footerLinksRaw = $setting('footer.footer_links', '[]');
@@ -387,7 +396,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
     .cases-t .eyebrow { color: var(--accent); }
     .cases-t .h2 { color: #fff; }
     .cases-t .lead { color: rgba(255,255,255,.55); }
-    .photo-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 260px; gap: 10px; margin-top: 48px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 260px; gap: 10px; margin-top: 48px; }
     @media (max-width: 1024px) { .photo-grid { grid-template-columns: repeat(3,1fr); grid-auto-rows: 200px; } }
     @media (max-width: 640px) { .photo-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 160px; } }
     .photo-tile { border-radius: 8px; overflow: hidden; cursor: pointer; position: relative; }
@@ -421,43 +430,26 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
 </head>
 <body>
 
-<!-- NAV -->
-<nav id="main-nav">
-  <div class="nav-inner">
-    <a href="<?= Html::encode($homeUrl) ?>" class="nav-logo">Ba<em>Full</em></a>
-    <ul class="nav-links">
-      <li><a href="<?= Html::encode($homeUrl) ?>" class="active">Home</a></li>
-      <li><a href="<?= Html::encode($productsUrl) ?>">Products</a></li>
-      <li><a href="<?= Html::encode($factoryUrl) ?>">Factory</a></li>
-      <li><a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a></li>
-    </ul>
-    <button class="nav-burger" id="nav-burger" aria-label="Open menu"><span></span><span></span><span></span></button>
-  </div>
-</nav>
-<div class="nav-drawer" id="nav-drawer">
-  <button class="nav-drawer-close" id="nav-drawer-close">✕</button>
-  <a href="<?= Html::encode($homeUrl) ?>" class="active">Home</a>
-  <a href="<?= Html::encode($productsUrl) ?>">Products</a>
-  <a href="<?= Html::encode($factoryUrl) ?>">Factory</a>
-  <a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a>
-  
-</div>
 
 <!-- HERO -->
+<?php
+$heroBanners = $banners ?? [];
+if (empty($heroBanners)) {
+    $heroBanners = [
+        (object)['image' => '/assets/designer/mqoo8hvo-bathroom-cabinet-_13_.jpg'],
+        (object)['image' => '/assets/designer/mqoo8lxo-厨房-_4_.png'],
+        (object)['image' => '/assets/designer/mqoo8xe1-coffee-table-16-_5_.jpg'],
+        (object)['image' => '/assets/designer/mqoo930h-沙发SOFA-_27_.jpg'],
+    ];
+}
+?>
 <section class="hero">
   <div class="slides" id="slides">
-    <div class="slide on">
-      <div class="slide-bg" style="background-image:url('mqoo8hvo-bathroom-cabinet-_13_.jpg')"></div>
+    <?php foreach ($heroBanners as $i => $banner): ?>
+    <div class="slide<?= $i === 0 ? ' on' : '' ?>">
+      <div class="slide-bg" style="background-image:url('<?= Html::encode($banner->image ?? '') ?>')"></div>
     </div>
-    <div class="slide">
-      <div class="slide-bg" style="background-image:url('mqoo8lxo-厨房-_4_.png')"></div>
-    </div>
-    <div class="slide">
-      <div class="slide-bg" style="background-image:url('mqoo8xe1-coffee-table-16-_5_.jpg')"></div>
-    </div>
-    <div class="slide">
-      <div class="slide-bg" style="background-image:url('mqoo930h-沙发SOFA-_27_.jpg')"></div>
-    </div>
+    <?php endforeach; ?>
   </div>
   <div class="hero-body">
     <div class="wrap">
@@ -473,7 +465,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
   <button class="arr arr-l" id="arr-l">&#8249;</button>
   <button class="arr arr-r" id="arr-r">&#8250;</button>
   <div class="dots" id="dots">
-    <div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <?php foreach ($heroBanners as $i => $banner): ?><div class="dot<?= $i === 0 ? ' on' : '' ?>"></div><?php endforeach; ?>
   </div>
   <div class="scroll-hint">
     <div class="scroll-line"></div>
@@ -525,7 +517,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
     <!-- Video left (large) + photos right -->
     <div class="fac-media reveal">
       <div class="fac-video-wrap" onclick="openFacVideo()">
-        <img src="mqontjxh-工厂封面图.png" alt="Factory overview video" loading="lazy">
+        <img src="<?= Html::encode($facVideoCover) ?>" alt="Factory overview video" loading="lazy">
         <div class="fac-play-btn">
           <div class="fac-play-circle">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="#1a1d24"><polygon points="5,3 19,12 5,21"/></svg>
@@ -533,8 +525,8 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
         </div>
       </div>
       <div class="fac-side-photos">
-        <div class="fac-side-photo"><img src="mqontjyf-工厂图1.png" alt="Factory interior" loading="lazy"></div>
-        <div class="fac-side-photo"><img src="mqontjyt-工厂图2.png" alt="Factory detail" loading="lazy"></div>
+        <div class="fac-side-photo"><img src="<?= Html::encode($facSideImage1) ?>" alt="Factory interior" loading="lazy"></div>
+        <div class="fac-side-photo"><img src="<?= Html::encode($facSideImage2) ?>" alt="Factory detail" loading="lazy"></div>
       </div>
     </div>
   </div>
@@ -609,30 +601,27 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
       <h2 class="h2">What We Build</h2>
     </div>
     <div class="prod-hero-grid">
-      <a href="<?= Html::encode($kitchenCabinetUrl) ?>" class="prod-hero-card reveal">
-        <img src="mqokfpgn-Kitchen-and-wardrobe-customization.png" alt="Kitchen and Wardrobe Customization" loading="lazy">
-        <div class="prod-hero-body">
-          <div class="prod-hero-num">01 · Most Popular</div>
-          <div class="prod-hero-name">Kitchen &amp; Wardrobe<br>Customization</div>
-          <span class="prod-hero-btn">Explore Products →</span>
-        </div>
-      </a>
-      <a href="<?= Html::encode($furnitureLivingUrl) ?>" class="prod-hero-card reveal" style="transition-delay:.1s">
-        <img src="mqokfpgl-furniture-customization.jpg" alt="Furniture Customization" loading="lazy">
-        <div class="prod-hero-body">
-          <div class="prod-hero-num">02 · Space by Space</div>
-          <div class="prod-hero-name">Furniture<br>Customization</div>
-          <span class="prod-hero-btn">Explore Products →</span>
-        </div>
-      </a>
-      <a href="<?= Html::encode($productsUrl) ?>" class="prod-hero-card reveal" style="transition-delay:.2s">
-        <img src="mqokfpgp-System-doors-and-windows.jpg" alt="System Doors and Windows" loading="lazy">
-        <div class="prod-hero-body">
-          <div class="prod-hero-num">03 · Performance Series</div>
-          <div class="prod-hero-name">System Doors<br>&amp; Windows</div>
-          <span class="prod-hero-btn">Explore Products →</span>
-        </div>
-      </a>
+      <?php
+      $tcLabels = ['01 · Most Popular', '02 · Space by Space', '03 · Performance Series'];
+      foreach (($topCategories ?? []) as $i => $topCat):
+        $tcId    = (int)$topCat->id;
+        $tcName  = Html::encode((string)$topCat->name);
+        $tcImg   = trim((string)($topCat->image ?? ''));
+        $tcHref  = Html::encode(Url::to(['/company/default/category-detail', 'id' => $tcId]));
+        $tcDelay = $i > 0 ? ' style="transition-delay:' . ($i * 0.1) . 's"' : '';
+        $tcLabel = $tcLabels[$i] ?? str_pad($i + 1, 2, '0', STR_PAD_LEFT);
+      ?>
+        <a href="<?= $tcHref ?>" class="prod-hero-card reveal"<?= $tcDelay ?>>
+          <?php if ($tcImg !== ''): ?>
+            <img src="<?= Html::encode($tcImg) ?>" alt="<?= $tcName ?>" loading="lazy">
+          <?php endif; ?>
+          <div class="prod-hero-body">
+            <div class="prod-hero-num"><?= Html::encode($tcLabel) ?></div>
+            <div class="prod-hero-name"><?= $tcName ?></div>
+            <span class="prod-hero-btn">Explore Products →</span>
+          </div>
+        </a>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>
@@ -688,26 +677,12 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
       <a href="<?= Html::encode($casesUrl) ?>" class="btn btn-ghost-w" style="flex-shrink:0">View All Cases →</a>
     </div>
     <div class="photo-grid">
-      <div class="photo-tile wide tall">
-        <img src="mqokjyk6-4b13186c25f8ca9cef5718edc9b21a3d.jpg" alt="Client Home 1">
-        <span class="tile-label">Kitchen Customization</span>
-      </div>
-      <div class="photo-tile">
-        <img src="mqokk0o8-991ef4240052be6655f5c14877c7f025.jpg" alt="Client Home 2">
-        <span class="tile-label">Wardrobe Storage</span>
-      </div>
-      <div class="photo-tile">
-        <img src="mqokk2hz-3494e2a4f09949549f51e5cc8fadb4f3.jpg" alt="Client Home 3">
-        <span class="tile-label">Living Room</span>
-      </div>
-      <div class="photo-tile">
-        <img src="mqokk4ui-bca5cd5fabd1023f9afb57465f9103e5.jpg" alt="Client Home 4">
-        <span class="tile-label">Bedroom</span>
-      </div>
-      <div class="photo-tile">
-        <img src="mqokk6z5-c50e3925ffa2cb7a134722d4629040f5.jpg" alt="Client Home 5">
-        <span class="tile-label">Furniture</span>
-      </div>
+      <?php foreach (($homeCases ?? []) as $ci => $hc): ?>
+        <div class="photo-tile<?= $ci === 0 ? ' wide tall' : '' ?>">
+          <img src="<?= Html::encode((string)($hc->image ?? '')) ?>" alt="<?= Html::encode((string)($hc->title ?? '')) ?>" loading="lazy">
+          <span class="tile-label"><?= Html::encode((string)($hc->title ?? '')) ?></span>
+        </div>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>
@@ -786,21 +761,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
 </footer>
 
 <script>
-  // Nav scroll
-  const nav = document.getElementById('main-nav');
-  const onScroll = () => nav.classList.toggle('s', window.scrollY > 36);
-  window.addEventListener('scroll', onScroll, {passive:true});
-  onScroll();
 
-  // Mobile drawer
-  document.getElementById('nav-burger').onclick = () => {
-    document.getElementById('nav-drawer').classList.add('open');
-    document.body.style.overflow = 'hidden';
-  };
-  document.getElementById('nav-drawer-close').onclick = () => {
-    document.getElementById('nav-drawer').classList.remove('open');
-    document.body.style.overflow = '';
-  };
 
   // Hero carousel
   const sls = document.querySelectorAll('.slide');
@@ -876,7 +837,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
 
   // Factory video modal
   // Replace VIDEO_URL with your YouTube/Bilibili embed link
-  var FAC_VIDEO_URL = 'https://www.youtube.com/embed/?listType=search&list=cabinet+factory+tour&autoplay=1';
+  var FAC_VIDEO_URL = <?= json_encode($facVideoUrl ?: 'https://www.youtube.com/embed/?listType=search&list=cabinet+factory+tour&autoplay=1') ?>;
   window.toggleFacPhotos = function(btn) {
     var hidden = document.querySelectorAll('.fac-hidden-photo');
     var open = btn.dataset.open === '1';

@@ -17,6 +17,9 @@ use yii\db\ActiveRecord;
  */
 class ProductCategory extends ActiveRecord
 {
+    /** @var self[] Used by buildTree() to hold child nodes in memory. */
+    public array $children = [];
+
     public static function tableName()
     {
         return 'product_category';

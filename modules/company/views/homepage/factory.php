@@ -43,60 +43,67 @@ $config = Json::htmlEncode([
                     <h3 class="card-title mb-0">工厂基础信息</h3>
                 </div>
                 <div class="card-body">
-                    <div class="form-group">
-                        <label for="factory-name">工厂名称</label>
-                        <?= Html::activeTextInput($model, 'name', [
-                            'class' => 'form-control',
-                            'id' => 'factory-name',
-                            'maxlength' => true,
-                            'placeholder' => '请输入工厂名称',
-                        ]) ?>
-                    </div>
-                    <div class="form-group">
-                        <label for="factory-description">工厂简介</label>
-                        <?= Html::activeTextarea($model, 'description', [
-                            'class' => 'form-control',
-                            'id' => 'factory-description',
-                            'rows' => 6,
-                            'placeholder' => '请输入工厂简介',
-                        ]) ?>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-4">
-                            <label for="factory-established-year">成立年份</label>
-                            <?= Html::activeInput('number', $model, 'established_year', [
-                                'class' => 'form-control',
-                                'id' => 'factory-established-year',
-                                'step' => 1,
-                            ]) ?>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label for="factory-area">占地面积</label>
-                            <?= Html::activeTextInput($model, 'area', [
-                                'class' => 'form-control',
-                                'id' => 'factory-area',
-                                'maxlength' => true,
-                                'placeholder' => '例如：20,000 m2',
-                            ]) ?>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label for="factory-employees">员工数量</label>
-                            <?= Html::activeTextInput($model, 'employees', [
-                                'class' => 'form-control',
-                                'id' => 'factory-employees',
-                                'maxlength' => true,
-                                'placeholder' => '例如：300+',
-                            ]) ?>
-                        </div>
-                    </div>
                     <div class="form-group mb-0">
-                        <label for="factory-video-url">视频 URL</label>
-                        <?= Html::activeTextInput($model, 'video_url', [
-                            'class' => 'form-control',
-                            'id' => 'factory-video-url',
-                            'maxlength' => true,
-                            'placeholder' => 'https://...',
-                        ]) ?>
+                        <label for="factory-intro-image">介绍区右侧配图</label>
+                        <div class="input-group">
+                            <?= Html::activeTextInput($model, 'intro_image', [
+                                'class' => 'form-control',
+                                'id' => 'factory-intro-image',
+                                'maxlength' => true,
+                                'placeholder' => '图片地址',
+                            ]) ?>
+                            <div class="input-group-append">
+                                <button type="button" class="btn btn-outline-secondary btn-upload-image"
+                                        data-target="factory-intro-image"
+                                        data-upload-url="<?= Html::encode($uploadUrl) ?>">上传</button>
+                            </div>
+                        </div>
+                        <?php if ($model->intro_image): ?>
+                            <img src="<?= Html::encode($model->intro_image) ?>" class="mt-2 img-thumbnail" style="height:80px;object-fit:cover;" alt="">
+                        <?php endif; ?>
+                        <small class="form-text text-muted">对应前台"About the Facility"右侧图片</small>
+                    </div>
+
+                    <hr>
+                    <h6 class="text-muted mb-3">Factory Tour 区块图片</h6>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="factory-side-image-1">右侧上方图片</label>
+                            <div class="input-group">
+                                <?= Html::activeTextInput($model, 'side_image_1', [
+                                    'class' => 'form-control',
+                                    'id' => 'factory-side-image-1',
+                                    'placeholder' => '图片地址',
+                                ]) ?>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-secondary btn-upload-image"
+                                            data-target="factory-side-image-1"
+                                            data-upload-url="<?= Html::encode($uploadUrl) ?>">上传</button>
+                                </div>
+                            </div>
+                            <?php if ($model->side_image_1): ?>
+                                <img src="<?= Html::encode($model->side_image_1) ?>" class="mt-2 img-thumbnail" style="height:60px;object-fit:cover;" alt="">
+                            <?php endif; ?>
+                        </div>
+                        <div class="form-group col-md-6 mb-0">
+                            <label for="factory-side-image-2">右侧下方图片</label>
+                            <div class="input-group">
+                                <?= Html::activeTextInput($model, 'side_image_2', [
+                                    'class' => 'form-control',
+                                    'id' => 'factory-side-image-2',
+                                    'placeholder' => '图片地址',
+                                ]) ?>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-secondary btn-upload-image"
+                                            data-target="factory-side-image-2"
+                                            data-upload-url="<?= Html::encode($uploadUrl) ?>">上传</button>
+                                </div>
+                            </div>
+                            <?php if ($model->side_image_2): ?>
+                                <img src="<?= Html::encode($model->side_image_2) ?>" class="mt-2 img-thumbnail" style="height:60px;object-fit:cover;" alt="">
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -192,6 +199,30 @@ $config = Json::htmlEncode([
 
 <?php
 $this->registerJs(<<<JS
+// Upload button for intro_image
+document.querySelectorAll('.btn-upload-image').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function() {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            var fd = new FormData();
+            fd.append('file', file);
+            fd.append('type', 'cover');
+            fetch(btn.getAttribute('data-upload-url'), {method:'POST', body:fd})
+                .then(function(r){ return r.json(); })
+                .then(function(data) {
+                    if (!data.success) { alert(data.message || '上传失败'); return; }
+                    document.getElementById(btn.getAttribute('data-target')).value = data.url;
+                })
+                .catch(function(){ alert('上传请求失败'); });
+        };
+        input.click();
+    });
+});
+
 var factoryConfig = {$config};
 var factoryNextIndex = document.querySelectorAll('#factory-image-table tbody tr').length;
 

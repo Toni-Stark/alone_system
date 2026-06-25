@@ -28,7 +28,8 @@ class Product extends ActiveRecord
     public function rules()
     {
         return [
-            [['category_id', 'name', 'cover_image'], 'required'],
+            [['category_id', 'cover_image'], 'required'],
+            [['name'], 'default', 'value' => ''],
             [['category_id', 'is_top', 'status', 'sort', 'created_at', 'updated_at'], 'integer'],
             [['description'], 'string'],
             [['name', 'cover_image'], 'string', 'max' => 500],

@@ -1,6 +1,7 @@
 <?php
 
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var app\modules\company\models\ProductCategory $model */
@@ -34,7 +35,7 @@ $statusOptions = [
 ];
 ?>
 
-<?= Html::beginForm('', 'post', ['enctype' => 'multipart/form-data']) ?>
+<?= Html::beginForm('', 'post') ?>
     <div class="form-group">
         <label for="product-category-parent-id">上级分类</label>
         <?= Html::activeDropDownList($model, 'parent_id', $parentOptions, [
@@ -55,14 +56,23 @@ $statusOptions = [
 
     <div class="form-group">
         <label for="product-category-image">分类图片</label>
-        <?= Html::activeFileInput($model, 'image', [
-            'class' => 'form-control-file',
-            'id'    => 'product-category-image',
-        ]) ?>
+        <div class="input-group">
+            <?= Html::activeTextInput($model, 'image', [
+                'class'       => 'form-control',
+                'id'          => 'product-category-image',
+                'maxlength'   => true,
+                'placeholder' => '图片地址',
+            ]) ?>
+            <div class="input-group-append">
+                <button type="button" class="btn btn-outline-secondary btn-upload-image"
+                        data-target="product-category-image"
+                        data-upload-url="<?= Html::encode(Url::to(['/company/upload/image'])) ?>">上传</button>
+            </div>
+        </div>
         <?php if (!empty($model->image)): ?>
-            <small class="form-text text-muted">当前图片：<?= Html::encode((string)$model->image) ?></small>
+            <img src="<?= Html::encode((string)$model->image) ?>" class="mt-2 img-thumbnail" style="height:80px;object-fit:cover;" alt="">
         <?php endif; ?>
-        <small class="form-text text-muted">二级、三级分类必填。</small>
+        <small class="form-text text-muted">二三级分类必填。</small>
     </div>
 
     <div class="form-row">
@@ -115,3 +125,28 @@ $statusOptions = [
         <?= Html::a('返回', ['index'], ['class' => 'btn btn-link']) ?>
     </div>
 <?= Html::endForm() ?>
+
+<?php $this->registerJs(<<<JS
+document.querySelectorAll('.btn-upload-image').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function() {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            var fd = new FormData();
+            fd.append('file', file);
+            fd.append('type', 'cover');
+            fetch(btn.getAttribute('data-upload-url'), {method:'POST', body:fd})
+                .then(function(r){ return r.json(); })
+                .then(function(data) {
+                    if (!data.success) { alert(data.message || '上传失败'); return; }
+                    document.getElementById(btn.getAttribute('data-target')).value = data.url;
+                })
+                .catch(function(){ alert('上传请求失败'); });
+        };
+        input.click();
+    });
+});
+JS) ?>

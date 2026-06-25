@@ -4,8 +4,31 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
+/** @var app\modules\company\models\FactoryInfo|null $factoryInfo */
+/** @var app\modules\company\models\FactoryImage[] $galleryImages */
 
 $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
+
+$info = $factoryInfo ?? null;
+$facName        = ($info && $info->name)             ? $info->name             : 'BAFULL Home Building Materials Co. Ltd';
+$facDescription = ($info && $info->description)      ? $info->description      : null;
+$facYear        = ($info && $info->established_year) ? (int)$info->established_year : 2008;
+$facArea        = ($info && $info->area)             ? $info->area             : '20,000 m²';
+$facEmployees   = ($info && $info->employees)        ? $info->employees        : '350+';
+$facVideoUrl    = ($info && $info->video_url)        ? $info->video_url        : '';
+$facIntroImage  = ($info && $info->intro_image)     ? $info->intro_image      : '/assets/designer/mqonxvoj-BAFULL-Home-Building-Materials-Co.-Ltd对应图片.png';
+$facVideoCover  = '/uploads/products/covers/img_6a3ca92e27ea78.78945482.png';
+$facSideImage1  = ($info && !empty($info->side_image_1))  ? $info->side_image_1  : '/assets/designer/mqoo4t4o-工厂4.png';
+$facSideImage2  = ($info && !empty($info->side_image_2))  ? $info->side_image_2  : '/assets/designer/mqoo52cz-see-it-for-yourself-1.png';
+
+$gallery = $galleryImages ?? [];
+if (empty($gallery)) {
+    $gallery = [
+        (object)['url' => '/assets/designer/mqoo6m97-工厂1.png',      'caption' => 'Factory floor'],
+        (object)['url' => '/assets/designer/mqoo6cew-工厂顶部图.png',   'caption' => 'Factory overview'],
+        (object)['url' => '/assets/designer/mqoo6a1j-工厂6.png',       'caption' => 'Factory facility'],
+    ];
+}
 ?>
 
 <style>
@@ -335,28 +358,6 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
     .ft-wa:hover { color: #25d366; }
 </style>
 
-<nav id="main-nav">
-  <div class="nav-inner">
-    <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>" class="nav-logo">Ba<em>Full</em></a>
-    <ul class="nav-links">
-      <li><a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>">Home</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Products</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>" class="active">Factory</a></li>
-      <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li>
-      
-    </ul>
-    <button class="nav-burger" id="nav-burger" aria-label="Open menu"><span></span><span></span><span></span></button>
-  </div>
-</nav>
-<div class="nav-drawer" id="nav-drawer">
-  <button class="nav-drawer-close" id="nav-drawer-close">✕</button>
-  <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>">Home</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Products</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>" class="active">Factory</a>
-  <a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a>
-  
-</div>
-
 <!-- HERO -->
 <section class="hero">
   <div class="hero-bg" id="hero-bg"></div>
@@ -376,11 +377,11 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
   <div class="wrap">
     <div class="stats-grid">
       <div class="stat-item">
-        <div class="stat-number" data-count="20000" data-suffix="m²">0m²</div>
+        <div class="stat-number"><?= Html::encode($facArea) ?></div>
         <div class="stat-label">Factory Area</div>
       </div>
       <div class="stat-item">
-        <div class="stat-number" data-count="350" data-suffix="+">0+</div>
+        <div class="stat-number"><?= Html::encode($facEmployees) ?></div>
         <div class="stat-label">Skilled Workers</div>
       </div>
       <div class="stat-item">
@@ -388,7 +389,7 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
         <div class="stat-label">Production Lines</div>
       </div>
       <div class="stat-item">
-        <div class="stat-number" data-count="2008">0</div>
+        <div class="stat-number" data-count="<?= (int)$facYear ?>">0</div>
         <div class="stat-label">Est. Year</div>
       </div>
     </div>
@@ -401,9 +402,15 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
     <div class="intro-grid">
       <div class="reveal">
         <p class="eyebrow">About the Facility</p>
-        <h2 class="h2">BAFULL Home Building Materials Co. Ltd</h2>
-        <p class="lead">We are a professional cabinet manufacturing enterprise integrating R&D, design, production, sales, and service. Focused on high-quality integrated kitchen cabinet products, we provide one-stop kitchen solutions for homes, engineering, and commercial spaces.</p>
-        <p class="lead" style="margin-top:16px;">We adhere to the business philosophy of "quality first, customer foremost", strictly control the production process, and balance durability, practicality, and aesthetics to build safe, healthy, durable, and beautiful ideal kitchens for every user.</p>
+        <h2 class="h2"><?= Html::encode($facName) ?></h2>
+        <?php if ($facDescription): ?>
+          <?php foreach (array_filter(array_map('trim', explode("\n", $facDescription))) as $para): ?>
+            <p class="lead" style="margin-top:16px;"><?= Html::encode($para) ?></p>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <p class="lead">We are a professional cabinet manufacturing enterprise integrating R&amp;D, design, production, sales, and service. Focused on high-quality integrated kitchen cabinet products, we provide one-stop kitchen solutions for homes, engineering, and commercial spaces.</p>
+          <p class="lead" style="margin-top:16px;">We adhere to the business philosophy of "quality first, customer foremost", strictly control the production process, and balance durability, practicality, and aesthetics to build safe, healthy, durable, and beautiful ideal kitchens for every user.</p>
+        <?php endif; ?>
         <div class="intro-badges">
           <span class="badge">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
@@ -421,7 +428,7 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
       </div>
       <div class="reveal" style="transition-delay:.15s">
         <div class="intro-img">
-          <img src="/assets/designer/mqonxvoj-BAFULL-Home-Building-Materials-Co.-Ltd对应图片.png" alt="Factory interior" loading="lazy" />
+          <img src="<?= Html::encode($facIntroImage) ?>" alt="Factory interior" loading="lazy" />
         </div>
       </div>
     </div>
@@ -435,15 +442,15 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
     <h2 class="h2" style="text-align:center;margin-bottom:40px">See It For Yourself</h2>
     <div class="fac-media reveal">
       <div class="video-thumb" onclick="openVideoModal()">
-        <img src="/assets/designer/mqonxse6-工厂视频封面图.png" alt="Factory video cover" loading="lazy" />
+        <img src="<?= Html::encode($facVideoCover) ?>" alt="Factory video cover" loading="lazy" />
         <div class="play-btn">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="var(--accent)"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </div>
         <span class="video-label">▶ Play Factory Tour</span>
       </div>
       <div class="fac-side-photos">
-        <img src="/assets/designer/mqoo4t4o-工厂4.png" alt="Factory detail" loading="lazy" />
-        <img src="/assets/designer/mqoo52cz-see-it-for-yourself-1.png" alt="Factory detail" loading="lazy" />
+        <img src="<?= Html::encode($facSideImage1) ?>" alt="Factory detail" loading="lazy" />
+        <img src="<?= Html::encode($facSideImage2) ?>" alt="Factory detail" loading="lazy" />
       </div>
     </div>
   </div>
@@ -461,9 +468,15 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
     <div class="gallery-slider-wrap">
       <div class="gallery-track-outer">
         <div class="gallery-track" id="gal-track">
-          <div class="gallery-item"><img src="/assets/designer/mqoo6m97-工厂1.png" alt="Factory floor" loading="lazy" /></div>
-          <div class="gallery-item"><img src="/assets/designer/mqoo6cew-工厂顶部图.png" alt="Factory overview" loading="lazy" /></div>
-          <div class="gallery-item"><img src="/assets/designer/mqoo6a1j-工厂6.png" alt="Factory facility" loading="lazy" /></div>
+          <?php foreach ($gallery as $img): ?>
+            <?php
+            $imgUrl  = is_object($img) ? ($img->url     ?? '') : ($img['url']     ?? '');
+            $imgAlt  = is_object($img) ? ($img->caption ?? '') : ($img['caption'] ?? '');
+            ?>
+            <div class="gallery-item">
+              <img src="<?= Html::encode($imgUrl) ?>" alt="<?= Html::encode($imgAlt ?: 'Factory') ?>" loading="lazy" />
+            </div>
+          <?php endforeach; ?>
         </div>
       </div>
     </div>
@@ -566,15 +579,11 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
 <div class="video-modal" id="videoModal" onclick="closeVideoModalOnBg(event)">
   <div class="video-modal-inner">
     <button class="video-modal-close" onclick="closeVideoModal()">✕</button>
-    <div id="videoFrame" style="width:100%;height:100%"></div>
+    <div id="videoFrame" style="width:100%;height:100%;position:relative"></div>
   </div>
 </div>
 
 <script>
-  // Nav drawer
-  document.getElementById('nav-burger').onclick = () => document.getElementById('nav-drawer').classList.add('open');
-  document.getElementById('nav-drawer-close').onclick = () => document.getElementById('nav-drawer').classList.remove('open');
-
   // Hero bg load
   const heroBg = document.getElementById('hero-bg');
   if (heroBg) setTimeout(() => heroBg.classList.add('loaded'), 100);
@@ -604,17 +613,28 @@ $this->title = 'Factory Overview | BAFULL Home Building Materials Co., Ltd';
   if (window.IntersectionObserver) { document.querySelectorAll('.stat-number[data-count]').forEach(el => countObs.observe(el)); } else { document.querySelectorAll('.stat-number[data-count]').forEach(animateCount); }
 
   // Video modal
-  var VIDEO_URL = 'https://www.youtube.com/embed/?listType=search&list=cabinet+factory+manufacturing&autoplay=1';
+  var VIDEO_URL = '/uploads/factory/video.mp4';
   function openVideoModal() {
     var frame = document.getElementById('videoFrame');
-    if (!frame.querySelector('iframe')) {
-      var iframe = document.createElement('iframe');
-      iframe.src = VIDEO_URL;
-      iframe.allow = 'autoplay; fullscreen';
-      iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:none';
-      iframe.title = 'BaFull Factory Tour';
+    if (!frame.querySelector('iframe,video')) {
+      var el;
+      if (/^https?:\/\//i.test(VIDEO_URL)) {
+        el = document.createElement('iframe');
+        el.src = VIDEO_URL;
+        el.allow = 'autoplay; fullscreen';
+        el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:none';
+        el.title = 'BaFull Factory Tour';
+      } else {
+        el = document.createElement('video');
+        el.src = VIDEO_URL;
+        el.controls = true;
+        el.autoplay = true;
+        el.muted = false;
+        el.playsInline = true;
+        el.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain;background:#000';
+      }
       frame.style.position = 'relative';
-      frame.appendChild(iframe);
+      frame.appendChild(el);
     }
     document.getElementById('videoModal').classList.add('open');
     document.body.style.overflow = 'hidden';

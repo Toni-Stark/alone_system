@@ -3,7 +3,12 @@
 namespace app\modules\company\controllers;
 
 use app\common\components\StaffBaseController;
+use app\modules\company\models\ClientCase;
+use app\modules\company\models\FactoryImage;
+use app\modules\company\models\FactoryInfo;
+use app\modules\company\models\HomepageBanner;
 use app\modules\company\models\Product;
+use app\modules\company\models\ProductCategory;
 use app\modules\company\models\ProductImage;
 use yii\web\NotFoundHttpException;
 
@@ -11,7 +16,7 @@ class DefaultController extends StaffBaseController
 {
     private const FRONTEND_LAYOUT = '@app/modules/company/views/layouts/frontend';
     private const FRONTEND_ACTION_IDS = [
-        'index', 'products', 'product-detail', 'factory', 'cases',
+        'index', 'products', 'product-detail', 'factory', 'cases', 'category-detail',
         'kitchen-cabinet', 'furniture-bedroom', 'furniture-dining', 'furniture-living',
     ];
 
@@ -32,12 +37,36 @@ class DefaultController extends StaffBaseController
 
     public function actionIndex(): string
     {
-        return $this->renderFrontend('index');
+        $banners = HomepageBanner::find()
+            ->where(['status' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        $factoryInfo   = FactoryInfo::find()->orderBy(['id' => SORT_ASC])->one();
+        $topCategories = ProductCategory::find()
+            ->where(['level' => 1, 'status' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        $homeCases = ClientCase::find()
+            ->where(['is_top' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->limit(6)
+            ->all();
+        return $this->renderFrontend('index', [
+            'banners'        => $banners,
+            'factoryInfo'    => $factoryInfo,
+            'topCategories'  => $topCategories,
+            'homeCases'      => $homeCases,
+        ]);
     }
 
     public function actionProducts(): string
     {
-        return $this->renderFrontend('products');
+        $flat = ProductCategory::find()
+            ->where(['status' => 1])
+            ->orderBy(['level' => SORT_ASC, 'sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        $categories = ProductCategory::buildTree($flat);
+        return $this->renderFrontend('products', ['categories' => $categories]);
     }
 
     public function actionProductDetail(int $id): string
@@ -64,12 +93,63 @@ class DefaultController extends StaffBaseController
 
     public function actionFactory(): string
     {
-        return $this->renderFrontend('factory');
+        $factoryInfo = FactoryInfo::find()->orderBy(['id' => SORT_ASC])->one();
+        $galleryImages = FactoryImage::find()
+            ->where(['is_gallery' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        return $this->renderFrontend('factory', [
+            'factoryInfo'   => $factoryInfo,
+            'galleryImages' => $galleryImages,
+        ]);
+    }
+
+    public function actionCategoryDetail(int $id): string
+    {
+        $category = ProductCategory::findOne(['id' => $id, 'status' => 1]);
+        if ($category === null) {
+            throw new NotFoundHttpException();
+        }
+
+        $parent = ($category->parent_id > 0)
+            ? ProductCategory::findOne($category->parent_id)
+            : null;
+
+        $grandparent = ($parent !== null && $parent->parent_id > 0)
+            ? ProductCategory::findOne($parent->parent_id)
+            : null;
+
+        // Check for sub-categories (level+1 children)
+        $children = ProductCategory::find()
+            ->where(['parent_id' => $id, 'status' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+
+        // Only load products when this is a leaf (no children)
+        $products = [];
+        if (empty($children)) {
+            $products = Product::find()
+                ->where(['category_id' => $id, 'status' => 1])
+                ->orderBy(['is_top' => SORT_DESC, 'sort' => SORT_ASC, 'id' => SORT_ASC])
+                ->all();
+        }
+
+        return $this->renderFrontend('category-detail', [
+            'category'    => $category,
+            'parent'      => $parent,
+            'grandparent' => $grandparent,
+            'children'    => $children,
+            'products'    => $products,
+        ]);
     }
 
     public function actionCases(): string
     {
-        return $this->renderFrontend('cases');
+        $cases = ClientCase::find()
+            ->where(['status' => 1])
+            ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        return $this->renderFrontend('cases', ['cases' => $cases]);
     }
 
     public function actionKitchenCabinet(): string
