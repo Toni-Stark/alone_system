@@ -36,9 +36,9 @@ CSS, [], 'rbac-tree-narrow-wrap');
     <div class="alert alert-danger"><?= Html::encode($error) ?></div>
 <?php endif; ?>
 
-<div class="row">
-    <div class="col-lg-10">
-        <div class="card">
+<div class="row rbac-tree-page rbac-department-page">
+    <div class="col-lg-12">
+        <div class="card rbac-tree-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h3 class="card-title mb-0">部门层级</h3>
                 <div class="admin-card-actions">
@@ -48,7 +48,7 @@ CSS, [], 'rbac-tree-narrow-wrap');
                 </div>
             </div>
             <div class="card-body">
-                <div class="rbac-tree-node__meta mb-3">
+                <div class="rbac-tree-summary mb-3">
                     共 <?= Html::encode((string)count($departments)) ?> 个部门。停用部门前必须先处理有效子部门；恢复子部门前父级部门必须有效。
                 </div>
                 <?= $this->render('../_tree', [
