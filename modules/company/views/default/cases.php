@@ -358,10 +358,10 @@ $caseValue = static function ($case, string $key, $default = '') {
       <div class="footer-col">
         <h4>Company</h4>
         <ul>
-          <li><a href="#contact">About Us</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/index']) . '#contact') ?>">About Us</a></li>
           <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Our Factory</a></li>
           <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li>
-          <li><a href="#contact">Contact</a></li>
+          <li><a href="#case-inquiry">Contact</a></li>
         </ul>
       </div>
       <div class="footer-col">
