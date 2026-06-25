@@ -71,7 +71,7 @@
   3. `rg -n "actionIndex\\(|actionView\\(|actionUpdateStatus\\(|actionDelete\\(" modules/company/controllers/InquiryController.php` → 仍能命中后台询盘管理 action，未被删除
 
 ## task-04 · 修复官网首页静态 HTML 跳转和询盘 action
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-03
 - 文件范围:
   - modules/company/views/default/index.php

@@ -2,6 +2,7 @@
 
 use app\common\components\SiteSettings;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 
@@ -24,11 +25,38 @@ $contactEmail = $setting('contact.email', 'wanzhenzhi93@gmail.com');
 $contactWhatsapp = $setting('contact.whatsapp', '+86 18312006779');
 $whatsappDigits = preg_replace('/\D+/', '', $contactWhatsapp) ?: '8618312006779';
 $whatsappHref = 'https://wa.me/' . $whatsappDigits;
+$homeUrl = Url::to(['/company/default/index']);
+$productsUrl = Url::to(['/company/default/products']);
+$factoryUrl = Url::to(['/company/default/factory']);
+$casesUrl = Url::to(['/company/default/cases']);
+$kitchenCabinetUrl = Url::to(['/company/default/kitchen-cabinet']);
+$furnitureLivingUrl = Url::to(['/company/default/furniture-living']);
+$quoteUrl = $homeUrl . '#contact';
+$inquiryCreateUrl = Url::to(['/company/inquiry/create']);
 $footerBrandDescription = $setting('footer.brand_description', 'BAFULL Home Building Materials Co., Ltd — Quality first, customer foremost.');
 $footerCopyright = $setting('footer.copyright', '© 2026 BAFULL Home Building Materials Co., Ltd. All rights reserved.');
 $footerLinksRaw = $setting('footer.footer_links', '[]');
 $footerLinksData = json_decode($footerLinksRaw, true);
 $footerLinks = [];
+$legacyExtension = '.' . 'html';
+$legacyFooterUrls = [
+    'index' . $legacyExtension => $homeUrl,
+    'products' . $legacyExtension => $productsUrl,
+    'factory' . $legacyExtension => $factoryUrl,
+    'cases' . $legacyExtension => $casesUrl,
+    'about' . $legacyExtension => $quoteUrl,
+    'product-detail' . $legacyExtension => $productsUrl,
+];
+$normalizeFooterUrl = static function (string $url) use ($legacyFooterUrls, $legacyExtension, $productsUrl): string {
+    $path = ltrim(strtolower((string)(parse_url($url, PHP_URL_PATH) ?? '')), '/');
+    $fragment = (string)(parse_url($url, PHP_URL_FRAGMENT) ?? '');
+
+    if ($path === 'products' . $legacyExtension && $fragment !== '') {
+        return $productsUrl . '#' . rawurlencode($fragment);
+    }
+
+    return $legacyFooterUrls[$path] ?? $url;
+};
 
 if (is_array($footerLinksData)) {
     foreach ($footerLinksData as $item) {
@@ -38,18 +66,18 @@ if (is_array($footerLinksData)) {
         $label = trim((string)($item['label'] ?? ''));
         $url = trim((string)($item['url'] ?? ''));
         if ($label !== '' && $url !== '') {
-            $footerLinks[] = ['label' => $label, 'url' => $url];
+            $footerLinks[] = ['label' => $label, 'url' => $normalizeFooterUrl($url)];
         }
     }
 }
 
 if ($footerLinks === []) {
     $footerLinks = [
-        ['label' => 'Kitchen & Wardrobe', 'url' => 'products.html'],
-        ['label' => 'Furniture Customization', 'url' => 'products.html'],
-        ['label' => 'System Doors & Windows', 'url' => 'products.html'],
-        ['label' => 'Factory', 'url' => 'factory.html'],
-        ['label' => 'Client Showcase', 'url' => 'cases.html'],
+        ['label' => 'Kitchen & Wardrobe', 'url' => $kitchenCabinetUrl],
+        ['label' => 'Furniture Customization', 'url' => $furnitureLivingUrl],
+        ['label' => 'System Doors & Windows', 'url' => $productsUrl],
+        ['label' => 'Factory', 'url' => $factoryUrl],
+        ['label' => 'Client Showcase', 'url' => $casesUrl],
     ];
 }
 
@@ -396,22 +424,22 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
 <!-- NAV -->
 <nav id="main-nav">
   <div class="nav-inner">
-    <a href="index.html" class="nav-logo">Ba<em>Full</em></a>
+    <a href="<?= Html::encode($homeUrl) ?>" class="nav-logo">Ba<em>Full</em></a>
     <ul class="nav-links">
-      <li><a href="index.html" class="active">Home</a></li>
-      <li><a href="products.html">Products</a></li>
-      <li><a href="factory.html">Factory</a></li>
-      <li><a href="cases.html">Client Showcase</a></li>
+      <li><a href="<?= Html::encode($homeUrl) ?>" class="active">Home</a></li>
+      <li><a href="<?= Html::encode($productsUrl) ?>">Products</a></li>
+      <li><a href="<?= Html::encode($factoryUrl) ?>">Factory</a></li>
+      <li><a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a></li>
     </ul>
     <button class="nav-burger" id="nav-burger" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div>
 </nav>
 <div class="nav-drawer" id="nav-drawer">
   <button class="nav-drawer-close" id="nav-drawer-close">✕</button>
-  <a href="index.html" class="active">Home</a>
-  <a href="products.html">Products</a>
-  <a href="factory.html">Factory</a>
-  <a href="cases.html">Client Showcase</a>
+  <a href="<?= Html::encode($homeUrl) ?>" class="active">Home</a>
+  <a href="<?= Html::encode($productsUrl) ?>">Products</a>
+  <a href="<?= Html::encode($factoryUrl) ?>">Factory</a>
+  <a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a>
   
 </div>
 
@@ -437,8 +465,8 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
       <h1 class="hero-h1">Crafting Spaces<br>That Inspire Living</h1>
       <p class="hero-sub">Kitchen &amp; Wardrobe Customization &nbsp;·&nbsp; Furniture Customization &nbsp;·&nbsp; System Doors &amp; Windows</p>
       <div class="hero-btns">
-        <a href="products.html" class="btn btn-green">Explore Products</a>
-        <a href="about.html" class="btn btn-ghost-w">Request a Quote</a>
+        <a href="<?= Html::encode($productsUrl) ?>" class="btn btn-green">Explore Products</a>
+        <a href="<?= Html::encode($quoteUrl) ?>" class="btn btn-ghost-w">Request a Quote</a>
       </div>
     </div>
   </div>
@@ -485,7 +513,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
         <div class="eyebrow">Manufacturing Strength</div>
         <h2 class="h2" style="margin-bottom:0">Our Production Facility</h2>
       </div>
-      <a href="factory.html" class="btn btn-ghost-w" style="white-space:nowrap">Tour the Factory →</a>
+      <a href="<?= Html::encode($factoryUrl) ?>" class="btn btn-ghost-w" style="white-space:nowrap">Tour the Factory →</a>
     </div>
     <!-- Facts row -->
     <div class="fac-facts reveal" style="margin-bottom:20px">
@@ -581,7 +609,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
       <h2 class="h2">What We Build</h2>
     </div>
     <div class="prod-hero-grid">
-      <a href="products.html#whole-house" class="prod-hero-card reveal">
+      <a href="<?= Html::encode($kitchenCabinetUrl) ?>" class="prod-hero-card reveal">
         <img src="mqokfpgn-Kitchen-and-wardrobe-customization.png" alt="Kitchen and Wardrobe Customization" loading="lazy">
         <div class="prod-hero-body">
           <div class="prod-hero-num">01 · Most Popular</div>
@@ -589,7 +617,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
           <span class="prod-hero-btn">Explore Products →</span>
         </div>
       </a>
-      <a href="products.html#furniture" class="prod-hero-card reveal" style="transition-delay:.1s">
+      <a href="<?= Html::encode($furnitureLivingUrl) ?>" class="prod-hero-card reveal" style="transition-delay:.1s">
         <img src="mqokfpgl-furniture-customization.jpg" alt="Furniture Customization" loading="lazy">
         <div class="prod-hero-body">
           <div class="prod-hero-num">02 · Space by Space</div>
@@ -597,7 +625,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
           <span class="prod-hero-btn">Explore Products →</span>
         </div>
       </a>
-      <a href="products.html#windows-doors" class="prod-hero-card reveal" style="transition-delay:.2s">
+      <a href="<?= Html::encode($productsUrl) ?>" class="prod-hero-card reveal" style="transition-delay:.2s">
         <img src="mqokfpgp-System-doors-and-windows.jpg" alt="System Doors and Windows" loading="lazy">
         <div class="prod-hero-body">
           <div class="prod-hero-num">03 · Performance Series</div>
@@ -657,7 +685,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
         <div class="eyebrow">Real Projects · Real Homes</div>
         <h2 class="h2" style="margin-bottom:8px">Client Home Gallery</h2>
       </div>
-      <a href="cases.html" class="btn btn-ghost-w" style="flex-shrink:0">View All Cases →</a>
+      <a href="<?= Html::encode($casesUrl) ?>" class="btn btn-ghost-w" style="flex-shrink:0">View All Cases →</a>
     </div>
     <div class="photo-grid">
       <div class="photo-tile wide tall">
@@ -685,7 +713,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
 </section>
 
 <!-- CONTACT -->
-<section class="sec contact-s">
+<section class="sec contact-s" id="contact">
   <div class="wrap">
     <div class="reveal">
       <div class="eyebrow" style="color:var(--accent)">Get in Touch</div>
@@ -708,7 +736,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
         </div>
       </div>
       <div class="reveal">
-        <form class="form" id="hform" action="<?= Html::encode('/company/inquiry/create') ?>" method="POST">
+        <form class="form" id="hform" action="<?= Html::encode($inquiryCreateUrl) ?>" method="POST">
           <div class="form-row">
             <input class="finput" type="text" name="name" placeholder="Your Name *" required>
             <input class="finput" type="email" name="email" placeholder="Email Address *" required>
