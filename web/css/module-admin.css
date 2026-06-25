@@ -1238,7 +1238,7 @@ body.module-admin .rbac-tree-node__meta {
 
 body.module-admin .rbac-tree-page > [class*="col-"] {
     flex: 0 0 100%;
-    max-width: 1080px;
+    max-width: 100%;
 }
 
 body.module-admin .rbac-tree-card {
