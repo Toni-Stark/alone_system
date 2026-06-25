@@ -44,6 +44,15 @@ $pageRoutes = [
     'home/user/wechat-open-callback',
     'home/user/logout',
     'home/default/error',
+    'company/default/index',
+    'company/default/products',
+    'company/default/product-detail',
+    'company/default/factory',
+    'company/default/cases',
+    'company/default/kitchen-cabinet',
+    'company/default/furniture-bedroom',
+    'company/default/furniture-dining',
+    'company/default/furniture-living',
 ];
 $urlRules = is_array($urlManager['rules'] ?? null) ? $urlManager['rules'] : null;
 if (!is_array($webRouter) || !is_array($urlRules)) {
@@ -78,6 +87,15 @@ $requiredPublicRoutes = [
     'home/user/wechat-open-callback',
     'home/user/logout',
     'home/default/error',
+    'company/default/index',
+    'company/default/products',
+    'company/default/product-detail',
+    'company/default/factory',
+    'company/default/cases',
+    'company/default/kitchen-cabinet',
+    'company/default/furniture-bedroom',
+    'company/default/furniture-dining',
+    'company/default/furniture-living',
 ];
 
 foreach ($requiredPublicRoutes as $route) {
@@ -90,20 +108,34 @@ foreach ($requiredPublicRoutes as $route) {
 }
 
 $protectedRoutes = [
+    'admin',
     'home/default/forbidden',
     'home/default/application',
     'home/user/profile',
     'home/user/wechat-open-bind-config',
     'home/user/wechat-open-bind-callback',
     'home/user/wechat-open-unbind',
-    'company',
-    'company/default/index',
+    'company/inquiry/index',
+    'company/inquiry/view',
+    'company/inquiry/update-status',
+    'company/inquiry/delete',
+    'company/product-category/index',
+    'company/product/index',
+    'company/upload/image',
+    'company/homepage/banner',
+    'company/case/index',
+    'company/settings/index',
+    'home/rbac/staff/index',
 ];
 
 foreach ($protectedRoutes as $route) {
     if (in_array($route, $publicRoutes, true) || in_array($route, $jsonPublicRoutes, true)) {
-        $fail($route . ' must require login.');
+        $fail('Protected backend route must not be public: ' . $route);
     }
+}
+
+if (!in_array('company/inquiry/create', $jsonPublicRoutes, true)) {
+    $fail('company/inquiry/create must be configured as a JSON public route.');
 }
 
 $removedPublicRoutes = [
@@ -117,7 +149,8 @@ foreach ($removedPublicRoutes as $route) {
 }
 
 $requiredUrlRules = [
-    '' => 'home/default/application',
+    '' => 'company/default/index',
+    'admin' => 'home/default/application',
     'home/user/login' => 'home/user/login',
     'home/user/captcha' => 'home/user/captcha',
     'home/user/wechat-open-config' => 'home/user/wechat-open-config',
@@ -131,6 +164,15 @@ $requiredUrlRules = [
     'home/default/forbidden' => 'home/default/forbidden',
     'company' => 'company/default/index',
     'company/default/index' => 'company/default/index',
+    'company/default/products' => 'company/default/products',
+    'company/default/product-detail' => 'company/default/product-detail',
+    'company/default/factory' => 'company/default/factory',
+    'company/default/cases' => 'company/default/cases',
+    'company/default/kitchen-cabinet' => 'company/default/kitchen-cabinet',
+    'company/default/furniture-bedroom' => 'company/default/furniture-bedroom',
+    'company/default/furniture-dining' => 'company/default/furniture-dining',
+    'company/default/furniture-living' => 'company/default/furniture-living',
+    'POST company/inquiry/create' => 'company/inquiry/create',
     'home/<module_name>/rbac/<controller>/<action>' => 'home/rbac/<controller>/<action>',
 ];
 

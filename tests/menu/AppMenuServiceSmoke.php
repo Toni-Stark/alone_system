@@ -137,10 +137,11 @@ $assertSame([], AppMenuService::moduleItems('missing-module'), 'Unknown module i
 
 $company = AppMenuService::module('/company/');
 $assertSame('company', $company['moduleName'] ?? null, 'Trimmed Company moduleName mismatch.');
-$assertSame(['/company/default/index'], $company['defaultRoute'] ?? null, 'Company defaultRoute mismatch.');
+$assertSame(['/company/inquiry/index'], $company['defaultRoute'] ?? null, 'Company module defaultRoute must point to the protected inquiry backend.');
 $assertSame('@app/views/layouts/module-admin', $company['layout'] ?? null, 'Company layout mismatch.');
 $assertSame('module-admin-company', $company['bodyClass'] ?? null, 'Company bodyClass mismatch.');
 $assertSame('Company', $company['brand']['label'] ?? null, 'Company brand label mismatch.');
+$assertSame(['/company/inquiry/index'], $company['brand']['url'] ?? null, 'Company brand URL must point to the protected inquiry backend.');
 
 $companyItems = AppMenuService::moduleItems('company');
 $assertSame(['系统管理'], array_map(
@@ -166,6 +167,7 @@ $resetApplicationsCache();
 $defaultApps = AppMenuService::applications();
 $assertSame([1], array_keys($defaultApps), 'Default AppService applications should expose only Company.');
 $assertSame('company', $defaultApps[1]['module'] ?? null, 'Default Company module mismatch.');
+$assertSame('/company/inquiry/index', $defaultApps[1]['homeUrl'] ?? null, 'Default Company homeUrl must point to the protected inquiry backend.');
 $assertSame('Company 管理后台', $defaultApps[1]['description'] ?? null, 'Default Company description mismatch.');
 
 echo "AppMenuService smoke passed.\n";

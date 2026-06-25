@@ -72,7 +72,7 @@ AppService::setApplicationsForTest([
         'module' => 'company',
         'label' => 'Company',
         'brand' => 'Company',
-        'homeUrl' => '/company',
+        'homeUrl' => '/company/inquiry/index',
         'description' => 'Company 管理后台',
     ],
     2 => [
@@ -158,7 +158,7 @@ $assertSame(1, count($singleApp), 'Single application branch should return one a
 $assertSame(1, $singleApp[0]['app_id'] ?? null, 'Single application id mismatch.');
 $assertSame('company', $singleApp[0]['module'] ?? null, 'Single application module mismatch.');
 $assertSame('Company', $singleApp[0]['label'] ?? null, 'Single application label mismatch.');
-$assertSame('/company', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUrl mismatch.');
+$assertSame('/company/inquiry/index', $singleApp[0]['homeUrl'] ?? null, 'Single application homeUrl must point to the protected inquiry backend.');
 $assertSame(null, $service->getApp($staff, 3), 'AppMenuService applications must not bypass staff authorization.');
 
 $identity = $service->createIdentity($staff, null, [7], ['company/default/index']);
@@ -270,12 +270,13 @@ $staff->app_ids = '1';
 $singleAppResponse = $renderApplication($staff);
 $assertTrue($singleAppResponse instanceof Response, 'Single application branch should return a redirect response.');
 $assertSame(302, $singleAppResponse->statusCode, 'Single application branch should redirect.');
-$assertSame('/company', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized homeUrl.');
+$assertSame('/company/inquiry/index', $singleAppResponse->headers->get('Location'), 'Single application branch should redirect to the authorized protected homeUrl.');
 
 $staff->app_ids = '1,2';
 $multiAppHtml = $renderApplication($staff);
 $assertSame(200, Yii::$app->response->statusCode, 'Multiple application branch should render successfully.');
-$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/company"') !== false, 'Multiple application branch should render the Company direct link.');
+$companyBackendHref = Html::encode('/company/inquiry/index');
+$assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="' . $companyBackendHref . '"') !== false, 'Multiple application branch should render the Company protected backend link.');
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="/company/reports"') !== false, 'Multiple application branch should render the injected secondary Company direct link.');
 $legacyHomeUrl = '/' . 'be' . 'ian';
 $assertTrue(is_string($multiAppHtml) && strpos($multiAppHtml, 'href="' . $legacyHomeUrl . '"') === false, 'Multiple application branch should not render the legacy direct link.');
@@ -287,7 +288,7 @@ $singleNavbarIdentity = $service->createIdentity($staff);
 $singleNavbarHtml = $renderNavbar($singleNavbarIdentity);
 $assertStringNotContains('切换应用', $singleNavbarHtml, 'Single application navbar should not show the application switch entry.');
 $assertStringNotContains('href="' . $applicationSwitchHref . '"', $singleNavbarHtml, 'Single application navbar should not link to the application switch page.');
-$assertStringNotContains('href="/company"', $singleNavbarHtml, 'Navbar must not render the Company single application direct link.');
+$assertStringNotContains('href="' . $companyBackendHref . '"', $singleNavbarHtml, 'Navbar must not render the Company single application direct link.');
 $assertStringNotContains('href="/company/reports"', $singleNavbarHtml, 'Navbar must not render the injected secondary Company direct link.');
 
 $staff->app_ids = '1,2';
@@ -295,7 +296,7 @@ $multiNavbarIdentity = $service->createIdentity($staff, 2);
 $multiNavbarHtml = $renderNavbar($multiNavbarIdentity);
 $assertStringContains('切换应用', $multiNavbarHtml, 'Multiple application navbar should show the application switch entry.');
 $assertStringContains('href="' . $applicationSwitchHref . '"', $multiNavbarHtml, 'Multiple application navbar should link to the application switch page.');
-$assertStringNotContains('href="/company"', $multiNavbarHtml, 'Multiple application navbar must not render the Company direct link.');
+$assertStringNotContains('href="' . $companyBackendHref . '"', $multiNavbarHtml, 'Multiple application navbar must not render the Company direct link.');
 $assertStringNotContains('href="/company/reports"', $multiNavbarHtml, 'Multiple application navbar must not render the injected secondary Company direct link.');
 
 $staff->app_ids = '99';
@@ -305,7 +306,7 @@ $invalidNavbarIdentity = $service->createIdentity($staff);
 $invalidNavbarHtml = $renderNavbar($invalidNavbarIdentity);
 $assertStringNotContains('切换应用', $invalidNavbarHtml, 'Invalid application navbar should not show the application switch entry.');
 $assertStringNotContains('href="' . $applicationSwitchHref . '"', $invalidNavbarHtml, 'Invalid application navbar should not link to the application switch page.');
-$assertStringNotContains('href="/company"', $invalidNavbarHtml, 'Invalid application navbar must not render the Company direct link.');
+$assertStringNotContains('href="' . $companyBackendHref . '"', $invalidNavbarHtml, 'Invalid application navbar must not render the Company direct link.');
 $assertStringNotContains('href="/company/reports"', $invalidNavbarHtml, 'Invalid application navbar must not render the injected secondary Company direct link.');
 
 echo "ApplicationAccessSmoke passed\n";

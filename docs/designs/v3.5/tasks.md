@@ -140,7 +140,7 @@
   3. `rg -n "Url::to\\(\\['/company/default/(index|products|product-detail|factory|cases)'\\]|Url::to\\(\\['/company/inquiry/create'\\]" modules/company/views/default/kitchen-cabinet.php modules/company/views/default/furniture-bedroom.php modules/company/views/default/furniture-dining.php modules/company/views/default/furniture-living.php` → 命中站内导航、产品详情或询盘路由
 
 ## task-07 · 补齐官网前后台边界静态检查
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02, task-03, task-04, task-05, task-06
 - 文件范围:
   - tests/company/FrontendRouteBoundaryStaticCheck.php (新建)

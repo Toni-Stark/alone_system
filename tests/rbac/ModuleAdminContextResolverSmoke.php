@@ -48,8 +48,9 @@ $assertSame('company', $company['moduleName'] ?? null, 'Company moduleName misma
 $assertSame('company', $company['module_name'] ?? null, 'Company module_name mismatch.');
 $assertSame('Company', $company['label'] ?? null, 'Company label should come from module menu config.');
 $assertSame('@app/views/layouts/module-admin', $company['layout'] ?? null, 'Company default layout mismatch.');
-$assertSame(['/company/default/index'], $company['defaultRoute'] ?? null, 'Company defaultRoute should come from module menu config.');
+$assertSame(['/company/inquiry/index'], $company['defaultRoute'] ?? null, 'Company module admin defaultRoute should point to the protected inquiry backend.');
 $assertSame('Company', $company['brand']['label'] ?? null, 'Company brand label should come from module menu config.');
+$assertSame(['/company/inquiry/index'], $company['brand']['url'] ?? null, 'Company brand URL should point to the protected inquiry backend.');
 $assertSame('company', $company['brand']['moduleName'] ?? null, 'Company brand moduleName fallback mismatch.');
 $assertSame('module-admin-company', $company['bodyClass'] ?? null, 'Company bodyClass mismatch.');
 $assertTrue(!empty($company['menu']) && is_array($company['menu']), 'Company menu should be available.');
