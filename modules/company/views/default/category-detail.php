@@ -109,25 +109,23 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
 
   /* ── SHARED: CONTACT + FOOTER ────────────────────── */
   .contact-s{background:linear-gradient(135deg,#0f1117 0%,#1c2130 100%);padding:80px 0;}
-  .ct-layout{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start;}
-  @media(max-width:900px){.ct-layout{grid-template-columns:1fr;gap:44px;}}
-  .ct-left h2{font-family:var(--font-d);font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;color:#fff;margin-bottom:12px;}
-  .ct-left p{font-size:.95rem;color:rgba(255,255,255,.55);line-height:1.7;margin-bottom:32px;}
-  .wa-btn{display:inline-flex;align-items:center;gap:10px;background:#25D366;color:#fff;padding:13px 26px;border-radius:8px;font-family:var(--font-d);font-size:14.5px;font-weight:600;margin-bottom:36px;transition:background .2s,transform .2s;}
-  .wa-btn:hover{background:#1ebe57;transform:translateY(-2px);}
-  .ct-info-item{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;}
-  .ct-info-ico{width:38px;height:38px;background:rgba(77,170,125,.14);border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--accent);}
-  .ct-info-text{font-size:.875rem;color:rgba(255,255,255,.55);line-height:1.5;}
-  .ct-info-text strong{display:block;color:rgba(255,255,255,.85);font-weight:600;margin-bottom:2px;}
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;}
+  @media(max-width:900px){.contact-grid{grid-template-columns:1fr;gap:40px;}}
+  .ct-label{font-family:var(--font-d);font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
+  .ct-title{font-family:var(--font-d);font-size:clamp(24px,3vw,36px);font-weight:700;color:#fff;margin-bottom:16px;line-height:1.2;}
+  .ct-info{display:flex;flex-direction:column;gap:12px;margin-top:28px;}
+  .ct-info-item{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.62);font-size:14px;}
+  .ct-info-item svg{flex-shrink:0;opacity:.7;}
+  .ct-info-item a{color:#25D366;font-weight:600;}
   .ct-form{display:flex;flex-direction:column;gap:14px;}
   .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-  @media(max-width:540px){.form-row{grid-template-columns:1fr;}}
-  .ct-form input,.ct-form textarea{width:100%;padding:13px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;font-family:var(--font-b);font-size:.9rem;outline:none;transition:border-color .2s;}
-  .ct-form input::placeholder,.ct-form textarea::placeholder{color:rgba(255,255,255,.35);}
+  @media(max-width:560px){.form-row{grid-template-columns:1fr;}}
+  .ct-form input,.ct-form textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:12px 16px;font-family:var(--font-b);font-size:14px;color:#fff;transition:border-color .2s;outline:none;}
+  .ct-form input::placeholder,.ct-form textarea::placeholder{color:rgba(255,255,255,.3);}
   .ct-form input:focus,.ct-form textarea:focus{border-color:var(--accent);}
-  .ct-form textarea{resize:none;height:110px;}
-  .btn-submit{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:14px 28px;font-family:var(--font-d);font-size:.95rem;font-weight:600;cursor:pointer;transition:background .2s,transform .15s;width:100%;}
-  .btn-submit:hover{background:var(--accent-d);transform:translateY(-1px);}
+  .ct-form textarea{height:110px;resize:none;}
+  .ct-submit{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:13px 28px;font-family:var(--font-d);font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,transform .2s;width:100%;}
+  .ct-submit:hover{background:var(--accent-d);transform:translateY(-2px);}
   footer.site-footer{background:#161410;padding:72px 0 0;}
   .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:56px;padding-bottom:56px;}
   @media(max-width:900px){.footer-grid{grid-template-columns:1fr 1fr;gap:36px;}}
@@ -287,67 +285,45 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
 <!-- CONTACT -->
 <section class="contact-s" id="product-inquiry">
   <div class="wrap">
-    <div class="ct-layout">
-      <div class="ct-left">
-        <h2>Request a Custom Quote</h2>
-        <p>Tell us your requirements and we'll get back to you within 24 hours.</p>
-        <a href="https://wa.me/8618312006779" target="_blank" class="wa-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.112.548 4.1 1.508 5.829L0 24l6.335-1.48A11.934 11.934 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.791 9.791 0 01-5.001-1.37l-.36-.214-3.729.978.994-3.636-.235-.374A9.796 9.796 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
-          WhatsApp Us
-        </a>
-        <div class="ct-info-item">
-          <div class="ct-info-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.36 12 19.79 19.79 0 011.3 3.49 2 2 0 013.28 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L7.91 9a16 16 0 006 6l.62-.62a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg></div>
-          <div class="ct-info-text"><strong>Phone / WeChat / WhatsApp</strong>+86 183 1200 6779</div>
-        </div>
-        <div class="ct-info-item">
-          <div class="ct-info-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
-          <div class="ct-info-text"><strong>Email</strong>wanzhenzhi93@gmail.com</div>
+    <div class="contact-grid">
+      <div>
+        <p class="ct-label">Get In Touch</p>
+        <h2 class="ct-title">Interested in <?= $catName ?>?</h2>
+        <div class="ct-info">
+          <div class="ct-info-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .18h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92z"/></svg>
+            <?= Html::encode(\app\common\components\SiteSettings::get('contact.phone', '+86 183 1200 6779')) ?>
+          </div>
+          <div class="ct-info-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <?= Html::encode(\app\common\components\SiteSettings::get('contact.email', 'wanzhenzhi93@gmail.com')) ?>
+          </div>
+          <?php
+          $_cd_wa    = \app\common\components\SiteSettings::get('contact.whatsapp', '8618312006779');
+          $_cd_wanum = preg_replace('/\D/', '', $_cd_wa) ?: '8618312006779';
+          ?>
+          <div class="ct-info-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+            WhatsApp: <a href="https://wa.me/<?= Html::encode($_cd_wanum) ?>" target="_blank"><?= Html::encode($_cd_wanum) ?></a>
+          </div>
         </div>
       </div>
       <form class="ct-form" action="<?= Html::encode(Url::to(['/company/inquiry/create'])) ?>" method="post">
         <div class="form-row">
-          <input type="text" name="name" placeholder="Your Name *" required>
-          <input type="email" name="email" placeholder="Email Address *" required>
+          <input type="text" name="name" placeholder="Your Name" required>
+          <input type="email" name="email" placeholder="Email Address" required>
         </div>
         <div class="form-row">
           <input type="text" name="country" placeholder="Country / Region">
           <input type="tel" name="whatsapp" placeholder="Phone Number">
         </div>
-        <textarea name="message" placeholder="Product of interest, quantity, dimensions, timeline..."></textarea>
-        <button type="submit" class="btn-submit">Send Inquiry →</button>
+        <textarea name="message" placeholder="Tell us about your project — product type, quantity, size requirements…"></textarea>
+        <button type="submit" class="ct-submit">Send Inquiry →</button>
       </form>
     </div>
   </div>
 </section>
 
-<!-- FOOTER -->
-<footer class="site-footer">
-  <div class="wrap">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand-name">BaFull</div>
-        <p class="footer-tagline">BAFULL Home Building Materials Co., Ltd — Quality first, customer foremost.</p>
-      </div>
-      <div>
-        <div class="footer-col-title">Collections</div>
-        <ul class="footer-links">
-          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">View All Products</a></li>
-        </ul>
-      </div>
-      <div>
-        <div class="footer-col-title">Company</div>
-        <ul class="footer-links">
-          <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Factory</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span class="footer-copy">© 2026 BAFULL Home Building Materials Co., Ltd. All rights reserved.</span>
-      <span class="footer-wa">WhatsApp <a href="https://wa.me/8618312006779">18312006779</a></span>
-    </div>
-  </div>
-</footer>
 
 <?php if (!$hasChildren): ?>
 <script>

@@ -173,9 +173,15 @@ $cover = static function ($product) use ($value): string {
         <p class="ct-label">Get In Touch</p>
         <h2 class="ct-title">Interested in Bedroom Furniture?</h2>
         <div class="ct-info">
-          <div class="ct-info-item">+86 183 1200 6779</div>
-          <div class="ct-info-item">wanzhenzhi93@gmail.com</div>
-          <div class="ct-info-item">WhatsApp: <a href="https://wa.me/8618312006779" target="_blank" rel="noopener">18312006779</a></div>
+          <?php
+          $_bd_wa    = \app\common\components\SiteSettings::get('contact.whatsapp', '8618312006779');
+          $_bd_wanum = preg_replace('/\D/', '', $_bd_wa) ?: '8618312006779';
+          $_bd_phone = \app\common\components\SiteSettings::get('contact.phone', '+86 183 1200 6779');
+          $_bd_email = \app\common\components\SiteSettings::get('contact.email', 'wanzhenzhi93@gmail.com');
+          ?>
+          <div class="ct-info-item"><?= Html::encode($_bd_phone) ?></div>
+          <div class="ct-info-item"><?= Html::encode($_bd_email) ?></div>
+          <div class="ct-info-item">WhatsApp: <a href="https://wa.me/<?= Html::encode($_bd_wanum) ?>" target="_blank" rel="noopener"><?= Html::encode($_bd_wanum) ?></a></div>
         </div>
       </div>
       <form class="ct-form" action="<?= Html::encode(Url::to(['/company/inquiry/create'])) ?>" method="post">
@@ -187,17 +193,6 @@ $cover = static function ($product) use ($value): string {
     </div>
   </div>
 </section>
-
-<footer>
-  <div class="wrap">
-    <div class="footer-grid">
-      <div><div class="footer-brand-name">BaFull</div><p class="footer-tagline">BAFULL Home Building Materials Co., Ltd - Quality first, customer foremost.</p></div>
-      <div><div class="footer-col-title">Collections</div><ul class="footer-links"><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Kitchen &amp; Wardrobe</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Furniture Customization</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">System Doors &amp; Windows</a></li></ul></div>
-      <div><div class="footer-col-title">Company</div><ul class="footer-links"><li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Factory</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li></ul></div>
-    </div>
-    <div class="footer-bottom"><span class="footer-copy">2026 BAFULL Home Building Materials Co., Ltd. All rights reserved.</span><span class="footer-wa">WhatsApp <a href="https://wa.me/8618312006779">18312006779</a></span></div>
-  </div>
-</footer>
 
 <script>
   const burger = document.getElementById('burger');

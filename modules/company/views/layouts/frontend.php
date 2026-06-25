@@ -59,6 +59,23 @@ function navActive(string $action, string $current): string {
     .nav-drawer a:hover, .nav-drawer a.active { color: #4daa7d; }
     .nav-drawer-close { position: absolute; top: 18px; right: 18px; background: none; border: none; color: rgba(255,255,255,.6); font-size: 28px; cursor: pointer; padding: 8px; }
     @media (max-width: 768px) { .nav-inner { padding: 0 20px; } }
+    /* GLOBAL FOOTER */
+    .gf{background:#161410;border-top:1px solid rgba(255,255,255,.06);padding:64px 0 0;}
+    .gf-inner{max-width:1380px;margin:0 auto;padding:0 48px;}
+    @media(max-width:768px){.gf-inner{padding:0 20px;}}
+    .gf-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;padding-bottom:48px;border-bottom:1px solid rgba(255,255,255,.07);}
+    @media(max-width:900px){.gf-grid{grid-template-columns:1fr 1fr;gap:32px;}}
+    @media(max-width:480px){.gf-grid{grid-template-columns:1fr;}}
+    .gf-logo{font-family:'Poppins',system-ui,sans-serif;font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;display:inline-block;margin-bottom:14px;text-decoration:none;}
+    .gf-logo em{font-style:normal;color:#4daa7d;}
+    .gf-brand p{font-size:13.5px;color:rgba(255,255,255,.45);line-height:1.7;max-width:280px;}
+    .gf-col h4{color:#c4a24e;font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;margin-bottom:18px;}
+    .gf-col ul{list-style:none;display:flex;flex-direction:column;gap:10px;}
+    .gf-col ul li a{color:rgba(255,255,255,.55);font-size:14px;transition:color .2s;text-decoration:none;}
+    .gf-col ul li a:hover{color:#fff;}
+    .gf-bottom{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+    .gf-bottom p{font-size:12.5px;color:rgba(255,255,255,.3);}
+    .gf-wa{color:#25D366 !important;font-weight:600;text-decoration:none;}
   </style>
 </head>
 <body>
@@ -105,6 +122,55 @@ function navActive(string $action, string $current): string {
 </script>
 
 <?= $content ?>
+
+<?php
+$_gf_phone  = \app\common\components\SiteSettings::get('contact.phone',    '+86 183 1200 6779');
+$_gf_email  = \app\common\components\SiteSettings::get('contact.email',    'wanzhenzhi93@gmail.com');
+$_gf_wa     = \app\common\components\SiteSettings::get('contact.whatsapp', '8618312006779');
+$_gf_wanum  = preg_replace('/\D/', '', $_gf_wa) ?: '8618312006779';
+$_gf_wahref = 'https://wa.me/' . $_gf_wanum;
+$_gf_copy   = \app\common\components\SiteSettings::get('footer.copyright', '© 2026 BAFULL Home Building Materials Co., Ltd.');
+?>
+<footer class="gf">
+  <div class="gf-inner">
+    <div class="gf-grid">
+      <div class="gf-brand">
+        <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>" class="gf-logo">Ba<em>Full</em></a>
+        <p>Quality First, Customer Foremost — Premium Cabinet Solutions for Homes, Engineering &amp; Commercial Spaces.</p>
+      </div>
+      <div class="gf-col">
+        <h4>Collections</h4>
+        <ul>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Whole House Customization</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">System Windows &amp; Doors</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Whole House Furniture</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">View All Products</a></li>
+        </ul>
+      </div>
+      <div class="gf-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>#contact">About Us</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Our Factory</a></li>
+          <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="gf-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:<?= Html::encode($_gf_email) ?>"><?= Html::encode($_gf_email) ?></a></li>
+          <li><a href="tel:<?= Html::encode(preg_replace('/\s+/', '', $_gf_phone)) ?>"><?= Html::encode($_gf_phone) ?></a></li>
+          <li><a href="<?= Html::encode($_gf_wahref) ?>">WhatsApp Us</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="gf-bottom">
+      <p><?= Html::encode($_gf_copy) ?></p>
+      <p><a href="<?= Html::encode($_gf_wahref) ?>" class="gf-wa">WhatsApp &nbsp; <?= Html::encode($_gf_wanum) ?></a></p>
+    </div>
+  </div>
+</footer>
 
 <script src="/assets/designer/main.js"></script>
 </body>

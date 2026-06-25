@@ -168,7 +168,3 @@ $imageUrl = static function ($image): string {
     </div>
   </section>
 </main>
-
-<footer>
-  <div class="wrap">BAFULL Home Building Materials Co., Ltd. Quality first, customer foremost.</div>
-</footer>

@@ -221,9 +221,15 @@ $productImage = static function ($product) use ($value): string {
       <div class="ct-left">
         <h2>Request a Custom Quote</h2>
         <p>Tell us your requirements and we'll get back to you within 24 hours.</p>
-        <a href="https://wa.me/8618312006779" target="_blank" class="wa-btn" rel="noopener">WhatsApp Us</a>
-        <div class="ct-info-item"><div class="ct-info-ico">P</div><div class="ct-info-text"><strong>Phone / WeChat / WhatsApp</strong>+86 183 1200 6779</div></div>
-        <div class="ct-info-item"><div class="ct-info-ico">@</div><div class="ct-info-text"><strong>Email</strong>wanzhenzhi93@gmail.com</div></div>
+        <?php
+        $_kc_wa    = \app\common\components\SiteSettings::get('contact.whatsapp', '8618312006779');
+        $_kc_wanum = preg_replace('/\D/', '', $_kc_wa) ?: '8618312006779';
+        $_kc_phone = \app\common\components\SiteSettings::get('contact.phone', '+86 183 1200 6779');
+        $_kc_email = \app\common\components\SiteSettings::get('contact.email', 'wanzhenzhi93@gmail.com');
+        ?>
+        <a href="https://wa.me/<?= Html::encode($_kc_wanum) ?>" target="_blank" class="wa-btn" rel="noopener">WhatsApp Us</a>
+        <div class="ct-info-item"><div class="ct-info-ico">P</div><div class="ct-info-text"><strong>Phone / WeChat / WhatsApp</strong><?= Html::encode($_kc_phone) ?></div></div>
+        <div class="ct-info-item"><div class="ct-info-ico">@</div><div class="ct-info-text"><strong>Email</strong><?= Html::encode($_kc_email) ?></div></div>
       </div>
       <form class="ct-form" action="<?= Html::encode(Url::to(['/company/inquiry/create'])) ?>" method="post">
         <div class="form-row">
@@ -240,17 +246,6 @@ $productImage = static function ($product) use ($value): string {
     </div>
   </div>
 </section>
-
-<footer>
-  <div class="wrap">
-    <div class="footer-grid">
-      <div><div class="footer-brand-name">BaFull</div><p class="footer-tagline">BAFULL Home Building Materials Co., Ltd - Quality first, customer foremost.</p></div>
-      <div><div class="footer-col-title">Collections</div><ul class="footer-links"><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Kitchen &amp; Wardrobe</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Furniture Customization</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">System Doors &amp; Windows</a></li></ul></div>
-      <div><div class="footer-col-title">Company</div><ul class="footer-links"><li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Factory</a></li><li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li></ul></div>
-    </div>
-    <div class="footer-bottom"><span class="footer-copy">2026 BAFULL Home Building Materials Co., Ltd. All rights reserved.</span><span class="footer-wa">WhatsApp <a href="https://wa.me/8618312006779">18312006779</a></span></div>
-  </div>
-</footer>
 
 <div class="lightbox" id="lightbox">
   <button class="lb-close" onclick="closeLightbox()">x</button>

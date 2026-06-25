@@ -25,6 +25,7 @@ $setting = static function (string $key, string $default): string {
 $pageTitle = $setting('seo.home_title', 'BAFULL Home Building Materials Co., Ltd — Premium Whole House Customization');
 $metaDescription = $setting('seo.home_meta_description', 'BAFULL Home Building Materials Co., Ltd provides premium whole house customization, kitchen cabinets, wardrobes, furniture, doors, and windows for global projects.');
 $contactEmail = $setting('contact.email', 'wanzhenzhi93@gmail.com');
+$contactPhone = $setting('contact.phone', '+86 183 1200 6779');
 $contactWhatsapp = $setting('contact.whatsapp', '+86 18312006779');
 $whatsappDigits = preg_replace('/\D+/', '', $contactWhatsapp) ?: '8618312006779';
 $whatsappHref = 'https://wa.me/' . $whatsappDigits;
@@ -411,21 +412,22 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
     .cases-ft { margin-top: 40px; text-align: center; }
 
     /* ——— FOOTER ——— */
-    footer { background: #161410; padding: 72px 0 0; }
-    .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 56px; padding-bottom: 56px; }
-    @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; gap: 36px; } }
-    @media (max-width: 560px) { .footer-grid { grid-template-columns: 1fr; } }
-    .footer-brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 2.6rem; font-weight: 400; color: #fff; letter-spacing: -.01em; line-height: 1; margin-bottom: 14px; }
-    .footer-tagline { font-size: .85rem; color: rgba(255,255,255,.38); line-height: 1.65; max-width: 280px; margin-bottom: 0; }
-    .footer-col-title { font-family: var(--font-d); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c4a24e; margin-bottom: 20px; }
-    .footer-links { list-style: none; }
-    .footer-links li { margin-bottom: 10px; }
-    .footer-links a { font-size: .875rem; color: rgba(255,255,255,.45); transition: color .2s; }
-    .footer-links a:hover { color: rgba(255,255,255,.85); }
-    .footer-bottom { border-top: 1px solid rgba(255,255,255,.06); padding: 20px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    .footer-copy { font-size: .78rem; color: rgba(255,255,255,.28); }
-    .footer-wa { font-size: .82rem; color: rgba(255,255,255,.4); display: flex; align-items: center; gap: 6px; }
-    .footer-wa a { color: #25D366; font-weight: 600; }
+    .gf{background:#161410;border-top:1px solid rgba(255,255,255,.06);padding:64px 0 0;}
+    .gf-inner{max-width:1380px;margin:0 auto;padding:0 48px;}
+    @media(max-width:768px){.gf-inner{padding:0 20px;}}
+    .gf-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;padding-bottom:48px;border-bottom:1px solid rgba(255,255,255,.07);}
+    @media(max-width:900px){.gf-grid{grid-template-columns:1fr 1fr;gap:32px;}}
+    @media(max-width:480px){.gf-grid{grid-template-columns:1fr;}}
+    .gf-logo{font-family:'Poppins',system-ui,sans-serif;font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;display:inline-block;margin-bottom:14px;text-decoration:none;}
+    .gf-logo em{font-style:normal;color:#4daa7d;}
+    .gf-brand p{font-size:13.5px;color:rgba(255,255,255,.45);line-height:1.7;max-width:280px;}
+    .gf-col h4{color:#c4a24e;font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;margin-bottom:18px;}
+    .gf-col ul{list-style:none;display:flex;flex-direction:column;gap:10px;}
+    .gf-col ul li a{color:rgba(255,255,255,.55);font-size:14px;transition:color .2s;text-decoration:none;}
+    .gf-col ul li a:hover{color:#fff;}
+    .gf-bottom{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+    .gf-bottom p{font-size:12.5px;color:rgba(255,255,255,.3);}
+    .gf-wa{color:#25D366 !important;font-weight:600;text-decoration:none;}
   </style>
 </head>
 <body>
@@ -729,33 +731,43 @@ if (empty($heroBanners)) {
 </section>
 
 <!-- FOOTER -->
-<footer>
-  <div class="wrap">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand-name">BaFull</div>
-        <p class="footer-tagline"><?= Html::encode($footerBrandDescription) ?></p>
+<footer class="gf">
+  <div class="gf-inner">
+    <div class="gf-grid">
+      <div class="gf-brand">
+        <a href="<?= Html::encode($homeUrl) ?>" class="gf-logo">Ba<em>Full</em></a>
+        <p>Quality First, Customer Foremost — Premium Cabinet Solutions for Homes, Engineering &amp; Commercial Spaces.</p>
       </div>
-      <div>
-        <div class="footer-col-title">Collections</div>
-        <ul class="footer-links">
-          <?php foreach ($footerLinkColumns[0] as $link): ?>
-          <li><a href="<?= Html::encode($link['url']) ?>"><?= Html::encode($link['label']) ?></a></li>
-          <?php endforeach; ?>
+      <div class="gf-col">
+        <h4>Collections</h4>
+        <ul>
+          <li><a href="<?= Html::encode($productsUrl) ?>">Whole House Customization</a></li>
+          <li><a href="<?= Html::encode($productsUrl) ?>">System Windows &amp; Doors</a></li>
+          <li><a href="<?= Html::encode($productsUrl) ?>">Whole House Furniture</a></li>
+          <li><a href="<?= Html::encode($productsUrl) ?>">View All Products</a></li>
         </ul>
       </div>
-      <div>
-        <div class="footer-col-title">Company</div>
-        <ul class="footer-links">
-          <?php foreach ($footerLinkColumns[1] as $link): ?>
-          <li><a href="<?= Html::encode($link['url']) ?>"><?= Html::encode($link['label']) ?></a></li>
-          <?php endforeach; ?>
+      <div class="gf-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="<?= Html::encode($homeUrl) ?>#contact">About Us</a></li>
+          <li><a href="<?= Html::encode($factoryUrl) ?>">Our Factory</a></li>
+          <li><a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="gf-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:<?= Html::encode($contactEmail) ?>"><?= Html::encode($contactEmail) ?></a></li>
+          <li><a href="tel:<?= Html::encode(preg_replace('/\s+/', '', $contactPhone)) ?>"><?= Html::encode($contactPhone) ?></a></li>
+          <li><a href="<?= Html::encode($whatsappHref) ?>">WhatsApp Us</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span class="footer-copy"><?= Html::encode($footerCopyright) ?></span>
-      <span class="footer-wa">WhatsApp <a href="<?= Html::encode($whatsappHref) ?>"><?= Html::encode($whatsappDigits) ?></a></span>
+    <div class="gf-bottom">
+      <p><?= Html::encode($footerCopyright) ?></p>
+      <p><a href="<?= Html::encode($whatsappHref) ?>" class="gf-wa">WhatsApp &nbsp; <?= Html::encode($whatsappDigits) ?></a></p>
     </div>
   </div>
 </footer>

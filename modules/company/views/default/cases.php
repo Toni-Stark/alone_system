@@ -308,112 +308,52 @@ $caseValue = static function ($case, string $key, $default = '') {
   </div>
 </section>
 
-<!-- FOOTER -->
-<footer>
-  <div class="wrap">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <a href="<?= Html::encode(Url::to(['/company/default/index'])) ?>" class="nav-logo">Ba<em>Full</em></a>
-        <p>Quality First, Customer Foremost — Premium Cabinet Solutions for Homes, Engineering &amp; Commercial Spaces.</p>
-      </div>
-      <div class="footer-col">
-        <h4>Collections</h4>
-        <ul>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Whole House Customization</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">System Windows &amp; Doors</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">Whole House Furniture</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>">View All Products</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Company</h4>
-        <ul>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/index']) . '#contact') ?>">About Us</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/factory'])) ?>">Our Factory</a></li>
-          <li><a href="<?= Html::encode(Url::to(['/company/default/cases'])) ?>">Client Showcase</a></li>
-          <li><a href="#case-inquiry">Contact</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Contact</h4>
-        <ul>
-          <li><a href="mailto:wanzhenzhi93@gmail.com">wanzhenzhi93@gmail.com</a></li>
-          <li><a href="tel:+8618312006779">+86 183 1200 6779</a></li>
-          <li><a href="https://wa.me/8618312006779">WhatsApp Us</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p>&copy; 2026 BAFULL : +86 18312006779</p>
-      <p><a href="https://wa.me/8618312006779" style="color:rgba(255,255,255,.3);">WhatsApp &nbsp; 18312006779</a></p>
-    </div>
-  </div>
-</footer>
 
 <script>
-  // Apply grid spans from data-col / data-row
-  document.querySelectorAll('.gallery-item').forEach(function(el) {
-    var col = el.dataset.col || '1';
-    var row = el.dataset.row || '1';
-    el.style.gridColumn = 'span ' + col;
-    el.style.gridRow    = 'span ' + row;
+(function () {
+  // Apply grid spans
+  document.querySelectorAll('.gallery-item').forEach(function (el) {
+    el.style.gridColumn = 'span ' + (el.dataset.col || '1');
+    el.style.gridRow    = 'span ' + (el.dataset.row || '1');
   });
 
-  // Warn about last-row gap
-  var total = Array.from(document.querySelectorAll('.gallery-item'))
-    .reduce(function(sum, el) { return sum + parseInt(el.dataset.col || 1); }, 0);
-  var gap = (4 - (total % 4)) % 4;
-  if (gap > 0) {
-    console.warn('末行还差 ' + gap + ' 格，建议补充布局合计为 ' + gap + ' 格的图片');
-  }
-
-  if (drawer) drawer.querySelectorAll('a').forEach(a => a.addEventListener('click', () => drawer.classList.remove('open')));
-
   // Lightbox
-  const items = Array.from(document.querySelectorAll('.gi[data-src]'));
-  const lightbox = document.getElementById('lightbox');
-  const lbImg = document.getElementById('lb-img');
-  const lbCounter = document.getElementById('lb-counter');
-  let currentIdx = 0;
-  let visibleItems = items;
+  var items    = Array.from(document.querySelectorAll('.gi[data-src]'));
+  var lightbox = document.getElementById('lightbox');
+  var lbImg    = document.getElementById('lb-img');
+  var lbCounter = document.getElementById('lb-counter');
+  var cur = 0;
 
-  function getVisible() {
-    return items;
-  }
+  if (!lightbox || items.length === 0) { return; }
 
-  function openLightbox(idx) {
-    visibleItems = getVisible();
-    currentIdx = Math.max(0, Math.min(idx, visibleItems.length - 1));
-    const item = visibleItems[currentIdx];
-    lbImg.src = item.dataset.src;
-    lbImg.alt = item.dataset.label;
-    lbCounter.textContent = (currentIdx + 1) + ' / ' + visibleItems.length;
+  function openAt(idx) {
+    cur = (idx + items.length) % items.length;
+    lbImg.src = items[cur].dataset.src;
+    lbImg.alt = items[cur].dataset.label || '';
+    lbCounter.textContent = (cur + 1) + ' / ' + items.length;
     lightbox.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeLightbox() {
+  function close() {
     lightbox.classList.remove('open');
     document.body.style.overflow = '';
     lbImg.src = '';
   }
 
-  items.forEach((item, i) => {
-    item.addEventListener('click', () => {
-      visibleItems = getVisible();
-      const visIdx = visibleItems.indexOf(item);
-      openLightbox(visIdx >= 0 ? visIdx : 0);
-    });
+  items.forEach(function (el, i) {
+    el.addEventListener('click', function () { openAt(i); });
   });
 
-  document.getElementById('lb-close').addEventListener('click', closeLightbox);
-  document.getElementById('lb-prev').addEventListener('click', () => openLightbox(currentIdx - 1));
-  document.getElementById('lb-next').addEventListener('click', () => openLightbox(currentIdx + 1));
-  lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
-  document.addEventListener('keydown', e => {
-    if (!lightbox.classList.contains('open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft') openLightbox(currentIdx - 1);
-    if (e.key === 'ArrowRight') openLightbox(currentIdx + 1);
+  document.getElementById('lb-close').addEventListener('click', close);
+  document.getElementById('lb-prev').addEventListener('click', function () { openAt(cur - 1); });
+  document.getElementById('lb-next').addEventListener('click', function () { openAt(cur + 1); });
+  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) { close(); } });
+  document.addEventListener('keydown', function (e) {
+    if (!lightbox.classList.contains('open')) { return; }
+    if (e.key === 'Escape')     { close(); }
+    if (e.key === 'ArrowLeft')  { openAt(cur - 1); }
+    if (e.key === 'ArrowRight') { openAt(cur + 1); }
   });
+})();
 </script>

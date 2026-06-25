@@ -156,12 +156,6 @@ class AppMenuService
                                     'route' => ['/company/settings/footer'],
                                     'activeRoutes' => ['company/settings/footer'],
                                 ],
-                                [
-                                    'label' => '通知设置',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/company/settings/notification'],
-                                    'activeRoutes' => ['company/settings/notification'],
-                                ],
                             ],
                         ],
                         [
