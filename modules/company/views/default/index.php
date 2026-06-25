@@ -427,7 +427,7 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
     .gf-col ul li a:hover{color:#fff;}
     .gf-bottom{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
     .gf-bottom p{font-size:12.5px;color:rgba(255,255,255,.3);}
-    .gf-wa{color:#25D366 !important;font-weight:600;text-decoration:none;}
+    .gf-wa span{color:#25D366 !important;font-weight:600;text-decoration:none;}
   </style>
 </head>
 <body>
@@ -767,7 +767,7 @@ if (empty($heroBanners)) {
     </div>
     <div class="gf-bottom">
       <p><?= Html::encode($footerCopyright) ?></p>
-      <p><a href="<?= Html::encode($whatsappHref) ?>" class="gf-wa">WhatsApp &nbsp; <?= Html::encode($whatsappDigits) ?></a></p>
+      <p><a href="<?= Html::encode($whatsappHref) ?>" class="gf-wa">WhatsApp &nbsp; <span><?= Html::encode($whatsappDigits) ?></span></a></p>
     </div>
   </div>
 </footer>
@@ -918,6 +918,26 @@ if (empty($heroBanners)) {
         }, 3000);
       });
   };
+  document.querySelectorAll('form[action*="inquiry/create"]').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      fetch(form.action, { method: 'POST', body: new FormData(form) })
+        .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, d: d }; }); })
+        .then(function(r) {
+          if (r.ok && r.d.success) {
+            alert(r.d.message || 'Your inquiry has been submitted successfully! We will contact you within 24 hours.');
+            form.reset();
+          } else {
+            alert(r.d.message || 'Submission failed. Please try again.');
+          }
+        })
+        .catch(function() { alert('Network error. Please check your connection and try again.'); })
+        .finally(function() { if (btn) { btn.disabled = false; btn.textContent = origText; } });
+    });
+  });
 </script>
 </body>
 </html>

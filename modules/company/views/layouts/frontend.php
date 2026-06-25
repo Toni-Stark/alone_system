@@ -75,7 +75,7 @@ function navActive(string $action, string $current): string {
     .gf-col ul li a:hover{color:#fff;}
     .gf-bottom{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
     .gf-bottom p{font-size:12.5px;color:rgba(255,255,255,.3);}
-    .gf-wa{color:#25D366 !important;font-weight:600;text-decoration:none;}
+    .gf-wa span{color:#25D366 !important;font-weight:600;text-decoration:none;}
   </style>
 </head>
 <body>
@@ -167,11 +167,35 @@ $_gf_copy   = \app\common\components\SiteSettings::get('footer.copyright', '© 2
     </div>
     <div class="gf-bottom">
       <p><?= Html::encode($_gf_copy) ?></p>
-      <p><a href="<?= Html::encode($_gf_wahref) ?>" class="gf-wa">WhatsApp &nbsp; <?= Html::encode($_gf_wanum) ?></a></p>
+      <p><a href="<?= Html::encode($_gf_wahref) ?>" class="gf-wa">WhatsApp &nbsp; <span><?= Html::encode($_gf_wanum) ?></span></a></p>
     </div>
   </div>
 </footer>
 
 <script src="/assets/designer/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('form[action*="inquiry/create"]').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      fetch(form.action, { method: 'POST', body: new FormData(form) })
+        .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, d: d }; }); })
+        .then(function(r) {
+          if (r.ok && r.d.success) {
+            alert(r.d.message || 'Your inquiry has been submitted successfully! We will contact you within 24 hours.');
+            form.reset();
+          } else {
+            alert(r.d.message || 'Submission failed. Please try again.');
+          }
+        })
+        .catch(function() { alert('Network error. Please check your connection and try again.'); })
+        .finally(function() { if (btn) { btn.disabled = false; btn.textContent = origText; } });
+    });
+  });
+});
+</script>
 </body>
 </html>
