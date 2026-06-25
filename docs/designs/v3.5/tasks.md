@@ -48,7 +48,7 @@
   3. `rg -n "homeUrl'\\s*=>\\s*'/company'|defaultRoute'\\s*=>\\s*\\['/company/default/index'\\]|'url'\\s*=>\\s*\\['/company/default/index'\\]" config/params.php common/services/menu/AppMenuService.php common/services/rbac/ModuleAdminContextResolver.php` → 无匹配
 
 ## task-03 · 前台控制器公开旁路与产品详情 404 边界
-- 状态: pending
+- 状态: done
 - 依赖: task-01, task-02
 - 文件范围:
   - modules/company/controllers/DefaultController.php
