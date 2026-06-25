@@ -23,7 +23,7 @@
   3. `php -r '$r=require "config/web-router.php"; $g=$r["components"]["globalLoginGuard"]; foreach(["company/inquiry/index","company/product/index","company/settings/index","home/rbac/staff/index"] as $x){if(in_array($x,$g["publicRoutes"],true)||in_array($x,$g["jsonPublicRoutes"],true)) exit(1);} exit(in_array("company/inquiry/create",$g["jsonPublicRoutes"],true)?0:1);'` → 退出码为 0
 
 ## task-02 · 分离根路径官网入口与后台 /admin 入口
-- 状态: pending
+- 状态: done
 - 依赖: task-01
 - 文件范围:
   - config/web-router.php

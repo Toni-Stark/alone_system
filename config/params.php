@@ -14,7 +14,7 @@ return [
             'module' => 'company',
             'label' => 'Company',
             'brand' => 'Company',
-            'homeUrl' => '/company',
+            'homeUrl' => '/company/inquiry/index',
             'description' => 'Company 管理后台',
         ],
     ],

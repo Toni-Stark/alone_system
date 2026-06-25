@@ -30,7 +30,8 @@ $jsonPublicRoutes = [
 ];
 
 $homeRules = [
-    '' => 'home/default/application',
+    '' => 'company/default/index',
+    'admin' => 'home/default/application',
     'home/user/login' => 'home/user/login',
     'home/user/captcha' => 'home/user/captcha',
     'home/user/wechat-open-config' => 'home/user/wechat-open-config',

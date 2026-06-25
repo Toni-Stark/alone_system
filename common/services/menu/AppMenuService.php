@@ -70,7 +70,7 @@ class AppMenuService
                 'company' => [
                     'moduleName' => 'company',
                     'label' => 'Company',
-                    'defaultRoute' => ['/company/default/index'],
+                    'defaultRoute' => ['/company/inquiry/index'],
                     'layout' => '@app/views/layouts/module-admin',
                     'assetClass' => ModuleAdminAsset::class,
                     'bodyClass' => 'module-admin-company',
@@ -78,7 +78,7 @@ class AppMenuService
                     'brand' => [
                         'label' => 'Company',
                         'shortLabel' => 'Company',
-                        'url' => ['/company/default/index'],
+                        'url' => ['/company/inquiry/index'],
                         'footer' => 'Company',
                         'title' => 'Company',
                     ],

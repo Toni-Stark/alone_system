@@ -14,7 +14,7 @@ class SiteController extends Controller
 
     public function actionIndex(): Response
     {
-        return $this->redirect(['/home/default/application']);
+        return $this->redirect(['/company/default/index']);
     }
 
     public function actionError(): string
