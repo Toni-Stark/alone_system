@@ -243,7 +243,7 @@ $makeLoginService = static function (Staff $staff, bool $bound): AuthServiceSmok
         'app_id' => 1,
         'module' => 'company',
         'label' => 'Company',
-        'homeUrl' => '/company',
+        'homeUrl' => '/company/inquiry/index',
         'brand' => 'Company',
     ]];
     $service->binds = new AuthServiceSmokeStaffOauthBindService();
@@ -264,13 +264,13 @@ $resetResponse();
 $unboundResult = $unboundLoginService->login('unbound_user', $loginPassword, 'K7P2', false);
 $assertTrue($unboundResult['success'], 'Unbound staff password login should keep the original success path.');
 $assertSame('OK', $unboundResult['code'], 'Unbound staff password login should return OK for one app.');
-$assertSame('/company', $unboundResult['data']['redirect_url'] ?? null, 'Single Company app login should redirect to Company.');
+$assertSame('/company/inquiry/index', $unboundResult['data']['redirect_url'] ?? null, 'Single Company app login should redirect to the protected Company backend.');
 $assertSame(1, $unboundResult['data']['staff']['current_app_id'] ?? null, 'Single Company app login should select app id 1.');
 $assertSame(1, $unboundResult['data']['apps'][0]['app_id'] ?? null, 'Single Company app should be exposed in login data.');
 $assertSame('company', $unboundResult['data']['apps'][0]['module'] ?? null, 'Single Company app module mismatch.');
 $assertSame('Company', $unboundResult['data']['apps'][0]['label'] ?? null, 'Single Company app label mismatch.');
-$assertSame('/company', $unboundResult['data']['apps'][0]['homeUrl'] ?? null, 'Single Company app homeUrl mismatch.');
-$assertSame('/company', $unboundResult['data']['apps'][0]['home_url'] ?? null, 'Single Company app home_url mismatch.');
+$assertSame('/company/inquiry/index', $unboundResult['data']['apps'][0]['homeUrl'] ?? null, 'Single Company app homeUrl should point to the protected backend.');
+$assertSame('/company/inquiry/index', $unboundResult['data']['apps'][0]['home_url'] ?? null, 'Single Company app home_url should point to the protected backend.');
 $assertSame(1, $unboundLoginService->binds->checks, 'Wechat bind check should run after password validation.');
 $assertTrue(Yii::$app->response->cookies->has('icp_staff_auth'), 'Unbound password login should issue staff auth cookie.');
 $assertTrue(Yii::$app->response->cookies->has('icp_current_app'), 'Unbound password login should issue current app cookie.');
@@ -315,7 +315,7 @@ $resetResponse();
 $unboundAgainResult = $boundLoginService->login('bound_user', $loginPassword, 'K7P2', false);
 $assertTrue($unboundAgainResult['success'], 'Password login should recover after the wechat bind is removed.');
 $assertSame('OK', $unboundAgainResult['code'], 'Unbound-again staff password login should return OK for one app.');
-$assertSame('/company', $unboundAgainResult['data']['redirect_url'] ?? null, 'Unbound-again staff password login should redirect to Company.');
+$assertSame('/company/inquiry/index', $unboundAgainResult['data']['redirect_url'] ?? null, 'Unbound-again staff password login should redirect to the protected Company backend.');
 $assertSame(2, $boundLoginService->binds->checks, 'Wechat bind check should run again after unbind.');
 $assertTrue(Yii::$app->response->cookies->has('icp_staff_auth'), 'Unbound-again password login should issue staff auth cookie.');
 $assertTrue(Yii::$app->response->cookies->has('icp_current_app'), 'Unbound-again password login should issue current app cookie.');

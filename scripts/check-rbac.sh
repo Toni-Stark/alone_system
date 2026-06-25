@@ -4,6 +4,50 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+normalize_php_path() {
+  local candidate="$1"
+  if [[ "$candidate" =~ ^([A-Za-z]):\\ ]]; then
+    local drive="${BASH_REMATCH[1],,}"
+    local rest="${candidate:2}"
+    rest="${rest//\\//}"
+    candidate="/mnt/${drive}${rest}"
+  fi
+  printf '%s\n' "$candidate"
+}
+
+resolve_php_bin() {
+  local candidates=()
+  local candidate
+  [[ -n "${PHP_BIN:-}" ]] && candidates+=("$PHP_BIN")
+  if command -v php >/dev/null 2>&1; then
+    candidates+=("$(command -v php)")
+  fi
+  if command -v where.exe >/dev/null 2>&1; then
+    while IFS= read -r candidate; do
+      [[ -n "$candidate" ]] && candidates+=("$candidate")
+    done < <(where.exe php 2>/dev/null | tr -d '\r')
+  fi
+  for candidate in /mnt/[a-z]/phpstudy_pro/Extensions/php/php*/php.exe; do
+    [[ -x "$candidate" ]] && candidates+=("$candidate")
+  done
+
+  for candidate in "${candidates[@]}"; do
+    candidate="$(normalize_php_path "$candidate")"
+    if [[ -x "$candidate" || "$candidate" == "php" ]] && "$candidate" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+PHP_BIN="$(resolve_php_bin || true)"
+if [[ -z "$PHP_BIN" ]]; then
+  echo "PHP >= 8.2 command not found; set PHP_BIN to a compatible PHP executable." >&2
+  exit 1
+fi
+
 required_files=(
   config/web.php
   config/web-router.php
@@ -103,7 +147,7 @@ for file in "${required_files[@]}"; do
 done
 
 for file in "${php_files[@]}"; do
-  php -l "$file" >/dev/null
+  "$PHP_BIN" -l "$file" >/dev/null
 done
 
 scan_paths=(config migrations common modules/company modules/home views/layouts web/js/rbac)
@@ -157,7 +201,7 @@ if grep -n -E "['\"]home/rbac/" "$menu_service_file"; then
   exit 1
 fi
 
-php <<'PHP'
+"$PHP_BIN" <<'PHP'
 <?php
 require_once 'common/services/AppService.php';
 require_once 'common/services/menu/AppMenuService.php';
@@ -206,8 +250,8 @@ if ($rbacLabels !== $expectedRbacLabels) {
 }
 
 $company = AppMenuService::module('company');
-if (($company['defaultRoute'] ?? null) !== ['/company/default/index']) {
-    fwrite(STDERR, "Company default route must be /company/default/index.\n");
+if (($company['defaultRoute'] ?? null) !== ['/company/inquiry/index']) {
+    fwrite(STDERR, "Company default route must be /company/inquiry/index.\n");
     exit(1);
 }
 PHP
@@ -222,9 +266,9 @@ if grep -R -n -E "['\"]label['\"][[:space:]]*=>[[:space:]]*['\"](系统管理|�
   exit 1
 fi
 
-php tests/menu/AppMenuServiceSmoke.php
-php tests/rbac/ModuleMenuResolverSmoke.php
-php tests/auth/RbacPermissionSmoke.php
-php tests/applog/AppLogServiceSmoke.php
+"$PHP_BIN" tests/menu/AppMenuServiceSmoke.php
+"$PHP_BIN" tests/rbac/ModuleMenuResolverSmoke.php
+"$PHP_BIN" tests/auth/RbacPermissionSmoke.php
+"$PHP_BIN" tests/applog/AppLogServiceSmoke.php
 
 echo "RBAC, menu, and app log smoke tests passed."

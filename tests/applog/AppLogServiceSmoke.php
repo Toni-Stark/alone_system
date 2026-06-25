@@ -113,7 +113,7 @@ $assertSame('abcde', AppLogService::truncate('abcdefghi', 5), 'Explicit truncate
 $assertTrue(AppLogService::shouldIgnore('home/user/login', ''), 'shouldIgnore should skip login route.');
 $assertTrue(AppLogService::shouldIgnore('', '/admin/log/index'), 'shouldIgnore should skip log paths.');
 $assertTrue(AppLogService::shouldIgnore('', '/home/default/menu'), 'shouldIgnore should skip menu path.');
-$assertFalse(AppLogService::shouldIgnore('company/default/index', '/company/default/index'), 'shouldIgnore should allow Company routes.');
+$assertFalse(AppLogService::shouldIgnore('company/inquiry/index', '/company/inquiry/index'), 'shouldIgnore should allow protected Company backend routes.');
 $assertFalse(AppLogService::shouldIgnore('home/company/rbac/staff/index', '/home/company/rbac/staff/index'), 'shouldIgnore should allow Company RBAC routes.');
 
 try {
@@ -144,7 +144,7 @@ try {
                 'app_id' => 1,
                 'module' => 'company',
                 'label' => 'Company',
-                'homeUrl' => '/company',
+                'homeUrl' => '/company/inquiry/index',
             ],
         ],
         'permissions' => [

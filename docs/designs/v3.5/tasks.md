@@ -165,7 +165,7 @@
   3. `rg -n "company/default/index.*must require login|Company defaultRoute mismatch|href=\\\"/company\\\"" tests/auth/GlobalLoginGuardStaticCheck.php tests/menu/AppMenuServiceSmoke.php tests/rbac/ModuleAdminContextResolverSmoke.php tests/auth/ApplicationAccessSmoke.php` → 无旧断言匹配
 
 ## task-08 · 更新认证与脚本回归对后台入口的预期
-- 状态: pending
+- 状态: failed
 - 依赖: task-02, task-07
 - 文件范围:
   - tests/auth/AuthServiceSmoke.php

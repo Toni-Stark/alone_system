@@ -20,6 +20,7 @@ $applicationSelectionTargets = [
 
 $navbarTarget = 'views/layouts/module-admin/_navbar.php';
 $applicationAccessService = 'common/services/auth/ApplicationAccessService.php';
+$paramsTarget = 'config/params.php';
 $appServiceTarget = 'common/services/AppService.php';
 $appMenuServiceTarget = 'common/services/menu/AppMenuService.php';
 $staffBaseControllerTarget = 'common/components/StaffBaseController.php';
@@ -27,6 +28,7 @@ $staffControllerTarget = 'modules/home/controllers/rbac/StaffController.php';
 $targets = array_merge($loginTargets, $applicationSelectionTargets, [
     $navbarTarget,
     $applicationAccessService,
+    $paramsTarget,
     $appServiceTarget,
     $appMenuServiceTarget,
     $staffBaseControllerTarget,
@@ -193,7 +195,8 @@ $assertNoPattern($applicationAccessService, '/\bStaffRole\b/', 'StaffRole depend
 
 $assertHasPattern($appServiceTarget, '/class\s+AppService\b/', 'AppService application source');
 $assertHasPattern($appServiceTarget, '/applications\s*\(/', 'AppService applications provider');
-$assertHasPattern($appServiceTarget, '/app_id[\s\S]*1[\s\S]*module[\s\S]*company[\s\S]*homeUrl[\s\S]*\/company/', 'default Company application');
+$assertHasPattern($paramsTarget, '/applications[\s\S]*module[\s\S]*company[\s\S]*homeUrl[\s\S]*\/company\/inquiry\/index/', 'default Company protected backend application');
+$assertHasPattern($appMenuServiceTarget, '/defaultRoute[\s\S]*\/company\/inquiry\/index/', 'Company protected backend default route');
 $assertNoPattern($appServiceTarget, '/module[\s\S]*icp|module[\s\S]*isp/', 'default ICP or ISP applications');
 $assertHasPattern($appMenuServiceTarget, '/use\s+app\\\\common\\\\services\\\\AppService\s*;/', 'AppService import in AppMenuService');
 $assertHasPattern($appMenuServiceTarget, '/AppService::applications\s*\(\s*\)/', 'AppMenuService AppService application source');
