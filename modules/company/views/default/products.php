@@ -47,8 +47,8 @@ $v = static function ($item, string $key, $default = null) {
   .cat-panel.active{display:block;}
   .product-tiles{display:grid;gap:3px;}
   @media(max-width:640px){.product-tiles{grid-template-columns:1fr !important;}}
-  .product-tile{position:relative;overflow:hidden;aspect-ratio:4/3;display:block;cursor:pointer;}
-  .product-tile.tile-wide{aspect-ratio:16/5;}
+  .product-tile{position:relative;overflow:hidden;height:400px;display:block;cursor:pointer;}
+  .product-tile.tile-wide{height:320px;}
   .product-tile img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease;display:block;}
   .product-tile:hover img{transform:scale(1.05);}
   .product-tile-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,14,22,.85) 0%,rgba(10,14,22,.1) 55%,transparent 100%);transition:background .3s;}

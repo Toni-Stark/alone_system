@@ -51,7 +51,7 @@ class DefaultController extends StaffBaseController
             ->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])
             ->limit(6)
             ->all();
-        return $this->renderFrontend('index', [
+        return $this->renderPartial('index', [
             'banners'        => $banners,
             'factoryInfo'    => $factoryInfo,
             'topCategories'  => $topCategories,

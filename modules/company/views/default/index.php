@@ -9,8 +9,6 @@ use yii\helpers\Url;
 /** @var app\modules\company\models\ProductCategory[] $topCategories */
 /** @var app\modules\company\models\ClientCase[] $homeCases */
 
-$this->context->layout = false;
-
 $setting = static function (string $key, string $default): string {
     try {
         $value = SiteSettings::get($key, $default);
@@ -362,14 +360,14 @@ $footerLinkColumns = [array_slice($footerLinks, 0, 3), array_slice($footerLinks,
     /* ——— FACTORY VIDEO ——— */
     .fac-media { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
     @media (max-width: 768px) { .fac-media { grid-template-columns: 1fr; height: auto; } }
-    .fac-video-wrap { position: relative; border-radius: 10px; overflow: hidden; cursor: pointer; height: 300px; }
+    .fac-video-wrap { position: relative; border-radius: 10px; overflow: hidden; cursor: pointer; height: 420px; }
     .fac-video-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
     .fac-video-wrap:hover img { transform: scale(1.03); }
     .fac-play-btn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.18); transition: background .3s; }
     .fac-video-wrap:hover .fac-play-btn { background: rgba(0,0,0,.3); }
     .fac-play-circle { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.9); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 24px rgba(0,0,0,.3); transition: transform .25s; }
     .fac-video-wrap:hover .fac-play-circle { transform: scale(1.08); }
-    .fac-side-photos { display: flex; flex-direction: column; gap: 14px; height: 300px; }
+    .fac-side-photos { display: flex; flex-direction: column; gap: 14px; height: 420px; }
     .fac-side-photo { flex: 1; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.04); }
     .fac-side-photo img { width: 100%; height: 100%; object-fit: cover; }
     /* Video Modal */
@@ -848,8 +846,7 @@ if (empty($heroBanners)) {
   window.switchPanel = function(d){ showPcat(pcatIdx+d); };
 
   // Factory video modal
-  // Replace VIDEO_URL with your YouTube/Bilibili embed link
-  var FAC_VIDEO_URL = <?= json_encode($facVideoUrl ?: 'https://www.youtube.com/embed/?listType=search&list=cabinet+factory+tour&autoplay=1') ?>;
+  var FAC_VIDEO_URL = <?= json_encode($facVideoUrl ?: '/uploads/factory/video.mp4') ?>;
   window.toggleFacPhotos = function(btn) {
     var hidden = document.querySelectorAll('.fac-hidden-photo');
     var open = btn.dataset.open === '1';
@@ -861,16 +858,30 @@ if (empty($heroBanners)) {
     btn.textContent = open ? '▼ Show More Photos' : '▲ Show Less';
   };
   window.openFacVideo = function() {
+    if (!FAC_VIDEO_URL) return;
+    var modal = document.getElementById('fac-vid-modal');
     var frame = document.getElementById('facVidFrame');
-    if (!frame.querySelector('iframe')) {
-      var iframe = document.createElement('iframe');
-      iframe.src = FAC_VIDEO_URL;
-      iframe.allow = 'autoplay; fullscreen';
-      iframe.style.cssText = 'width:100%;height:100%;border:none';
-      iframe.title = 'BaFull Factory Tour';
-      frame.appendChild(iframe);
+    if (!frame.querySelector('iframe,video')) {
+      var el;
+      if (/^https?:\/\//i.test(FAC_VIDEO_URL)) {
+        el = document.createElement('iframe');
+        el.src = FAC_VIDEO_URL;
+        el.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+        el.allowFullscreen = true;
+        el.setAttribute('allowfullscreen', '');
+        el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:none;';
+        el.title = 'BaFull Factory Tour';
+      } else {
+        el = document.createElement('video');
+        el.src = FAC_VIDEO_URL;
+        el.controls = true;
+        el.autoplay = true;
+        el.playsInline = true;
+        el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#000;';
+      }
+      frame.appendChild(el);
     }
-    document.getElementById('fac-vid-modal').classList.add('open');
+    modal.classList.add('open');
     document.body.style.overflow = 'hidden';
   };
   window.closeFacVideo = function(e) {

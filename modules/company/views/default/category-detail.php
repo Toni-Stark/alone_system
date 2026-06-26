@@ -1,6 +1,7 @@
 <?php
 
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
@@ -21,6 +22,18 @@ $childrenNames = $hasChildren
 $catImage = trim((string)($category->image ?? ''));
 
 $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
+
+$productsJson = '[]';
+if (!$hasChildren) {
+    $pdata = [];
+    foreach ($products as $product) {
+        $pdata[] = [
+            'src'   => (string)($product->cover_image ?? ''),
+            'label' => (string)($product->name ?? ''),
+        ];
+    }
+    $productsJson = Json::htmlEncode($pdata);
+}
 ?>
 
 <style>
@@ -41,8 +54,6 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   .bc-list li:last-child{color:var(--fg);font-weight:500;}
 
   /* ── HAS-CHILDREN LAYOUT ─────────────────────────── */
-
-  /* CATEGORY HERO */
   .cat-hero{height:420px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--dark);}
   .cat-hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;}
   .cat-hero-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,14,22,.75) 0%,rgba(10,14,22,.5) 100%);}
@@ -51,7 +62,6 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   .cat-hero-title{font-family:var(--font-d);font-size:clamp(28px,4vw,48px);font-weight:800;color:#fff;line-height:1.1;margin-bottom:10px;}
   .cat-hero-sub{font-size:14px;color:rgba(255,255,255,.55);font-family:var(--font-d);font-weight:500;letter-spacing:.03em;}
 
-  /* SUBCATEGORY PCARD GRID */
   .subcats-section{padding:64px 0 96px;}
   .back-btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-d);font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--border);background:var(--surface);padding:8px 16px;border-radius:6px;transition:color .2s,border-color .2s;margin-bottom:40px;}
   .back-btn:hover{color:var(--accent);border-color:var(--accent);}
@@ -72,8 +82,6 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   .pcard-link svg{flex-shrink:0;}
 
   /* ── LEAF LAYOUT ─────────────────────────────────── */
-
-  /* PRODUCT HEADER */
   .product-header{padding:56px 0 44px;text-align:center;background:var(--surface);}
   .prod-category{font-family:var(--font-d);font-size:.75rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
   .prod-title{font-family:var(--font-d);font-size:clamp(2rem,4vw,3.2rem);font-weight:800;color:var(--fg);line-height:1.1;margin-bottom:18px;}
@@ -81,19 +89,23 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   .prod-meta-item{display:flex;align-items:center;gap:7px;font-size:.85rem;color:var(--muted);}
   .prod-meta-item svg{width:15px;height:15px;color:var(--accent);flex-shrink:0;}
 
-  /* GALLERY */
+  /* JUSTIFIED GALLERY */
   .photo-section{padding:24px 0 80px;background:var(--surface);}
-  .gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:320px;grid-auto-flow:row dense;gap:14px;}
-  @media(max-width:900px){.gallery-grid{grid-template-columns:repeat(2,1fr);grid-auto-rows:240px;}}
-  @media(max-width:520px){.gallery-grid{grid-template-columns:1fr;grid-auto-rows:260px;}}
-  @media(max-width:900px){.gallery-grid .gallery-item{grid-column:auto !important;grid-row:auto !important;}}
-  .gallery-item{position:relative;overflow:hidden;border-radius:10px;cursor:pointer;}
-  .gallery-item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .55s ease;}
-  .gallery-item:hover img{transform:scale(1.06);}
-  .gi-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.58) 0%,transparent 55%);opacity:0;transition:opacity .3s;display:flex;align-items:flex-end;padding:18px;}
-  .gallery-item:hover .gi-overlay{opacity:1;}
-  .gi-label{font-family:var(--font-d);font-size:13px;font-weight:600;color:#fff;letter-spacing:.02em;}
   .empty-gallery{padding:72px 0;text-align:center;color:var(--muted);font-size:.95rem;}
+
+  .gal-row{display:flex;gap:8px;margin-bottom:8px;overflow:hidden;}
+  .gal-row:last-child{margin-bottom:0;}
+  .gal-item{flex:none;overflow:hidden;border-radius:10px;cursor:pointer;position:relative;background:#1a1d24;}
+  .gal-item img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease;}
+  .gal-item:hover img{transform:scale(1.05);}
+  .gal-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.58) 0%,transparent 55%);opacity:0;transition:opacity .25s;display:flex;align-items:flex-end;padding:14px;}
+  .gal-item:hover .gal-overlay{opacity:1;}
+  .gal-label{font-family:var(--font-d);font-size:13px;font-weight:600;color:#fff;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+
+  /* skeleton */
+  #gal-skeleton{display:flex;gap:8px;flex-wrap:wrap;}
+  .gal-skel{height:280px;border-radius:10px;background:linear-gradient(90deg,#e8ecf0 25%,#f4f5f7 50%,#e8ecf0 75%);background-size:400% 100%;animation:skel-shine 1.4s infinite;flex:1 1 220px;}
+  @keyframes skel-shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
 
   /* LIGHTBOX */
   .lightbox{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);backdrop-filter:blur(8px);align-items:center;justify-content:center;}
@@ -107,7 +119,7 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   @media(max-width:600px){.lb-prev{left:8px;} .lb-next{right:8px;}}
   .lb-counter{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.55);font-family:var(--font-d);font-size:12px;letter-spacing:.14em;}
 
-  /* ── SHARED: CONTACT + FOOTER ────────────────────── */
+  /* ── SHARED: CONTACT ────────────────────────────── */
   .contact-s{background:linear-gradient(135deg,#0f1117 0%,#1c2130 100%);padding:80px 0;}
   .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;}
   @media(max-width:900px){.contact-grid{grid-template-columns:1fr;gap:40px;}}
@@ -223,7 +235,7 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
 
 <?php else: ?>
 
-<!-- ══ LEAF: product header + gallery ══ -->
+<!-- ══ LEAF: product header + justified gallery ══ -->
 
 <div class="product-header">
   <div class="wrap">
@@ -253,21 +265,12 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
     <?php if (empty($products)): ?>
       <div class="empty-gallery">No products in this category yet. <a href="<?= Html::encode(Url::to(['/company/default/products'])) ?>" style="color:var(--accent)">← Back to Products</a></div>
     <?php else: ?>
-      <div class="gallery-grid" id="gallery">
-        <?php foreach ($products as $product): ?>
-          <div class="gallery-item"
-               data-src="<?= Html::encode((string)($product->cover_image ?? '')) ?>"
-               data-label="<?= Html::encode((string)($product->name ?? '')) ?>"
-               data-layout="<?= Html::encode((string)($product->layout_flag ?: '1x1')) ?>">
-            <img src="<?= Html::encode((string)($product->cover_image ?? '')) ?>"
-                 alt="<?= Html::encode((string)($product->name ?? '')) ?>"
-                 loading="lazy">
-            <div class="gi-overlay">
-              <span class="gi-label"><?= Html::encode((string)($product->name ?? '')) ?></span>
-            </div>
-          </div>
-        <?php endforeach; ?>
+      <div id="gal-skeleton">
+        <div class="gal-skel"></div>
+        <div class="gal-skel"></div>
+        <div class="gal-skel"></div>
       </div>
+      <div id="gal-wrap" style="display:none;"></div>
     <?php endif; ?>
   </div>
 </section>
@@ -324,66 +327,153 @@ $this->title = $catName . ' | BAFULL Home Building Materials Co., Ltd';
   </div>
 </section>
 
-
-<?php if (!$hasChildren): ?>
+<?php if (!$hasChildren && !empty($products)): ?>
 <script>
 (function () {
-  var LAYOUT_MAP = {
-    '1x1': {col: 1, row: 1},
-    '2x1': {col: 2, row: 1},
-    '3x1': {col: 3, row: 1},
-    '1x2': {col: 1, row: 2},
-    '1x3': {col: 1, row: 3}
-  };
-  var items = document.querySelectorAll('.gallery-item');
-  items.forEach(function (el) {
-    var layout = LAYOUT_MAP[el.dataset.layout] || {col: 1, row: 1};
-    el.style.gridColumn = 'span ' + layout.col;
-    el.style.gridRow    = 'span ' + layout.row;
-  });
+  var IMAGES   = <?= $productsJson ?>;
+  var ROW_H    = 280;
+  var GAP      = 8;
+  var galWrap  = document.getElementById('gal-wrap');
+  var skeleton = document.getElementById('gal-skeleton');
 
+  // ── lightbox ──────────────────────────────────────
   var lightbox  = document.getElementById('lightbox');
   var lbImg     = document.getElementById('lb-img');
   var lbCounter = document.getElementById('lb-counter');
-  var lbClose   = document.getElementById('lb-close');
-  var lbPrev    = document.getElementById('lb-prev');
-  var lbNext    = document.getElementById('lb-next');
-
-  if (!lightbox) { return; }
-
-  var photos = Array.from(items).map(function (el) {
-    return { src: el.dataset.src || '', label: el.dataset.label || '' };
-  });
-  var cur = 0;
+  var galItems  = [];
+  var cur       = 0;
 
   function openAt(idx) {
-    cur = (idx + photos.length) % photos.length;
-    lbImg.src = photos[cur].src;
-    lbImg.alt = photos[cur].label;
-    lbCounter.textContent = (cur + 1) + ' / ' + photos.length;
+    cur = (idx + galItems.length) % galItems.length;
+    lbImg.src = galItems[cur].dataset.src;
+    lbImg.alt = galItems[cur].dataset.label || '';
+    lbCounter.textContent = (cur + 1) + ' / ' + galItems.length;
     lightbox.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
-
-  function close() {
+  function closeLb() {
     lightbox.classList.remove('open');
     document.body.style.overflow = '';
     lbImg.src = '';
   }
-
-  items.forEach(function (el, i) {
-    el.addEventListener('click', function () { openAt(i); });
+  document.getElementById('lb-close').addEventListener('click', closeLb);
+  document.getElementById('lb-prev').addEventListener('click', function () { openAt(cur - 1); });
+  document.getElementById('lb-next').addEventListener('click', function () { openAt(cur + 1); });
+  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) closeLb(); });
+  document.addEventListener('keydown', function (e) {
+    if (!lightbox.classList.contains('open')) return;
+    if (e.key === 'Escape')     closeLb();
+    if (e.key === 'ArrowLeft')  openAt(cur - 1);
+    if (e.key === 'ArrowRight') openAt(cur + 1);
   });
 
-  lbClose.addEventListener('click', close);
-  lbPrev.addEventListener('click', function () { openAt(cur - 1); });
-  lbNext.addEventListener('click', function () { openAt(cur + 1); });
-  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) { close(); } });
-  document.addEventListener('keydown', function (e) {
-    if (!lightbox.classList.contains('open')) { return; }
-    if (e.key === 'Escape')     { close(); }
-    if (e.key === 'ArrowLeft')  { openAt(cur - 1); }
-    if (e.key === 'ArrowRight') { openAt(cur + 1); }
+  // ── justified layout ──────────────────────────────
+  function layout(imgs) {
+    var W = galWrap.clientWidth;
+    if (W <= 0) return;
+    galWrap.innerHTML = '';
+    galItems = [];
+
+    var scaled = imgs.map(function (img) {
+      return Object.assign({}, img, { sw: img.w / img.h * ROW_H });
+    });
+
+    var row = [], accW = 0;
+
+    function flush(isLast) {
+      if (!row.length) return;
+      var n = row.length, gaps = (n - 1) * GAP;
+      var rowH, scale;
+      if (isLast) { rowH = ROW_H; scale = 1; }
+      else { scale = (W - gaps) / accW; rowH = Math.round(ROW_H * scale); }
+
+      var rowDiv = document.createElement('div');
+      rowDiv.className = 'gal-row';
+      rowDiv.style.height = rowH + 'px';
+
+      var usedW = 0;
+      row.forEach(function (img, idx) {
+        var isLastItem = idx === n - 1;
+        var div = document.createElement('div');
+        div.className = 'gal-item';
+        div.dataset.src   = img.src;
+        div.dataset.label = img.label || '';
+
+        if (!isLast && isLastItem) {
+          div.style.flex = '1';
+        } else {
+          var w = isLastItem ? Math.max(1, W - gaps - usedW) : Math.round(img.sw * scale);
+          div.style.width = w + 'px';
+          usedW += w;
+        }
+
+        var el = document.createElement('img');
+        el.src = img.src; el.alt = img.label || ''; el.loading = 'lazy';
+
+        var overlay = document.createElement('div');
+        overlay.className = 'gal-overlay';
+        var lbl = document.createElement('span');
+        lbl.className = 'gal-label';
+        lbl.textContent = img.label || '';
+        overlay.appendChild(lbl);
+
+        div.appendChild(el);
+        div.appendChild(overlay);
+
+        var itemIdx = galItems.length;
+        div.addEventListener('click', function () { openAt(itemIdx); });
+        galItems.push(div);
+        rowDiv.appendChild(div);
+      });
+
+      galWrap.appendChild(rowDiv);
+      row = []; accW = 0;
+    }
+
+    scaled.forEach(function (img) {
+      row.push(img);
+      accW += img.sw;
+      if (accW + (row.length - 1) * GAP >= W) flush(false);
+    });
+    flush(true);
+  }
+
+  // ── preload to get natural dimensions ─────────────
+  var loaded = new Array(IMAGES.length);
+  var done   = 0;
+
+  function tryLayout() {
+    done++;
+    if (done === IMAGES.length) {
+      skeleton.style.display = 'none';
+      galWrap.style.display  = '';
+      layout(loaded);
+    }
+  }
+
+  if (IMAGES.length === 0) {
+    skeleton.style.display = 'none';
+  } else {
+    IMAGES.forEach(function (img, i) {
+      var el = new Image();
+      el.onload = function () {
+        loaded[i] = Object.assign({}, img, { w: el.naturalWidth || 4, h: el.naturalHeight || 3 });
+        tryLayout();
+      };
+      el.onerror = function () {
+        loaded[i] = Object.assign({}, img, { w: 4, h: 3 });
+        tryLayout();
+      };
+      el.src = img.src;
+    });
+  }
+
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (loaded.every(Boolean)) layout(loaded);
+    }, 120);
   });
 })();
 </script>

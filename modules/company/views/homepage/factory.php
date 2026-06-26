@@ -121,6 +121,12 @@ $configImgFields = [
                 <button type="button" class="btn btn-primary btn-sm ml-auto" id="fi-info-save-btn">保存</button>
             </div>
             <div id="fi-config-alert" class="alert" style="display:none"></div>
+            <div class="form-group mb-3">
+                <label class="text-muted mb-1" style="font-size:.8rem;">首页视频链接（YouTube Embed URL）</label>
+                <input type="text" class="form-control form-control-sm" id="fi-video-url"
+                       value="<?= Html::encode((string)($model->video_url ?? '')) ?>"
+                       placeholder="https://www.youtube.com/embed/XXXXXXXXXXX">
+            </div>
             <div class="row">
                 <?php foreach ($configImgFields as $f):
                     $src = (string)($model->{$f['field']} ?? '');
@@ -344,6 +350,7 @@ $this->registerJs(<<<JS
         var self = this;
         self.disabled = true;
         postJSON(CFG.infoSaveUrl, {
+            'FactoryInfo[video_url]':    document.getElementById('fi-video-url').value,
             'FactoryInfo[intro_image]':  document.getElementById('fi-intro-image').value,
             'FactoryInfo[side_image_1]': document.getElementById('fi-side-image-1').value,
             'FactoryInfo[side_image_2]': document.getElementById('fi-side-image-2').value,
