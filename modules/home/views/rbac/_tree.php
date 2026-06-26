@@ -15,7 +15,7 @@ $modalMode = $modalMode ?? false;
 ?>
 <?php if (empty($nodes)): ?>
     <?php if ($level === 0): ?>
-        <div class="admin-empty-state">暂无部门。</div>
+        <div class="admin-empty-state">No departments yet.</div>
     <?php endif; ?>
 <?php else: ?>
     <div class="<?= $level === 0 ? 'rbac-tree ' : '' ?>list-group">
@@ -36,20 +36,20 @@ $modalMode = $modalMode ?? false;
                         <?php if ($modalMode): ?>
                             <button type="button"
                                     class="btn btn-outline-primary btn-sm mr-1 mb-1 dept-add-child-btn"
-                                    data-pid="<?= $id ?>">新增子部门</button>
+                                    data-pid="<?= $id ?>">Add Sub-department</button>
                             <button type="button"
                                     class="btn btn-outline-secondary btn-sm mr-1 mb-1 dept-edit-btn"
-                                    data-id="<?= $id ?>">编辑</button>
+                                    data-id="<?= $id ?>">Edit</button>
                         <?php else: ?>
                             <a class="btn btn-outline-primary btn-sm mr-1 mb-1"
-                               href="<?= Html::encode($rbacUrl('create', ['pid' => $id])) ?>">新增子部门</a>
+                               href="<?= Html::encode($rbacUrl('create', ['pid' => $id])) ?>">Add Sub-department</a>
                             <a class="btn btn-outline-secondary btn-sm mr-1 mb-1"
-                               href="<?= Html::encode($rbacUrl('update', ['id' => $id])) ?>">编辑</a>
+                               href="<?= Html::encode($rbacUrl('update', ['id' => $id])) ?>">Edit</a>
                         <?php endif; ?>
                         <?= Html::beginForm($rbacRoute('status', ['id' => $id]), 'post', ['class' => 'd-inline-block mb-1']) ?>
                             <?= Html::hiddenInput('status', $isActive ? Department::STATUS_INACTIVE : Department::STATUS_ACTIVE) ?>
                             <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>">
-                                <?= Html::encode($isActive ? '停用' : '恢复') ?>
+                                <?= Html::encode($isActive ? 'Disable' : 'Enable') ?>
                             </button>
                         <?= Html::endForm() ?>
                     </div>

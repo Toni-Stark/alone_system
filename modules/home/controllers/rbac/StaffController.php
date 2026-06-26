@@ -74,7 +74,7 @@ class StaffController extends BaseController
             'staffList' => $staffList,
             'filters' => $filters,
             'departmentOptions' => $this->departmentOptions(true),
-            'statusOptions' => ['' => '全部状态'] + RbacDefaults::statusMap(),
+            'statusOptions' => ['' => 'All Status'] + RbacDefaults::statusMap(),
             'roleNames' => $roleNames,
             'wechatBindMap' => $wechatBindMap,
             'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
@@ -394,7 +394,7 @@ class StaffController extends BaseController
             ->asArray()
             ->all();
 
-        $options = $withAll ? [0 => '全部部门'] : ['' => '请选择部门'];
+        $options = $withAll ? [0 => 'All Departments'] : ['' => 'Select Department'];
         $this->appendDepartmentOptions(TreeHelper::buildDepartmentTree($rows), $options);
 
         return $options;

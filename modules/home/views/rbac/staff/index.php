@@ -15,7 +15,7 @@ use yii\helpers\Json;
 /** @var callable $rbacRoute */
 /** @var callable $rbacUrl */
 
-$this->title = '员工管理';
+$this->title = 'Staff Members';
 $success = Yii::$app->session->getFlash('success');
 $error   = Yii::$app->session->getFlash('error');
 
@@ -46,40 +46,40 @@ $jsConfig = Json::htmlEncode([
     <div class="col-lg-12">
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
-                <h3 class="card-title mb-0">员工列表</h3>
+                <h3 class="card-title mb-0">Staff List</h3>
                 <div class="admin-card-actions">
                     <button type="button" class="btn btn-primary btn-sm" id="staff-add-btn">
-                        <i class="fas fa-plus mr-1"></i>新增员工
+                        <i class="fas fa-plus mr-1"></i>Add Staff
                     </button>
                 </div>
             </div>
             <div class="card-body">
                 <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'admin-filter-toolbar']) ?>
                     <div class="form-group">
-                        <label class="sr-only" for="staff-filter-keyword">昵称 / 手机号</label>
+                        <label class="sr-only" for="staff-filter-keyword">Nickname / Phone</label>
                         <?= Html::textInput('keyword', (string)$filters['keyword'], [
                             'class' => 'form-control',
                             'id' => 'staff-filter-keyword',
-                            'placeholder' => '昵称 / 手机号',
+                            'placeholder' => 'Nickname / Phone',
                         ]) ?>
                     </div>
                     <div class="form-group">
-                        <label class="sr-only" for="staff-filter-dept">部门</label>
+                        <label class="sr-only" for="staff-filter-dept">Department</label>
                         <?= Html::dropDownList('dept_id', (int)$filters['dept_id'], $departmentOptions, [
                             'class' => 'form-control',
                             'id' => 'staff-filter-dept',
                         ]) ?>
                     </div>
                     <div class="form-group">
-                        <label class="sr-only" for="staff-filter-status">状态</label>
+                        <label class="sr-only" for="staff-filter-status">Status</label>
                         <?= Html::dropDownList('status', (string)$filters['status'], $statusOptions, [
                             'class' => 'form-control',
                             'id' => 'staff-filter-status',
                         ]) ?>
                     </div>
                     <div class="form-group">
-                        <?= Html::submitButton('<i class="fas fa-search mr-1"></i>筛选', ['class' => 'btn btn-secondary']) ?>
-                        <?= Html::a('<i class="fas fa-undo mr-1"></i>重置', $rbacRoute('index'), ['class' => 'btn btn-link']) ?>
+                        <?= Html::submitButton('<i class="fas fa-search mr-1"></i>Filter', ['class' => 'btn btn-secondary']) ?>
+                        <?= Html::a('<i class="fas fa-undo mr-1"></i>Reset', $rbacRoute('index'), ['class' => 'btn btn-link']) ?>
                     </div>
                 <?= Html::endForm() ?>
 
@@ -88,21 +88,21 @@ $jsConfig = Json::htmlEncode([
                         <thead>
                         <tr>
                             <th style="width:70px;">ID</th>
-                            <th>昵称</th>
-                            <th>手机号</th>
-                            <th>登录名</th>
-                            <th>部门</th>
-                            <th>岗位</th>
-                            <th>直属上级</th>
-                            <th style="width:100px;">微信绑定</th>
-                            <th style="width:90px;">状态</th>
-                            <th style="width:190px;">操作</th>
+                            <th>Nickname</th>
+                            <th>Phone</th>
+                            <th>Login Name</th>
+                            <th>Department</th>
+                            <th>Role</th>
+                            <th>Supervisor</th>
+                            <th style="width:100px;">WeChat</th>
+                            <th style="width:90px;">Status</th>
+                            <th style="width:190px;">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
                         <?php if (!$staffList): ?>
                             <tr>
-                                <td colspan="10" class="admin-empty-state">暂无员工。</td>
+                                <td colspan="10" class="admin-empty-state">No staff members found.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($staffList as $staff): ?>
@@ -121,7 +121,7 @@ $jsConfig = Json::htmlEncode([
                                 <td class="admin-long-text-cell"><?= Html::encode($staff->superior ? (string)$staff->superior->nickname : '-') ?></td>
                                 <td class="admin-nowrap-cell">
                                     <span class="badge admin-status-badge <?= !empty($wechatBindMap[$staffId]) ? 'badge-success is-active' : 'badge-secondary is-muted' ?>">
-                                        <?= Html::encode(!empty($wechatBindMap[$staffId]) ? '已绑定' : '未绑定') ?>
+                                        <?= Html::encode(!empty($wechatBindMap[$staffId]) ? 'Bound' : 'Unbound') ?>
                                     </span>
                                 </td>
                                 <td class="admin-nowrap-cell"><?= $this->render('../_status', ['status' => (int)$staff->status]) ?></td>
@@ -129,17 +129,17 @@ $jsConfig = Json::htmlEncode([
                                     <div class="d-flex flex-wrap align-items-center">
                                         <button type="button"
                                                 class="btn btn-outline-secondary btn-sm mr-1 mb-1 staff-edit-btn"
-                                                data-id="<?= $staffId ?>">编辑</button>
+                                                data-id="<?= $staffId ?>">Edit</button>
                                         <button type="button"
                                                 class="btn btn-sm mr-1 mb-1 staff-status-btn <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>"
                                                 data-id="<?= $staffId ?>"
                                                 data-target-status="<?= $isActive ? RbacDefaults::STATUS_INACTIVE : RbacDefaults::STATUS_ACTIVE ?>"
-                                                data-label="<?= Html::encode($isActive ? '禁用' : '启用') ?>">
-                                            <?= Html::encode($isActive ? '禁用' : '启用') ?>
+                                                data-label="<?= Html::encode($isActive ? 'Disable' : 'Enable') ?>">
+                                            <?= Html::encode($isActive ? 'Disable' : 'Enable') ?>
                                         </button>
                                         <button type="button"
                                                 class="btn btn-outline-secondary btn-sm mr-1 mb-1 staff-reset-pwd-btn"
-                                                data-id="<?= $staffId ?>">重置密码</button>
+                                                data-id="<?= $staffId ?>">Reset Password</button>
                                     </div>
                                 </td>
                             </tr>
@@ -157,24 +157,24 @@ $jsConfig = Json::htmlEncode([
     <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="staff-modal-title">新增员工</h5>
+                <h5 class="modal-title" id="staff-modal-title">Add Staff</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
                 <div id="staff-modal-alert" class="alert alert-danger" style="display:none;"></div>
                 <div class="alert alert-info" style="font-size:.85rem;">
-                    新增员工必须设置密码；编辑时密码留空则保持不变。直属上级不能选择当前员工或其下级员工。
+                    Password is required for new staff; leave blank when editing to keep the current password. The supervisor cannot be the staff member themselves or their subordinates.
                 </div>
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>昵称 <span class="text-danger">*</span></label>
+                            <label>Nickname <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="sf-nickname" maxlength="50">
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>手机号 <span class="text-danger">*</span></label>
+                            <label>Phone <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="sf-mobile" maxlength="20">
                         </div>
                     </div>
@@ -182,66 +182,66 @@ $jsConfig = Json::htmlEncode([
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>登录名 <span class="text-danger">*</span></label>
+                            <label>Login Name <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="sf-login-name" maxlength="50">
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>邮箱</label>
+                            <label>Email</label>
                             <input type="email" class="form-control" id="sf-email" maxlength="100">
                         </div>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label id="sf-pwd-label">密码 <span class="text-danger">*</span></label>
+                    <label id="sf-pwd-label">Password <span class="text-danger">*</span></label>
                     <input type="password" class="form-control" id="sf-password" maxlength="50"
-                           autocomplete="new-password" placeholder="请输入至少 6 位密码">
+                           autocomplete="new-password" placeholder="Enter at least 6 characters">
                 </div>
                 <div class="row">
                     <div class="col-md-4">
                         <div class="form-group">
-                            <label>性别</label>
+                            <label>Gender</label>
                             <select class="form-control" id="sf-sex">
-                                <option value="0">未知</option>
-                                <option value="1">男</option>
-                                <option value="2">女</option>
+                                <option value="0">Unknown</option>
+                                <option value="1">Male</option>
+                                <option value="2">Female</option>
                             </select>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
-                            <label>部门</label>
+                            <label>Department</label>
                             <select class="form-control" id="sf-dept-id"></select>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
-                            <label>直属上级</label>
+                            <label>Supervisor</label>
                             <select class="form-control" id="sf-superior-id"></select>
                         </div>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>授权应用</label>
+                    <label>Authorized Apps</label>
                     <div id="sf-app-list" class="admin-form-check-list border rounded p-2"
                          style="min-height:40px;">
-                        <div class="text-muted">加载中…</div>
+                        <div class="text-muted">Loading…</div>
                     </div>
-                    <small class="form-text text-muted">授权应用用于控制员工可登录和切换的应用；不会自动绑定岗位。</small>
+                    <small class="form-text text-muted">Authorized apps control which apps the staff member can log into and switch between; roles are not automatically assigned.</small>
                 </div>
                 <div class="form-group mb-0">
-                    <label>当前应用岗位</label>
+                    <label>Roles (Current App)</label>
                     <div id="sf-role-list" class="admin-form-check-list border rounded p-2"
                          style="min-height:40px;">
-                        <div class="text-muted">加载中…</div>
+                        <div class="text-muted">Loading…</div>
                     </div>
-                    <small class="form-text text-muted">仅绑定当前 RBAC 管理应用上下文内的岗位，并按所属部门过滤。</small>
+                    <small class="form-text text-muted">Only roles in the current RBAC context, filtered by department.</small>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="staff-save-btn">保存</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="staff-save-btn">Save</button>
             </div>
         </div>
     </div>
@@ -252,16 +252,16 @@ $jsConfig = Json::htmlEncode([
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">重置密码成功</h5>
+                <h5 class="modal-title">Password Reset Successful</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
-                <p class="mb-1">新密码为：</p>
+                <p class="mb-1">New password:</p>
                 <p class="font-weight-bold text-center" id="staff-new-pwd" style="font-size:1.3rem;letter-spacing:.1em;"></p>
-                <small class="text-muted">请将新密码告知员工，密码仅此一次显示。</small>
+                <small class="text-muted">Please share this password with the staff member. It will only be shown once.</small>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -332,7 +332,7 @@ $this->registerJs(<<<JS
         var sel = {};
         selectedIds.forEach(function (id) { sel[id] = true; });
         if (!apps.length) {
-            appList.innerHTML = '<div class="text-muted">暂无可用应用。</div>';
+            appList.innerHTML = '<div class="text-muted">No applications available.</div>';
             return;
         }
         appList.innerHTML = apps.map(function (app) {
@@ -347,7 +347,7 @@ $this->registerJs(<<<JS
         var sel = {};
         selectedIds.forEach(function (id) { sel[id] = true; });
         if (!roles.length) {
-            roleList.innerHTML = '<div class="text-muted">暂无可绑定岗位。</div>';
+            roleList.innerHTML = '<div class="text-muted">No roles available.</div>';
             return;
         }
         roleList.innerHTML = roles.map(function (r) {
@@ -383,19 +383,19 @@ $this->registerJs(<<<JS
         document.getElementById('sf-email').value      = '';
         pwdInp.value = '';
         document.getElementById('sf-sex').value = '0';
-        deptSel.innerHTML     = '<option>加载中…</option>';
-        document.getElementById('sf-superior-id').innerHTML = '<option>加载中…</option>';
-        appList.innerHTML  = '<div class="text-muted">加载中…</div>';
-        roleList.innerHTML = '<div class="text-muted">加载中…</div>';
+        deptSel.innerHTML     = '<option>Loading…</option>';
+        document.getElementById('sf-superior-id').innerHTML = '<option>Loading…</option>';
+        appList.innerHTML  = '<div class="text-muted">Loading…</div>';
+        roleList.innerHTML = '<div class="text-muted">Loading…</div>';
 
         if (id > 0) {
-            titleEl.textContent = '编辑员工';
-            pwdLbl.innerHTML    = '密码 <small class="text-muted font-weight-normal">（留空则不修改）</small>';
-            pwdInp.placeholder  = '留空则不修改密码';
+            titleEl.textContent = 'Edit Staff';
+            pwdLbl.innerHTML    = 'Password <small class="text-muted font-weight-normal">(leave blank to keep current)</small>';
+            pwdInp.placeholder  = 'Leave blank to keep current password';
         } else {
-            titleEl.textContent = '新增员工';
-            pwdLbl.innerHTML    = '密码 <span class="text-danger">*</span>';
-            pwdInp.placeholder  = '请输入至少 6 位密码';
+            titleEl.textContent = 'Add Staff';
+            pwdLbl.innerHTML    = 'Password <span class="text-danger">*</span>';
+            pwdInp.placeholder  = 'Enter at least 6 characters';
         }
 
         \$(modal).modal('show');
@@ -403,7 +403,7 @@ $this->registerJs(<<<JS
         fetch(CFG.dataUrl + '?id=' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json(); })
             .then(function (d) {
-                if (!d.success) { showAlert(d.message || '加载失败'); return; }
+                if (!d.success) { showAlert(d.message || 'Load failed'); return; }
                 var s    = d.staff;
                 var opts = d.options;
 
@@ -419,7 +419,7 @@ $this->registerJs(<<<JS
                 buildRoleList(opts.roles, s.role_ids);
                 filterRoles();
             })
-            .catch(function () { showAlert('加载数据失败，请关闭后重试。'); });
+            .catch(function () { showAlert('Failed to load data, please close and try again.'); });
     }
 
     document.getElementById('staff-add-btn').addEventListener('click', function () {
@@ -463,32 +463,32 @@ $this->registerJs(<<<JS
                 \$(modal).modal('hide');
                 window.location.reload();
             } else {
-                showAlert(d.message || '保存失败');
+                showAlert(d.message || 'Save failed');
             }
         })
-        .catch(function () { self.disabled = false; showAlert('请求失败，请重试。'); });
+        .catch(function () { self.disabled = false; showAlert('Request failed, please retry.'); });
     });
 
     // 状态切换
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('.staff-status-btn');
         if (!btn) { return; }
-        var label = btn.getAttribute('data-label') || '切换';
-        if (!window.confirm('确认' + label + '该员工？')) { return; }
+        var label = btn.getAttribute('data-label') || 'Toggle';
+        if (!window.confirm('Confirm ' + label + ' this staff member?')) { return; }
         var id     = btn.getAttribute('data-id');
         var status = btn.getAttribute('data-target-status');
         var url    = CFG.statusUrl.replace('__ID__', id);
         btn.disabled = true;
         postJSON(url, { status: status })
             .then(function () { window.location.reload(); })
-            .catch(function () { btn.disabled = false; alert('请求失败，请重试。'); });
+            .catch(function () { btn.disabled = false; alert('Request failed, please retry.'); });
     });
 
     // 重置密码
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('.staff-reset-pwd-btn');
         if (!btn) { return; }
-        if (!window.confirm('确认重置该员工密码？')) { return; }
+        if (!window.confirm('Confirm reset password for this staff member?')) { return; }
         var id  = btn.getAttribute('data-id');
         var url = CFG.resetPwdUrl.replace('__ID__', id);
         btn.disabled = true;
@@ -499,10 +499,10 @@ $this->registerJs(<<<JS
                     document.getElementById('staff-new-pwd').textContent = d.password || '';
                     \$(pwdModal).modal('show');
                 } else {
-                    alert(d.message || '重置密码失败');
+                    alert(d.message || 'Password reset failed');
                 }
             })
-            .catch(function () { btn.disabled = false; alert('请求失败，请重试。'); });
+            .catch(function () { btn.disabled = false; alert('Request failed, please retry.'); });
     });
 })(window.jQuery);
 JS);

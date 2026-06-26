@@ -71,9 +71,9 @@
         var url = $department.data('role-url');
 
         clearMessage();
-        resetAuthorization('请选择岗位。');
+        resetAuthorization('Please select a role.');
         $role.empty();
-        appendOption($role, '', department_id ? '加载中...' : '请先选择部门');
+        appendOption($role, '', department_id ? 'Loading...' : 'Select a department first');
 
         if (!department_id || !url) {
             return;
@@ -84,13 +84,13 @@
             var labels = buildRoleLabels(roles);
 
             $role.empty();
-            appendOption($role, '', roles.length ? '请选择岗位' : '该部门暂无岗位');
+            appendOption($role, '', roles.length ? 'Select a role' : 'No roles in this department');
             roles.forEach(function (role) {
                 appendOption($role, role.id, labels[role.id] || role.name);
             });
         }).fail(function () {
             $role.empty();
-            appendOption($role, '', '岗位加载失败');
+            appendOption($role, '', 'Failed to load roles');
         });
     }
 
@@ -101,16 +101,16 @@
 
         clearMessage();
         if (!role_id || !url) {
-            resetAuthorization('请选择岗位。');
+            resetAuthorization('Please select a role.');
             return;
         }
 
-        $('#auth-action-tree').html('<div class="text-muted">权限加载中...</div>');
+        $('#auth-action-tree').html('<div class="text-muted">Loading permissions...</div>');
         $('#auth-save-button').prop('disabled', true);
 
         $.getJSON(url, {role_id: role_id}).done(function (response) {
             if (!response || response.code !== 0) {
-                resetAuthorization(response && response.message ? response.message : '权限加载失败。');
+                resetAuthorization(response && response.message ? response.message : 'Failed to load permissions.');
                 return;
             }
 
@@ -121,7 +121,7 @@
             renderStaff(data.staff || []);
             $('#auth-save-button').prop('disabled', false);
         }).fail(function () {
-            resetAuthorization('权限加载失败。');
+            resetAuthorization('Failed to load permissions.');
         });
     }
 
@@ -140,8 +140,8 @@
     function resetAuthorization(message) {
         state.checked = {};
         state.tree = [];
-        $('#auth-action-tree').html('<div class="text-muted">' + html(message || '暂无权限。') + '</div>');
-        $('#auth-staff-list').html('<div class="list-group-item text-muted">请选择岗位。</div>');
+        $('#auth-action-tree').html('<div class="text-muted">' + html(message || 'No permissions.') + '</div>');
+        $('#auth-staff-list').html('<div class="list-group-item text-muted">Please select a role.</div>');
         $('#auth-save-button').prop('disabled', true);
         updateCheckedCount();
     }
@@ -151,21 +151,21 @@
         var output = [];
 
         if (!tree.length) {
-            $tree.html('<div class="text-muted">暂无可授权权限。</div>');
+            $tree.html('<div class="text-muted">No permissions available.</div>');
             updateCheckedCount();
             return;
         }
 
         tree.forEach(function (level1, level1Index) {
             output.push('<div class="border rounded mb-3 auth-level1">');
-            output.push('<div class="bg-light px-3 py-2 font-weight-bold">' + html(level1.label || level1.name || ('分组 ' + (level1Index + 1))) + '</div>');
+            output.push('<div class="bg-light px-3 py-2 font-weight-bold">' + html(level1.label || level1.name || ('Group ' + (level1Index + 1))) + '</div>');
             output.push('<div class="p-3">');
             (level1.children || []).forEach(function (level2, level2Index) {
                 var groupId = 'auth-group-' + level1Index + '-' + level2Index;
                 output.push('<div class="mb-3 auth-level2">');
                 output.push('<div class="custom-control custom-checkbox mb-2">');
                 output.push('<input type="checkbox" class="custom-control-input auth-group-check" id="' + groupId + '">');
-                output.push('<label class="custom-control-label font-weight-bold" for="' + groupId + '">' + html(level2.label || level2.name || '未分组') + '</label>');
+                output.push('<label class="custom-control-label font-weight-bold" for="' + groupId + '">' + html(level2.label || level2.name || 'Ungrouped') + '</label>');
                 output.push('</div>');
                 output.push('<div class="pl-4">');
                 (level2.children || []).forEach(function (action) {
@@ -191,7 +191,7 @@
         output.push('<div class="custom-control custom-checkbox mb-2 auth-action-item">');
         output.push('<input type="checkbox" class="custom-control-input auth-action-check" name="action_ids[]" value="' + id + '" id="auth-action-' + id + '"' + checked + '>');
         output.push('<label class="custom-control-label" for="auth-action-' + id + '">');
-        output.push('<span class="font-weight-bold">' + html(action.title || ('权限 ' + id)) + '</span>');
+        output.push('<span class="font-weight-bold">' + html(action.title || ('Permission ' + id)) + '</span>');
         output.push('<span class="text-muted small ml-2">ID: ' + id + '</span>');
         output.push('</label>');
         if (urls.length) {
@@ -210,13 +210,13 @@
         var output = [];
 
         if (!staff.length) {
-            $('#auth-staff-list').html('<div class="list-group-item text-muted">当前岗位暂无有效员工。</div>');
+            $('#auth-staff-list').html('<div class="list-group-item text-muted">No active staff in this role.</div>');
             return;
         }
 
         staff.forEach(function (item) {
             output.push('<div class="list-group-item">');
-            output.push('<div class="font-weight-bold">' + html(item.nickname || item.login_name || ('员工 ' + item.uid)) + '</div>');
+            output.push('<div class="font-weight-bold">' + html(item.nickname || item.login_name || ('Staff ' + item.uid)) + '</div>');
             output.push('<div class="small text-muted">' + html(item.department_name || '-') + ' / ' + html(item.mobile || '-') + '</div>');
             output.push('</div>');
         });
@@ -240,7 +240,7 @@
         var count = $('.auth-action-check:checked').length;
         $('#auth-checked-count')
             .data('checked', count)
-            .text('已选 ' + count + ' 个权限。');
+            .text(count + ' permission(s) selected.');
     }
 
     function saveAuthorization() {
@@ -255,11 +255,11 @@
         });
 
         if (!role_id || !url) {
-            showMessage('danger', '请选择岗位。');
+            showMessage('danger', 'Please select a role.');
             return;
         }
 
-        $('#auth-save-button').prop('disabled', true).text('保存中...');
+        $('#auth-save-button').prop('disabled', true).text('Saving...');
         $.ajax({
             url: url,
             type: 'POST',
@@ -267,16 +267,16 @@
             data: payload
         }).done(function (response) {
             if (response && response.code === 0) {
-                showMessage('success', response.message || '岗位授权保存成功。');
+                showMessage('success', response.message || 'Permissions saved successfully.');
                 state.checked = checkedMap(action_ids);
                 return;
             }
 
-            showMessage('danger', response && response.message ? response.message : '岗位授权保存失败。');
+            showMessage('danger', response && response.message ? response.message : 'Failed to save permissions.');
         }).fail(function () {
-            showMessage('danger', '岗位授权保存失败。');
+            showMessage('danger', 'Failed to save permissions.');
         }).always(function () {
-            $('#auth-save-button').prop('disabled', false).text('保存授权');
+            $('#auth-save-button').prop('disabled', false).text('Save Permissions');
         });
     }
 

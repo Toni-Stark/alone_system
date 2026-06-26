@@ -395,7 +395,7 @@ class RoleController extends BaseController
             ->asArray()
             ->all();
 
-        $options = ['' => '请选择部门'];
+        $options = ['' => 'Select Department'];
         $this->appendDepartmentOptions(TreeHelper::buildDepartmentTree($rows), $options);
 
         return $options;

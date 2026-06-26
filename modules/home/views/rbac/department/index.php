@@ -9,7 +9,7 @@ use yii\helpers\Json;
 /** @var callable $rbacRoute */
 /** @var callable $rbacUrl */
 
-$this->title = '部门管理';
+$this->title = 'Departments';
 $success = Yii::$app->session->getFlash('success');
 $error   = Yii::$app->session->getFlash('error');
 
@@ -52,16 +52,16 @@ CSS, [], 'rbac-tree-narrow-wrap');
     <div class="col-lg-10">
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
-                <h3 class="card-title mb-0">部门层级</h3>
+                <h3 class="card-title mb-0">Department Hierarchy</h3>
                 <div class="admin-card-actions">
                     <button type="button" class="btn btn-primary btn-sm" id="dept-add-btn">
-                        <i class="fas fa-plus mr-1"></i>新增部门
+                        <i class="fas fa-plus mr-1"></i>Add Department
                     </button>
                 </div>
             </div>
             <div class="card-body">
                 <div class="rbac-tree-node__meta mb-3">
-                    共 <?= Html::encode((string)count($departments)) ?> 个部门。停用部门前必须先处理有效子部门；恢复子部门前父级部门必须有效。
+                    Total <?= Html::encode((string)count($departments)) ?> department(s). To disable a department, first handle its active sub-departments; to restore a sub-department, its parent must be active.
                 </div>
                 <?= $this->render('../_tree', [
                     'nodes'      => $departmentTree,
@@ -80,26 +80,26 @@ CSS, [], 'rbac-tree-narrow-wrap');
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="dept-modal-title">新增部门</h5>
+                <h5 class="modal-title" id="dept-modal-title">Add Department</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
                 <div id="dept-modal-alert" class="alert alert-danger" style="display:none;"></div>
                 <div class="alert alert-info" style="font-size:.85rem;">
-                    父级部门只能选择有效部门；不能把自身或自身子部门设置为父级部门。
+                    Only active departments can be selected as parent; a department cannot be its own parent or ancestor.
                 </div>
                 <div class="form-group">
-                    <label>部门名称 <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="dept-name" maxlength="50" placeholder="请输入部门名称">
+                    <label>Department Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="dept-name" maxlength="50" placeholder="Enter department name">
                 </div>
                 <div class="form-group mb-0">
-                    <label>父级部门</label>
+                    <label>Parent Department</label>
                     <select class="form-control" id="dept-pid"></select>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary btn-sm" id="dept-save-btn">保存</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" id="dept-save-btn">Save</button>
             </div>
         </div>
     </div>
@@ -155,15 +155,15 @@ $this->registerJs(<<<JS
                 });
                 if (onReady) { onReady(d); }
             })
-            .catch(function () { showAlert('加载数据失败，请刷新页面重试。'); });
+            .catch(function () { showAlert('Failed to load data, please refresh and try again.'); });
     }
 
     function openModal(id, pid) {
         currentId = id;
         hideAlert();
         nameInp.value = '';
-        pidSel.innerHTML = '<option>加载中…</option>';
-        titleEl.textContent = id > 0 ? '编辑部门' : '新增部门';
+        pidSel.innerHTML = '<option>Loading…</option>';
+        titleEl.textContent = id > 0 ? 'Edit Department' : 'Add Department';
         \$(modal).modal('show');
         loadData(id, pid, function (d) {
             if (id > 0 && d.name !== undefined) {
@@ -194,7 +194,7 @@ $this->registerJs(<<<JS
     document.getElementById('dept-save-btn').addEventListener('click', function () {
         hideAlert();
         var name = nameInp.value.trim();
-        if (!name) { showAlert('部门名称不能为空。'); return; }
+        if (!name) { showAlert('Department name is required.'); return; }
         var self = this;
         self.disabled = true;
         postJSON(CFG.saveUrl, {
@@ -208,10 +208,10 @@ $this->registerJs(<<<JS
                 \$(modal).modal('hide');
                 window.location.reload();
             } else {
-                showAlert(d.message || '保存失败');
+                showAlert(d.message || 'Save failed');
             }
         })
-        .catch(function () { self.disabled = false; showAlert('请求失败，请重试。'); });
+        .catch(function () { self.disabled = false; showAlert('Request failed, please retry.'); });
     });
 })(window.jQuery);
 JS);
