@@ -13,8 +13,8 @@ class RbacDefaults
     public static function statusMap(): array
     {
         return [
-            self::STATUS_ACTIVE => '启用',
-            self::STATUS_INACTIVE => '禁用',
+            self::STATUS_ACTIVE => 'Active',
+            self::STATUS_INACTIVE => 'Inactive',
         ];
     }
 

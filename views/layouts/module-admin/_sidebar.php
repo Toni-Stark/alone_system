@@ -177,7 +177,7 @@ $renderItems = function (array $items) use (&$renderItems) {
         $itemClass = 'nav-item' . ($hasChildren ? ' has-treeview' : '') . (!empty($item['open']) ? ' menu-open' : '');
         $linkClass = 'nav-link' . (!empty($item['active']) ? ' active' : '') . ($blockedItem ? ' disabled' : '');
         $label = $item['label'] ?? '';
-        $title = $item['title'] ?? ($blockedItem ? $label . '（暂不可用）' : $label);
+        $title = $item['title'] ?? ($blockedItem ? $label . ' (unavailable)' : $label);
         ?>
         <li class="<?= Html::encode($itemClass) ?>">
             <a href="<?= Html::encode($item['url'] ?? '#') ?>" class="<?= Html::encode($linkClass) ?>" title="<?= Html::encode($title) ?>">
@@ -212,7 +212,7 @@ $renderItems = function (array $items) use (&$renderItems) {
                     <li class="nav-item">
                         <span class="nav-link disabled" aria-disabled="true">
                             <i class="nav-icon fas fa-lock"></i>
-                            <p>暂无可用菜单</p>
+                            <p>No menu available</p>
                         </span>
                     </li>
                 <?php endif; ?>

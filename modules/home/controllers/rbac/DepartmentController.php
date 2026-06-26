@@ -12,10 +12,12 @@ class DepartmentController extends BaseController
     protected function verbs(): array
     {
         return array_merge(parent::verbs(), [
-            'index' => ['GET'],
+            'index'  => ['GET'],
             'create' => ['GET', 'POST'],
             'update' => ['GET', 'POST'],
             'status' => ['POST'],
+            'data'   => ['GET'],
+            'save'   => ['POST'],
         ]);
     }
 
@@ -71,6 +73,79 @@ class DepartmentController extends BaseController
             'parentOptions' => $this->parentOptions($model),
             'rbacRoute' => fn($route, array $params = []): array => $this->rbacRoute($route, $params),
         ]);
+    }
+
+    public function actionData(): array
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $id  = (int)Yii::$app->request->get('id', 0);
+        $pid = (int)Yii::$app->request->get('pid', 0);
+
+        if ($id > 0) {
+            $model = $this->findModel($id);
+        } else {
+            $model = new Department([
+                'merchant_id' => Department::DEFAULT_MERCHANT_ID,
+                'app_id'      => Department::DEFAULT_APP_ID,
+                'pid'         => $pid,
+                'status'      => Department::STATUS_ACTIVE,
+            ]);
+        }
+
+        $options    = $this->parentOptions($model);
+        $parentList = [];
+        foreach ($options as $value => $label) {
+            $parentList[] = ['value' => (int)$value, 'label' => (string)$label];
+        }
+
+        $data = [
+            'success'       => true,
+            'parentOptions' => $parentList,
+            'pid'           => (int)$model->pid,
+        ];
+
+        if ($id > 0) {
+            $data['id']     = (int)$model->id;
+            $data['name']   = (string)$model->name;
+            $data['status'] = (int)$model->status;
+        }
+
+        return $data;
+    }
+
+    public function actionSave(): array
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $id   = (int)Yii::$app->request->post('id', 0);
+        $name = trim((string)Yii::$app->request->post('name', ''));
+        $pid  = (int)Yii::$app->request->post('pid', 0);
+
+        if ($id > 0) {
+            $model = $this->findModel($id);
+        } else {
+            $model = new Department([
+                'merchant_id' => Department::DEFAULT_MERCHANT_ID,
+                'app_id'      => Department::DEFAULT_APP_ID,
+                'status'      => Department::STATUS_ACTIVE,
+            ]);
+        }
+
+        $model->name = $name;
+        $model->pid  = $pid;
+
+        if (!$this->validateParentSelection($model)) {
+            $errors = $model->getFirstErrors();
+            return $this->jsonFailure(implode('；', array_values($errors)) ?: '保存失败');
+        }
+
+        if (!$model->save()) {
+            $errors = $model->getFirstErrors();
+            return $this->jsonFailure(implode('；', array_values($errors)) ?: '保存失败');
+        }
+
+        return $this->jsonSuccess($id > 0 ? '部门已更新。' : '部门已新增。');
     }
 
     public function actionStatus($id)

@@ -40,9 +40,6 @@ class InquiryController extends StaffBaseController
         $email    = (string)Yii::$app->request->get('email', '');
         $whatsapp = (string)Yii::$app->request->get('whatsapp', '');
         $status   = Yii::$app->request->get('status', '');
-        $dateFrom = (string)Yii::$app->request->get('date_from', '');
-        $dateTo   = (string)Yii::$app->request->get('date_to', '');
-
         if ($name !== '') {
             $query->andWhere(['like', 'name', $name]);
         }
@@ -54,18 +51,6 @@ class InquiryController extends StaffBaseController
         }
         if ($status !== '') {
             $query->andWhere(['status' => (int)$status]);
-        }
-        if ($dateFrom !== '') {
-            $ts = strtotime($dateFrom);
-            if ($ts !== false) {
-                $query->andWhere(['>=', 'created_at', $ts]);
-            }
-        }
-        if ($dateTo !== '') {
-            $ts = strtotime($dateTo . ' 23:59:59');
-            if ($ts !== false) {
-                $query->andWhere(['<=', 'created_at', $ts]);
-            }
         }
 
         $dataProvider = new ActiveDataProvider([
@@ -95,6 +80,45 @@ class InquiryController extends StaffBaseController
         return $this->render('view', ['model' => $model]);
     }
 
+    public function actionData(int $id): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $model  = $this->findModel($id);
+        $waRaw  = (string)($model->whatsapp ?? '');
+        $waNum  = preg_replace('/[^0-9+]/', '', $waRaw);
+        return [
+            'id'         => $model->id,
+            'name'       => (string)$model->name,
+            'email'      => (string)$model->email,
+            'whatsapp'   => $waRaw,
+            'wa_link'    => $waNum !== '' ? 'https://wa.me/' . $waNum : '',
+            'country'    => (string)($model->country ?? ''),
+            'product_id' => $model->product_id ?? null,
+            'message'    => (string)$model->message,
+            'notes'      => (string)($model->notes ?? ''),
+            'status'     => (int)$model->status,
+            'created_at' => date('Y-m-d H:i:s', (int)$model->created_at),
+            'updated_at' => date('Y-m-d H:i:s', (int)$model->updated_at),
+        ];
+    }
+
+    public function actionNoteAdd(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id    = (int)Yii::$app->request->post('id', 0);
+        $notes = (string)Yii::$app->request->post('notes', '');
+        if ($notes === '') {
+            return ['success' => false, 'message' => '备注内容不能为空'];
+        }
+        $model    = $this->findModel($id);
+        $prefix   = '[' . date('Y-m-d H:i:s') . '] ';
+        $existing = (string)($model->notes ?? '');
+        $model->notes      = ($existing !== '' ? $existing . "\n" : '') . $prefix . $notes;
+        $model->updated_at = time();
+        $model->save(false);
+        return ['success' => true, 'notes' => (string)$model->notes];
+    }
+
     public function actionUpdateStatus(): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
@@ -118,12 +142,16 @@ class InquiryController extends StaffBaseController
         return ['success' => true];
     }
 
-    public function actionDelete(): Response
+    public function actionDelete()
     {
         $id    = (int)Yii::$app->request->post('id', 0);
         $model = $this->findModel($id);
         $model->delete();
 
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            return ['success' => true];
+        }
         return $this->redirect(['index']);
     }
 

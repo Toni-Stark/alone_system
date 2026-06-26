@@ -552,7 +552,11 @@ body.module-admin .table-responsive {
     overflow: auto;
 }
 
-body.module-admin .card-body.p-0 > .table-responsive,
+body.module-admin .card-body.p-0 > .table-responsive {
+    margin: 8px;
+    width: calc(100% - 16px);
+}
+
 body.module-admin .infosec-dns-table-wrap {
     border: 0;
     border-radius: 0;

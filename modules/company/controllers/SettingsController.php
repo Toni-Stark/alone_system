@@ -10,10 +10,42 @@ use Yii;
 class SettingsController extends StaffBaseController
 {
     private const GROUP_KEYS = [
-        'contact'      => ['email', 'phone', 'whatsapp', 'wechat', 'address', 'map_link'],
+        'contact'      => ['email', 'phone', 'whatsapp', 'wechat', 'address', 'map_link',
+                           'social_facebook', 'social_instagram', 'social_youtube', 'social_linkedin'],
         'footer'       => ['copyright', 'icp', 'footer_links'],
         'notification' => ['inquiry_notify_email', 'inquiry_notify_enable'],
     ];
+
+    public function actionContactFooter()
+    {
+        if (Yii::$app->request->isPost) {
+            $contactData = (array)Yii::$app->request->post('contact', []);
+            $footerData  = (array)Yii::$app->request->post('footer', []);
+
+            if (isset($footerData['footer_links'])) {
+                $error = $this->validateFooterLinks((string)$footerData['footer_links']);
+                if ($error !== null) {
+                    Yii::$app->session->setFlash('error', $error);
+                    return $this->render('contact-footer', [
+                        'contactSettings' => array_merge($this->loadGroup('contact'), $contactData),
+                        'footerSettings'  => array_merge($this->loadGroup('footer'), $footerData),
+                    ]);
+                }
+            }
+
+            $this->saveGroup('contact', $contactData);
+            $this->saveGroup('footer', $footerData);
+            SiteSettings::clearGroup('contact');
+            SiteSettings::clearGroup('footer');
+            Yii::$app->session->setFlash('success', '保存成功');
+            return $this->redirect(['contact-footer']);
+        }
+
+        return $this->render('contact-footer', [
+            'contactSettings' => $this->loadGroup('contact'),
+            'footerSettings'  => $this->loadGroup('footer'),
+        ]);
+    }
 
     public function actionContact()
     {

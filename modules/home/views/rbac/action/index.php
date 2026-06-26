@@ -13,7 +13,7 @@ use yii\helpers\Html;
 
 $this->title = '权限管理';
 $success = Yii::$app->session->getFlash('success');
-$error = Yii::$app->session->getFlash('error');
+$error   = Yii::$app->session->getFlash('error');
 ?>
 <?php if ($success): ?>
     <div class="alert alert-success"><?= Html::encode($success) ?></div>
@@ -25,13 +25,8 @@ $error = Yii::$app->session->getFlash('error');
 <div class="row rbac-list-page rbac-action-page">
     <div class="col-lg-12">
         <div class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
+            <div class="card-header">
                 <h3 class="card-title mb-0">菜单权限列表</h3>
-                <div class="admin-card-actions">
-                    <a class="btn btn-primary btn-sm" href="<?= Html::encode($rbacUrl('create')) ?>">
-                        <i class="fas fa-plus mr-1"></i>新增权限
-                    </a>
-                </div>
             </div>
             <div class="card-body">
                 <?= Html::beginForm($rbacRoute('index'), 'get', ['class' => 'admin-filter-toolbar']) ?>
@@ -76,7 +71,7 @@ $error = Yii::$app->session->getFlash('error');
                             <th style="width: 90px;">二级权重</th>
                             <th style="width: 80px;">权重</th>
                             <th style="width: 90px;">状态</th>
-                            <th style="width: 210px;">操作</th>
+                            <th style="width: 90px;">操作</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -105,20 +100,12 @@ $error = Yii::$app->session->getFlash('error');
                                 <td class="admin-nowrap-cell"><?= Html::encode((string)(int)$action->weight) ?></td>
                                 <td class="admin-nowrap-cell"><?= $this->render('../_status', ['status' => (int)$action->status]) ?></td>
                                 <td>
-                                    <div class="d-flex flex-wrap align-items-center">
-                                        <a class="btn btn-outline-secondary btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('update', ['id' => $actionId])) ?>">
-                                            编辑
-                                        </a>
-                                        <a class="btn btn-outline-info btn-sm mr-1 mb-1" href="<?= Html::encode($rbacUrl('copy', ['id' => $actionId])) ?>">
-                                            复制
-                                        </a>
-                                        <?= Html::beginForm($rbacRoute('status', ['id' => $actionId]), 'post', ['class' => 'd-inline-block mb-1']) ?>
-                                            <?= Html::hiddenInput('status', $isActive ? Action::STATUS_INACTIVE : Action::STATUS_ACTIVE) ?>
-                                            <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-action-status-submit="1">
-                                                <?= Html::encode($isActive ? '停用' : '恢复') ?>
-                                            </button>
-                                        <?= Html::endForm() ?>
-                                    </div>
+                                    <?= Html::beginForm($rbacRoute('status', ['id' => $actionId]), 'post', ['class' => 'd-inline-block']) ?>
+                                        <?= Html::hiddenInput('status', $isActive ? Action::STATUS_INACTIVE : Action::STATUS_ACTIVE) ?>
+                                        <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-warning' : 'btn-outline-success' ?>" data-action-status-submit="1">
+                                            <?= Html::encode($isActive ? '停用' : '恢复') ?>
+                                        </button>
+                                    <?= Html::endForm() ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

@@ -7,10 +7,10 @@ use yii\helpers\Html;
 
 $status = (int)$status;
 $statusMap = [
-    RbacDefaults::STATUS_ACTIVE => ['admin-status-badge', 'badge-success', 'is-active', '有效'],
-    RbacDefaults::STATUS_INACTIVE => ['admin-status-badge', 'badge-secondary', 'is-muted', '停用'],
+    RbacDefaults::STATUS_ACTIVE => ['admin-status-badge', 'badge-success', 'is-active', 'Active'],
+    RbacDefaults::STATUS_INACTIVE => ['admin-status-badge', 'badge-secondary', 'is-muted', 'Inactive'],
 ];
-$statusMeta = $statusMap[$status] ?? ['admin-status-badge', 'badge-light', 'is-muted', '未知'];
+$statusMeta = $statusMap[$status] ?? ['admin-status-badge', 'badge-light', 'is-muted', 'Unknown'];
 $label = array_pop($statusMeta);
 $class = 'badge ' . implode(' ', $statusMeta);
 ?>

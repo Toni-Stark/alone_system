@@ -12,22 +12,127 @@ use app\modules\company\models\HomepageStats;
 use Yii;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
+use yii\web\Response;
 
 class HomepageController extends StaffBaseController
 {
-    public function actionBanner()
+    public function actionFactoryInfoSave(): array
     {
-        if (Yii::$app->request->isPost) {
-            if ($this->saveRows(HomepageBanner::class, 'HomepageBanner', ['status' => 1, 'sort' => 0])) {
-                Yii::$app->session->setFlash('success', 'Banner saved successfully.');
-                return $this->redirect(['banner']);
-            }
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $model = FactoryInfo::find()->orderBy(['id' => SORT_ASC])->one();
+        if ($model === null) {
+            $model = new FactoryInfo();
+            $model->name = 'BAFULL';
         }
+        $model->load(Yii::$app->request->post());
+        if ($model->save()) {
+            return ['success' => true, 'message' => '工厂信息保存成功'];
+        }
+        $errors = $model->getFirstErrors();
+        return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+    }
 
+    public function actionFactoryImageAdd(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $model = new FactoryImage();
+        $model->is_gallery = 1;
+        $model->sort       = 0;
+        $model->setAttributes((array)Yii::$app->request->post('FactoryImage', []));
+        if ($model->save()) {
+            return ['success' => true, 'id' => $model->id, 'url' => (string)$model->url];
+        }
+        $errors = $model->getFirstErrors();
+        return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+    }
+
+    public function actionFactoryImageDelete(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id    = (int)Yii::$app->request->post('id', 0);
+        $model = FactoryImage::findOne($id);
+        if ($model === null) {
+            return ['success' => false, 'message' => '记录不存在'];
+        }
+        $model->delete();
+        return ['success' => true];
+    }
+
+    public function actionFactoryImageUpdate(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id    = (int)Yii::$app->request->post('id', 0);
+        $model = FactoryImage::findOne($id);
+        if ($model === null) {
+            return ['success' => false, 'message' => '记录不存在'];
+        }
+        $model->setAttributes((array)Yii::$app->request->post('FactoryImage', []));
+        if ($model->save()) {
+            return ['success' => true];
+        }
+        $errors = $model->getFirstErrors();
+        return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+    }
+
+    public function actionBanner(): string
+    {
         return $this->render('banner', [
-            'models' => HomepageBanner::find()->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])->all(),
+            'models'    => HomepageBanner::find()->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])->all(),
             'uploadUrl' => Url::to(['/company/upload/image']),
         ]);
+    }
+
+    public function actionBannerData(int $id): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $model = HomepageBanner::findOne($id);
+        if ($model === null) {
+            Yii::$app->response->statusCode = 404;
+            return ['success' => false, 'message' => '记录不存在'];
+        }
+        return [
+            'id'       => $model->id,
+            'image'    => (string)$model->image,
+            'title'    => (string)$model->title,
+            'subtitle' => (string)$model->subtitle,
+            'link'     => (string)$model->link,
+            'sort'     => (int)$model->sort,
+            'status'   => (int)$model->status,
+        ];
+    }
+
+    public function actionBannerSave(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id   = (int)Yii::$app->request->post('id', 0);
+        $post = (array)Yii::$app->request->post('HomepageBanner', []);
+
+        $model = $id > 0 ? HomepageBanner::findOne($id) : new HomepageBanner();
+        if ($model === null) {
+            return ['success' => false, 'message' => '记录不存在'];
+        }
+        if ($model->isNewRecord) {
+            $model->sort   = 0;
+            $model->status = 1;
+        }
+        $model->setAttributes($post);
+        if ($model->save()) {
+            return ['success' => true, 'message' => $id > 0 ? '更新成功' : '创建成功'];
+        }
+        $errors = $model->getFirstErrors();
+        return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+    }
+
+    public function actionBannerDelete(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id    = (int)Yii::$app->request->post('id', 0);
+        $model = HomepageBanner::findOne($id);
+        if ($model === null) {
+            return ['success' => false, 'message' => '记录不存在'];
+        }
+        $model->delete();
+        return ['success' => true, 'message' => '删除成功'];
     }
 
     public function actionStats()

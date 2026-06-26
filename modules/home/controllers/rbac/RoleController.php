@@ -14,11 +14,13 @@ class RoleController extends BaseController
     protected function verbs(): array
     {
         return array_merge(parent::verbs(), [
-            'index' => ['GET'],
-            'create' => ['GET', 'POST'],
-            'update' => ['GET', 'POST'],
-            'status' => ['POST'],
-            'by-department' => ['GET'],
+            'index'          => ['GET'],
+            'create'         => ['GET', 'POST'],
+            'update'         => ['GET', 'POST'],
+            'status'         => ['POST'],
+            'by-department'  => ['GET'],
+            'data'           => ['GET'],
+            'save'           => ['POST'],
         ]);
     }
 
@@ -120,6 +122,94 @@ class RoleController extends BaseController
         }
 
         return $this->redirectToRbac('index');
+    }
+
+    public function actionData(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $id     = (int)Yii::$app->request->get('id', 0);
+        $pid    = (int)Yii::$app->request->get('pid', 0);
+        $rawDeptId = Yii::$app->request->get('dept_id');
+
+        if ($id > 0) {
+            $model = $this->findModel($id);
+        } else {
+            $model = new Role([
+                'merchant_id' => Role::DEFAULT_MERCHANT_ID,
+                'app_id'      => Role::DEFAULT_APP_ID,
+                'dept_id'     => $rawDeptId !== null ? (int)$rawDeptId : 0,
+                'pid'         => $pid,
+                'status'      => Role::STATUS_ACTIVE,
+            ]);
+        }
+
+        if ($rawDeptId !== null) {
+            $model->dept_id = (int)$rawDeptId;
+        }
+
+        $deptOpts = [];
+        foreach ($this->departmentOptions() as $v => $l) {
+            $deptOpts[] = ['value' => (string)$v, 'label' => (string)$l];
+        }
+
+        $parentOpts = [];
+        foreach ($this->parentOptions($model) as $v => $l) {
+            $parentOpts[] = ['value' => (int)$v, 'label' => (string)$l];
+        }
+
+        $result = [
+            'success'       => true,
+            'deptOptions'   => $deptOpts,
+            'parentOptions' => $parentOpts,
+            'dept_id'       => (int)$model->dept_id,
+            'pid'           => (int)$model->pid,
+        ];
+
+        if ($id > 0) {
+            $result['id']     = (int)$model->id;
+            $result['name']   = (string)$model->name;
+            $result['status'] = (int)$model->status;
+        }
+
+        return $result;
+    }
+
+    public function actionSave(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $id     = (int)Yii::$app->request->post('id', 0);
+        $name   = trim((string)Yii::$app->request->post('name', ''));
+        $deptId = (int)Yii::$app->request->post('dept_id', 0);
+        $pid    = (int)Yii::$app->request->post('pid', 0);
+
+        if ($id > 0) {
+            $model = $this->findModel($id);
+        } else {
+            $model = new Role([
+                'merchant_id' => Role::DEFAULT_MERCHANT_ID,
+                'app_id'      => Role::DEFAULT_APP_ID,
+                'status'      => Role::STATUS_ACTIVE,
+            ]);
+        }
+
+        $model->name    = $name;
+        $model->dept_id = $deptId;
+        $model->pid     = $pid;
+
+        $valid = $this->validateRoleForm($model);
+        if (!$valid || !$model->save(false)) {
+            $errors = [];
+            foreach ($model->getErrors() as $msgs) {
+                foreach ((array)$msgs as $msg) {
+                    $errors[] = $msg;
+                }
+            }
+            return $this->jsonFailure(implode('；', $errors) ?: '保存失败');
+        }
+
+        return $this->jsonSuccess($id > 0 ? '岗位已更新。' : '岗位已新增。');
     }
 
     public function actionByDepartment($department_id = null)
@@ -305,7 +395,7 @@ class RoleController extends BaseController
             ->asArray()
             ->all();
 
-        $options = ['' => '请选择部门'];
+        $options = ['' => 'Select Department'];
         $this->appendDepartmentOptions(TreeHelper::buildDepartmentTree($rows), $options);
 
         return $options;
