@@ -24,7 +24,7 @@ class AppMenuService
                     ],
                     'items' => [
                         [
-                            'label' => '部门管理',
+                            'label' => 'Departments',
                             'icon' => 'far fa-circle',
                             'route' => ['/home/rbac/department/index'],
                             'activeRoutes' => [
@@ -32,7 +32,7 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '员工管理',
+                            'label' => 'Staff Members',
                             'icon' => 'far fa-circle',
                             'route' => ['/home/rbac/staff/index'],
                             'activeRoutes' => [
@@ -40,7 +40,7 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '岗位管理',
+                            'label' => 'Roles',
                             'icon' => 'far fa-circle',
                             'route' => ['/home/rbac/role/index'],
                             'activeRoutes' => [
@@ -48,7 +48,7 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '权限管理',
+                            'label' => 'Permissions',
                             'icon' => 'far fa-circle',
                             'route' => ['/home/rbac/action/index'],
                             'activeRoutes' => [
@@ -56,7 +56,7 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '岗位授权',
+                            'label' => 'Role Auth',
                             'icon' => 'far fa-circle',
                             'route' => ['/home/rbac/auth/index'],
                             'activeRoutes' => [
@@ -84,7 +84,7 @@ class AppMenuService
                     ],
                     'items' => [
                         [
-                            'label' => '首页管理 Homepage',
+                            'label' => 'Homepage',
                             'icon' => 'fas fa-home',
                             'activeRoutes' => [
                                 'company/homepage/*',
@@ -92,19 +92,19 @@ class AppMenuService
                             ],
                             'items' => [
                                 [
-                                    'label' => '首页内容',
+                                    'label' => 'Banners',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/homepage/banner'],
                                     'activeRoutes' => ['company/homepage/*'],
                                 ],
                                 [
-                                    'label' => '客户案例',
+                                    'label' => 'Client Cases',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/case/index'],
                                     'activeRoutes' => ['company/case/*'],
                                 ],
                                 [
-                                    'label' => '工厂信息',
+                                    'label' => 'Factory Info',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/homepage/factory'],
                                     'activeRoutes' => [],
@@ -112,7 +112,7 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '产品管理 Products',
+                            'label' => 'Products',
                             'icon' => 'fas fa-box',
                             'activeRoutes' => [
                                 'company/product-category/*',
@@ -120,13 +120,13 @@ class AppMenuService
                             ],
                             'items' => [
                                 [
-                                    'label' => '产品分类',
+                                    'label' => 'Categories',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/product-category/index'],
                                     'activeRoutes' => ['company/product-category/*'],
                                 ],
                                 [
-                                    'label' => '产品列表',
+                                    'label' => 'Product List',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/product/index'],
                                     'activeRoutes' => ['company/product/*'],
@@ -134,18 +134,18 @@ class AppMenuService
                             ],
                         ],
                         [
-                            'label' => '留言工单 Inquiry',
+                            'label' => 'Inquiries',
                             'icon' => 'fas fa-envelope',
                             'route' => ['/company/inquiry/index'],
                             'activeRoutes' => ['company/inquiry/*'],
                         ],
                         [
-                            'label' => '系统设置 Settings',
+                            'label' => 'Settings',
                             'icon' => 'fas fa-cog',
                             'activeRoutes' => ['company/settings/*'],
                             'items' => [
                                 [
-                                    'label' => '联系 & 页脚',
+                                    'label' => 'Contact & Footer',
                                     'icon' => 'far fa-circle',
                                     'route' => ['/company/settings/contact-footer'],
                                     'activeRoutes' => ['company/settings/contact-footer'],
@@ -154,7 +154,7 @@ class AppMenuService
                         ],
                         [
                             'group' => 'rbac',
-                            'label' => '员工管理 Staff',
+                            'label' => 'Staff',
                             'icon' => 'fas fa-users',
                         ],
                     ],

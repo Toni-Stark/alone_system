@@ -728,48 +728,6 @@ if (empty($heroBanners)) {
   </div>
 </section>
 
-<!-- FOOTER -->
-<footer class="gf">
-  <div class="gf-inner">
-    <div class="gf-grid">
-      <div class="gf-brand">
-        <a href="<?= Html::encode($homeUrl) ?>" class="gf-logo">Ba<em>Full</em></a>
-        <p>Quality First, Customer Foremost — Premium Cabinet Solutions for Homes, Engineering &amp; Commercial Spaces.</p>
-      </div>
-      <div class="gf-col">
-        <h4>Collections</h4>
-        <ul>
-          <li><a href="<?= Html::encode($productsUrl) ?>">Whole House Customization</a></li>
-          <li><a href="<?= Html::encode($productsUrl) ?>">System Windows &amp; Doors</a></li>
-          <li><a href="<?= Html::encode($productsUrl) ?>">Whole House Furniture</a></li>
-          <li><a href="<?= Html::encode($productsUrl) ?>">View All Products</a></li>
-        </ul>
-      </div>
-      <div class="gf-col">
-        <h4>Company</h4>
-        <ul>
-          <li><a href="<?= Html::encode($homeUrl) ?>#contact">About Us</a></li>
-          <li><a href="<?= Html::encode($factoryUrl) ?>">Our Factory</a></li>
-          <li><a href="<?= Html::encode($casesUrl) ?>">Client Showcase</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </div>
-      <div class="gf-col">
-        <h4>Contact</h4>
-        <ul>
-          <li><a href="mailto:<?= Html::encode($contactEmail) ?>"><?= Html::encode($contactEmail) ?></a></li>
-          <li><a href="tel:<?= Html::encode(preg_replace('/\s+/', '', $contactPhone)) ?>"><?= Html::encode($contactPhone) ?></a></li>
-          <li><a href="<?= Html::encode($whatsappHref) ?>">WhatsApp Us</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="gf-bottom">
-      <p><?= Html::encode($footerCopyright) ?></p>
-      <p><a href="<?= Html::encode($whatsappHref) ?>" class="gf-wa">WhatsApp &nbsp; <span><?= Html::encode($whatsappDigits) ?></span></a></p>
-    </div>
-  </div>
-</footer>
-
 <script>
 
 
