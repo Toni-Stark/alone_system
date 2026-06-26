@@ -14,7 +14,7 @@ $dataUrl    = Url::to(['data']);
 /** @var yii\data\ActiveDataProvider $dataProvider */
 /** @var array $categories */
 
-$this->title = '产品管理';
+$this->title = 'Product List';
 
 $categoryValue = static function ($category, string $key, $default = null) {
     if (is_array($category)) {
@@ -55,7 +55,7 @@ $categoryFullPath = static function (int $categoryId) use (&$categoryFullPath, $
     return $categoryFullPath($parent) . ' / ' . $current['name'];
 };
 
-$categoryOptions = ['' => '全部分类'];
+$categoryOptions = ['' => 'All Categories'];
 foreach ($categoryMap as $id => $category) {
     $categoryOptions[$id] = $categoryFullPath((int)$id);
 }
@@ -64,10 +64,10 @@ $filterCategory = (string)Yii::$app->request->get('category_id', '');
 $filterStatus   = (string)Yii::$app->request->get('status', '');
 $filterKeyword  = (string)Yii::$app->request->get('keyword', '');
 
-$statusOptions = ['' => '全部状态', '1' => '上架', '0' => '下架'];
+$statusOptions = ['' => 'All Status', '1' => 'Listed', '0' => 'Unlisted'];
 $statusBadge   = [
-    1 => ['text' => '上架', 'class' => 'badge-success'],
-    0 => ['text' => '下架', 'class' => 'badge-secondary'],
+    1 => ['text' => 'Listed',   'class' => 'badge-success'],
+    0 => ['text' => 'Unlisted', 'class' => 'badge-secondary'],
 ];
 
 $models  = $dataProvider->getModels();
@@ -85,20 +85,20 @@ $error   = Yii::$app->session->getFlash('error');
     <div class="col-lg-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title mb-0">产品列表</h3>
+                <h3 class="card-title mb-0">Product List</h3>
             </div>
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between mb-3" style="gap:6px;">
                     <?= Html::beginForm(['index'], 'get', ['class' => 'd-flex align-items-center', 'style' => 'gap:6px;flex-wrap:nowrap;']) ?>
                         <?= Html::hiddenInput('category_id', $filterCategory, ['id' => 'filter-category-id']) ?>
                         <select class="form-control form-control-sm" id="filter-cat-l1" style="width:120px;">
-                            <option value="">一级分类</option>
+                            <option value="">Level 1</option>
                         </select>
                         <select class="form-control form-control-sm" id="filter-cat-l2" style="width:120px;" disabled>
-                            <option value="">二级分类</option>
+                            <option value="">Level 2</option>
                         </select>
                         <select class="form-control form-control-sm" id="filter-cat-l3" style="width:110px;display:none;">
-                            <option value="">三级分类</option>
+                            <option value="">Level 3</option>
                         </select>
                         <?= Html::dropDownList('status', $filterStatus, $statusOptions, [
                             'class' => 'form-control form-control-sm',
@@ -106,17 +106,17 @@ $error   = Yii::$app->session->getFlash('error');
                         ]) ?>
                         <?= Html::textInput('keyword', $filterKeyword, [
                             'class'       => 'form-control form-control-sm',
-                            'placeholder' => '关键词',
+                            'placeholder' => 'Keyword',
                             'style'       => 'width:140px;',
                         ]) ?>
-                        <?= Html::submitButton('筛选', ['class' => 'btn btn-secondary btn-sm', 'style' => 'white-space:nowrap;']) ?>
-                        <?= Html::a('重置', ['index'], ['class' => 'btn btn-outline-secondary btn-sm', 'style' => 'white-space:nowrap;']) ?>
+                        <?= Html::submitButton('Filter', ['class' => 'btn btn-secondary btn-sm', 'style' => 'white-space:nowrap;']) ?>
+                        <?= Html::a('Reset', ['index'], ['class' => 'btn btn-outline-secondary btn-sm', 'style' => 'white-space:nowrap;']) ?>
                     <?= Html::endForm() ?>
                     <div class="d-flex align-items-center" style="gap:6px;flex-shrink:0;">
-                        <?= Html::button('上架', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-on-shelf', 'type' => 'button']) ?>
-                        <?= Html::button('下架', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-off-shelf', 'type' => 'button']) ?>
-                        <?= Html::button('删除', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-delete', 'type' => 'button']) ?>
-                        <?= Html::button('新增产品', ['class' => 'btn btn-primary btn-sm', 'id' => 'pm-add-btn', 'type' => 'button']) ?>
+                        <?= Html::button('List', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-on-shelf', 'type' => 'button']) ?>
+                        <?= Html::button('Unlist', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-off-shelf', 'type' => 'button']) ?>
+                        <?= Html::button('Delete', ['class' => 'btn btn-outline-secondary btn-sm', 'id' => 'product-delete', 'type' => 'button']) ?>
+                        <?= Html::button('Add Product', ['class' => 'btn btn-primary btn-sm', 'id' => 'pm-add-btn', 'type' => 'button']) ?>
                     </div>
                 </div>
 
@@ -125,28 +125,28 @@ $error   = Yii::$app->session->getFlash('error');
                         <thead>
                         <tr>
                             <th style="width:42px;"></th>
-                            <th style="width:90px;">封面</th>
-                            <th>分类</th>
-                            <th style="width:80px;">状态</th>
-                            <th style="width:80px;">排序</th>
-                            <th style="width:150px;">创建时间</th>
-                            <th style="width:140px;">操作</th>
+                            <th style="width:90px;">Cover</th>
+                            <th>Category</th>
+                            <th style="width:80px;">Status</th>
+                            <th style="width:80px;">Sort</th>
+                            <th style="width:150px;">Created</th>
+                            <th style="width:140px;">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
                         <?php if (empty($models)): ?>
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-3">暂无产品。</td>
+                                <td colspan="7" class="text-center text-muted py-3">No products found.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($models as $product): ?>
                             <?php
                             $status = (int)$product->status;
-                            $badge  = $statusBadge[$status] ?? ['text' => '未知', 'class' => 'badge-secondary'];
+                            $badge  = $statusBadge[$status] ?? ['text' => 'Unknown', 'class' => 'badge-secondary'];
                             ?>
                             <tr>
                                 <td class="text-center align-middle">
-                                    <input type="checkbox" class="product-row-checkbox" value="<?= Html::encode((string)$product->id) ?>" aria-label="选择产品">
+                                    <input type="checkbox" class="product-row-checkbox" value="<?= Html::encode((string)$product->id) ?>" aria-label="Select product">
                                 </td>
                                 <td>
                                     <?php if (!empty($product->cover_image)): ?>
@@ -156,7 +156,7 @@ $error   = Yii::$app->session->getFlash('error');
                                             'style' => 'width:70px;height:52px;object-fit:cover;',
                                         ]) ?>
                                     <?php else: ?>
-                                        <span class="text-muted">无封面</span>
+                                        <span class="text-muted">No image</span>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= Html::encode($categoryFullPath((int)$product->category_id)) ?></td>
@@ -168,13 +168,13 @@ $error   = Yii::$app->session->getFlash('error');
                                 <td><?= Html::encode((string)$product->sort) ?></td>
                                 <td><?= Html::encode(date('Y-m-d H:i', (int)$product->created_at)) ?></td>
                                 <td>
-                                    <?= Html::button('编辑', ['class' => 'btn btn-outline-secondary btn-sm pm-edit-btn', 'type' => 'button', 'data-id' => $product->id]) ?>
+                                    <?= Html::button('Edit', ['class' => 'btn btn-outline-secondary btn-sm pm-edit-btn', 'type' => 'button', 'data-id' => $product->id]) ?>
                                     <?= Html::beginForm(['delete'], 'post', [
                                         'class'    => 'd-inline',
-                                        'onsubmit' => "return confirm('确认删除该产品？删除后不可恢复。');",
+                                        'onsubmit' => "return confirm('Delete this product? This cannot be undone.');",
                                     ]) ?>
                                         <?= Html::hiddenInput('id', (string)$product->id) ?>
-                                        <?= Html::submitButton('删除', ['class' => 'btn btn-outline-danger btn-sm']) ?>
+                                        <?= Html::submitButton('Delete', ['class' => 'btn btn-outline-danger btn-sm']) ?>
                                     <?= Html::endForm() ?>
                                 </td>
                             </tr>
@@ -228,14 +228,14 @@ $this->registerJs(<<<JS
     function changeL2(l3Id) {
         var l2 = parseInt(fL2.value, 10) || 0;
         var ch = kids(l2);
-        if (ch.length > 0) { fill(fL3, ch, '三级分类', l3Id || 0); fL3W.style.display = ''; }
-        else { fL3W.style.display = 'none'; fL3.innerHTML = '<option value="">三级分类</option>'; }
+        if (ch.length > 0) { fill(fL3, ch, 'Level 3', l3Id || 0); fL3W.style.display = ''; }
+        else { fL3W.style.display = 'none'; fL3.innerHTML = '<option value="">Level 3</option>'; }
         syncHid();
     }
     function changeL1(l2Id, l3Id) {
         var l1 = parseInt(fL1.value, 10) || 0;
         var ch = kids(l1);
-        fill(fL2, ch, '二级分类', l2Id || 0);
+        fill(fL2, ch, 'Level 2', l2Id || 0);
         fL2.disabled = ch.length === 0;
         fL3W.style.display = 'none';
         if (l2Id && ch.length > 0) { changeL2(l3Id); } else { syncHid(); }
@@ -245,7 +245,7 @@ $this->registerJs(<<<JS
         var path = []; var cur = catId;
         while (cur > 0 && idx[cur]) { path.unshift(idx[cur]); cur = idx[cur].parent_id; }
         var l1 = path.length>=1?path[0].id:0, l2 = path.length>=2?path[1].id:0, l3 = path.length>=3?path[2].id:0;
-        fill(fL1, CAT.filter(function(c){ return c.level===1; }), '一级分类', l1);
+        fill(fL1, CAT.filter(function(c){ return c.level===1; }), 'Level 1', l1);
         if (l1) { changeL1(l2, l3); } else { fL2.disabled = true; fL3W.style.display='none'; }
     }
     init(INIT);
@@ -266,7 +266,7 @@ $this->registerJs(<<<JS
 
     function doAction(action, confirmMsg) {
         var ids = checkedIds();
-        if (ids.length === 0) { alert('请先勾选产品'); return; }
+        if (ids.length === 0) { alert('Please select at least one product'); return; }
         if (confirmMsg && !confirm(confirmMsg)) { return; }
         fetch(BATCH_URL, {
             method:  'POST',
@@ -274,14 +274,14 @@ $this->registerJs(<<<JS
             body:    JSON.stringify({ ids: ids, action: action })
         }).then(function(r){ return r.json().then(function(d){ return {ok:r.ok,data:d}; }); })
         .then(function(res){
-            if (!res.ok || !res.data.success) { alert(res.data.message || '操作失败'); return; }
+            if (!res.ok || !res.data.success) { alert(res.data.message || 'Operation failed'); return; }
             window.location.reload();
-        }).catch(function(){ alert('请求失败'); });
+        }).catch(function(){ alert('Request failed'); });
     }
 
     document.getElementById('product-on-shelf').addEventListener('click',  function(){ doAction('on_shelf', null); });
     document.getElementById('product-off-shelf').addEventListener('click', function(){ doAction('off_shelf', null); });
-    document.getElementById('product-delete').addEventListener('click',    function(){ doAction('delete', '确认删除选中产品？删除后不可恢复。'); });
+    document.getElementById('product-delete').addEventListener('click',    function(){ doAction('delete', 'Delete selected products? This cannot be undone.'); });
 })();
 JS);
 
@@ -299,41 +299,41 @@ $pmCsrfToken = Html::encode($csrfToken);
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="pm-modal-title">新增产品</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="关闭">
+                <h5 class="modal-title" id="pm-modal-title">Add Product</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
                 <div id="pm-alert" class="alert" style="display:none"></div>
                 <div class="form-group">
-                    <label>产品分类</label>
+                    <label>Category</label>
                     <div class="form-row">
                         <div class="col-md-4 mb-2">
                             <select class="form-control" id="pm-cat-l1">
-                                <option value="">请选择一级分类</option>
+                                <option value="">Select Level 1</option>
                             </select>
                         </div>
                         <div class="col-md-4 mb-2">
                             <select class="form-control" id="pm-cat-l2" disabled>
-                                <option value="">请先选择一级分类</option>
+                                <option value="">Select Level 1 first</option>
                             </select>
                         </div>
                         <div class="col-md-4 mb-2" id="pm-cat-l3-wrap" style="display:none">
                             <select class="form-control" id="pm-cat-l3">
-                                <option value="">请选择三级分类</option>
+                                <option value="">Select Level 3</option>
                             </select>
                         </div>
                     </div>
                     <input type="hidden" id="pm-category-id">
-                    <small class="form-text text-muted">若该分类下还有子分类，必须选到最末级。</small>
+                    <small class="form-text text-muted">If sub-categories exist, select down to the deepest level.</small>
                 </div>
                 <div class="form-group">
-                    <label>产品图片</label>
+                    <label>Product Image</label>
                     <div class="input-group">
-                        <input type="text" class="form-control" id="pm-cover-display" placeholder="图片地址" readonly>
+                        <input type="text" class="form-control" id="pm-cover-display" placeholder="Image URL" readonly>
                         <div class="input-group-append">
-                            <button type="button" class="btn btn-outline-secondary" id="pm-cover-btn">上传</button>
+                            <button type="button" class="btn btn-outline-secondary" id="pm-cover-btn">Upload</button>
                         </div>
                     </div>
                     <input type="file" id="pm-cover-file" accept="image/*" style="display:none">
@@ -344,8 +344,8 @@ $pmCsrfToken = Html::encode($csrfToken);
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="pm-save-btn">保存</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="pm-save-btn">Save</button>
             </div>
         </div>
     </div>
@@ -406,11 +406,11 @@ $pmCsrfToken = Html::encode($csrfToken);
         var l2Id = parseInt(selL2.value, 10) || 0;
         var kids = catChildren(l2Id);
         if (kids.length > 0) {
-            fillSelect(selL3, kids, '请选择三级分类', selL3Id || 0);
+            fillSelect(selL3, kids, 'Select Level 3', selL3Id || 0);
             l3Wrap.style.display = '';
         } else {
             l3Wrap.style.display = 'none';
-            selL3.innerHTML = '<option value="">请选择三级分类</option>';
+            selL3.innerHTML = '<option value="">Select Level 3</option>';
         }
         updateHidden();
     }
@@ -418,10 +418,10 @@ $pmCsrfToken = Html::encode($csrfToken);
     function onL1Change(selL2Id, selL3Id) {
         var l1Id = parseInt(selL1.value, 10) || 0;
         var kids = catChildren(l1Id);
-        fillSelect(selL2, kids, '请选择二级分类', selL2Id || 0);
+        fillSelect(selL2, kids, 'Select Level 2', selL2Id || 0);
         selL2.disabled = kids.length === 0;
         l3Wrap.style.display = 'none';
-        selL3.innerHTML = '<option value="">请选择三级分类</option>';
+        selL3.innerHTML = '<option value="">Select Level 3</option>';
         if (selL2Id && kids.length > 0) {
             onL2Change(selL3Id);
         } else {
@@ -441,11 +441,11 @@ $pmCsrfToken = Html::encode($csrfToken);
         var l1 = path.length >= 1 ? path[0].id : 0;
         var l2 = path.length >= 2 ? path[1].id : 0;
         var l3 = path.length >= 3 ? path[2].id : 0;
-        fillSelect(selL1, CAT_DATA.filter(function (c) { return c.level === 1; }), '请选择一级分类', l1);
+        fillSelect(selL1, CAT_DATA.filter(function (c) { return c.level === 1; }), 'Select Level 1', l1);
         if (l1) {
             onL1Change(l2, l3);
         } else {
-            fillSelect(selL2, [], '请先选择一级分类', 0);
+            fillSelect(selL2, [], 'Select Level 1 first', 0);
             selL2.disabled = true;
             l3Wrap.style.display = 'none';
             hidCat.value = '';
@@ -484,7 +484,7 @@ $pmCsrfToken = Html::encode($csrfToken);
     // 新增按钮
     document.getElementById('pm-add-btn').addEventListener('click', function () {
         currentId = 0;
-        modalTitle.textContent = '新增产品';
+        modalTitle.textContent = 'Add Product';
         resetModal();
         \$(modal).modal('show');
     });
@@ -496,14 +496,14 @@ $pmCsrfToken = Html::encode($csrfToken);
         var id = parseInt(btn.getAttribute('data-id'), 10);
         if (!id) { return; }
         currentId = id;
-        modalTitle.textContent = '编辑产品';
+        modalTitle.textContent = 'Edit Product';
         resetModal();
         \$(modal).modal('show');
 
         fetch(DATA_URL + '?id=' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json(); })
             .then(function (data) { fillModal(data); })
-            .catch(function () { showAlert('加载产品数据失败', true); });
+            .catch(function () { showAlert('Failed to load product data', true); });
     });
 
     // 保存按钮
@@ -531,10 +531,10 @@ $pmCsrfToken = Html::encode($csrfToken);
                     \$(modal).modal('hide');
                     window.location.reload();
                 } else {
-                    showAlert(data.message || '保存失败', true);
+                    showAlert(data.message || 'Save failed', true);
                 }
             })
-            .catch(function () { showAlert('请求失败，请重试', true); });
+            .catch(function () { showAlert('Request failed, please retry', true); });
     });
 
     // 图片上传
@@ -552,13 +552,13 @@ $pmCsrfToken = Html::encode($csrfToken);
         })
             .then(function (r) { return r.json(); })
             .then(function (data) {
-                if (!data.success) { showAlert(data.message || '上传失败', true); return; }
+                if (!data.success) { showAlert(data.message || 'Upload failed', true); return; }
                 coverHid.value  = data.url;
                 coverDisp.value = data.url;
                 coverPrev.src   = data.url;
                 coverWrap.style.display = '';
             })
-            .catch(function () { showAlert('上传请求失败', true); });
+            .catch(function () { showAlert('Upload request failed', true); });
         coverFile.value = '';
     });
 

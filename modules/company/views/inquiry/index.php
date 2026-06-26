@@ -8,7 +8,7 @@ use yii\widgets\LinkPager;
 /** @var yii\web\View $this */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = '工单管理';
+$this->title = 'Inquiries';
 
 $dataUrl         = Url::to(['data']);
 $updateStatusUrl = Url::to(['update-status']);
@@ -20,12 +20,12 @@ $csrfToken       = Yii::$app->request->csrfToken;
 $filterName     = (string)Yii::$app->request->get('name', '');
 $filterStatus   = (string)Yii::$app->request->get('status', '');
 
-$statusOptions = ['' => '全部状态', '0' => '待处理', '1' => '跟进中', '2' => '已成交', '3' => '已关闭'];
+$statusOptions = ['' => 'All Status', '0' => 'Pending', '1' => 'Following Up', '2' => 'Closed Deal', '3' => 'Closed'];
 $statusBadge   = [
-    0 => ['text' => '待处理', 'class' => 'badge-warning'],
-    1 => ['text' => '跟进中', 'class' => 'badge-info'],
-    2 => ['text' => '已成交', 'class' => 'badge-success'],
-    3 => ['text' => '已关闭', 'class' => 'badge-secondary'],
+    0 => ['text' => 'Pending',       'class' => 'badge-warning'],
+    1 => ['text' => 'Following Up',  'class' => 'badge-info'],
+    2 => ['text' => 'Closed Deal',   'class' => 'badge-success'],
+    3 => ['text' => 'Closed',        'class' => 'badge-secondary'],
 ];
 
 $models  = $dataProvider->getModels();
@@ -54,15 +54,15 @@ $jsConfig = Json::htmlEncode([
             <?= Html::beginForm(['index'], 'get', ['class' => 'd-flex align-items-center flex-wrap', 'style' => 'gap:.5rem;']) ?>
                 <?= Html::textInput('name', $filterName, [
                     'class'       => 'form-control form-control-sm',
-                    'placeholder' => '姓名 / 关键词',
+                    'placeholder' => 'Name / Keyword',
                     'style'       => 'width:140px;',
                 ]) ?>
                 <?= Html::dropDownList('status', $filterStatus, $statusOptions, [
                     'class' => 'form-control form-control-sm',
                     'style' => 'width:110px;',
                 ]) ?>
-<?= Html::submitButton('筛选', ['class' => 'btn btn-secondary btn-sm']) ?>
-                <?= Html::a('重置', ['index'], ['class' => 'btn btn-link btn-sm']) ?>
+<?= Html::submitButton('Filter', ['class' => 'btn btn-secondary btn-sm']) ?>
+                <?= Html::a('Reset', ['index'], ['class' => 'btn btn-link btn-sm']) ?>
             <?= Html::endForm() ?>
         </div>
     </div>
@@ -72,25 +72,25 @@ $jsConfig = Json::htmlEncode([
                 <thead>
                 <tr>
                     <th style="width:55px;">ID</th>
-                    <th style="width:110px;">姓名</th>
-                    <th>邮箱</th>
-                    <th style="width:130px;">WhatsApp</th>
-                    <th style="width:80px;">国家</th>
-                    <th style="width:80px;">状态</th>
-                    <th style="width:130px;">时间</th>
-                    <th style="width:150px;">操作</th>
+                    <th style="width:110px;">Name</th>
+                    <th>Email</th>
+                    <th style="width:150px;">WhatsApp</th>
+                    <th style="width:220px;">Country</th>
+                    <th style="width:100px;">Status</th>
+                    <th style="width:180px;">Time</th>
+                    <th style="width:250px;">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 <?php if (empty($models)): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-3">暂无工单。</td>
+                        <td colspan="8" class="text-center text-muted py-3">No inquiries found.</td>
                     </tr>
                 <?php endif; ?>
                 <?php foreach ($models as $inquiry): ?>
                     <?php
                     $sid   = (int)$inquiry->status;
-                    $badge = $statusBadge[$sid] ?? ['text' => '未知', 'class' => 'badge-secondary'];
+                    $badge = $statusBadge[$sid] ?? ['text' => 'Unknown', 'class' => 'badge-secondary'];
                     ?>
                     <tr data-id="<?= Html::encode((string)$inquiry->id) ?>">
                         <td><?= Html::encode((string)$inquiry->id) ?></td>
@@ -105,12 +105,12 @@ $jsConfig = Json::htmlEncode([
                         </td>
                         <td><?= Html::encode(date('Y-m-d H:i', (int)$inquiry->created_at)) ?></td>
                         <td style="white-space:nowrap;">
-                            <?= Html::button('查看', [
+                            <?= Html::button('View', [
                                 'type'    => 'button',
                                 'class'   => 'btn btn-outline-secondary btn-sm inq-view-btn',
                                 'data-id' => $inquiry->id,
                             ]) ?>
-                            <?= Html::button('删除', [
+                            <?= Html::button('Delete', [
                                 'type'    => 'button',
                                 'class'   => 'btn btn-outline-secondary btn-sm inq-del-btn ml-1',
                                 'data-id' => $inquiry->id,
@@ -133,7 +133,7 @@ $jsConfig = Json::htmlEncode([
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <span id="inq-modal-title">工单详情</span>
+                    <span id="inq-modal-title">Inquiry Details</span>
                     <span id="inq-modal-badge" class="badge ml-2"></span>
                 </h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
@@ -143,43 +143,43 @@ $jsConfig = Json::htmlEncode([
                 <div class="row">
                     <!-- 左：基础信息 -->
                     <div class="col-md-5">
-                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">联系信息</h6>
+                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">Contact Info</h6>
                         <table class="table table-sm table-borderless mb-2" id="inq-info-table">
-                            <tr><th style="width:90px;font-weight:500;color:#6c757d;">姓名</th><td id="inq-f-name"></td></tr>
-                            <tr><th style="font-weight:500;color:#6c757d;">邮箱</th><td id="inq-f-email"></td></tr>
+                            <tr><th style="width:90px;font-weight:500;color:#6c757d;">Name</th><td id="inq-f-name"></td></tr>
+                            <tr><th style="font-weight:500;color:#6c757d;">Email</th><td id="inq-f-email"></td></tr>
                             <tr><th style="font-weight:500;color:#6c757d;">WhatsApp</th><td id="inq-f-whatsapp"></td></tr>
-                            <tr><th style="font-weight:500;color:#6c757d;">国家</th><td id="inq-f-country"></td></tr>
-                            <tr id="inq-f-product-row"><th style="font-weight:500;color:#6c757d;">产品 ID</th><td id="inq-f-product"></td></tr>
-                            <tr><th style="font-weight:500;color:#6c757d;">创建时间</th><td id="inq-f-created"></td></tr>
-                            <tr><th style="font-weight:500;color:#6c757d;">更新时间</th><td id="inq-f-updated"></td></tr>
+                            <tr><th style="font-weight:500;color:#6c757d;">Country</th><td id="inq-f-country"></td></tr>
+                            <tr id="inq-f-product-row"><th style="font-weight:500;color:#6c757d;">Product ID</th><td id="inq-f-product"></td></tr>
+                            <tr><th style="font-weight:500;color:#6c757d;">Created</th><td id="inq-f-created"></td></tr>
+                            <tr><th style="font-weight:500;color:#6c757d;">Updated</th><td id="inq-f-updated"></td></tr>
                         </table>
                         <div id="inq-contact-btns" class="d-flex" style="gap:.4rem;flex-wrap:wrap;"></div>
                     </div>
                     <!-- 右：状态 + 内容 + 备注 -->
                     <div class="col-md-7">
-                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">状态处理</h6>
+                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">Status</h6>
                         <div id="inq-status-section" class="mb-3 d-flex align-items-center" style="gap:.5rem;flex-wrap:wrap;"></div>
 
-                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">询盘内容</h6>
+                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">Message</h6>
                         <div id="inq-f-message" class="bg-light rounded p-2 mb-3"
                              style="font-size:.9rem;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow-y:auto;"></div>
 
-                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">跟进备注</h6>
+                        <h6 class="text-muted mb-2" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;">Follow-up Notes</h6>
                         <div id="inq-notes-display" class="bg-light rounded p-2 mb-2"
                              style="font-size:.85rem;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow-y:auto;min-height:40px;"></div>
                         <div class="input-group input-group-sm">
                             <textarea class="form-control" id="inq-note-input" rows="2"
-                                      placeholder="添加跟进备注…" style="resize:none;"></textarea>
+                                      placeholder="Add follow-up note…" style="resize:none;"></textarea>
                             <div class="input-group-append">
-                                <button type="button" class="btn btn-outline-secondary" id="inq-note-save-btn">添加</button>
+                                <button type="button" class="btn btn-outline-secondary" id="inq-note-save-btn">Add</button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer justify-content-between">
-                <button type="button" class="btn btn-outline-danger btn-sm" id="inq-delete-btn">删除工单</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="inq-delete-btn">Delete Inquiry</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -190,13 +190,13 @@ $jsConfig = Json::htmlEncode([
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">确认删除</h5>
+                <h5 class="modal-title">Confirm Delete</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
-            <div class="modal-body">确认删除该工单？删除后不可恢复。</div>
+            <div class="modal-body">Delete this inquiry? This cannot be undone.</div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-danger btn-sm" id="inq-del-confirm-btn">确认删除</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="inq-del-confirm-btn">Delete</button>
             </div>
         </div>
     </div>
@@ -212,7 +212,7 @@ $this->registerJs(<<<JS
     var delModal     = document.getElementById('inq-del-modal');
     var alertBox     = document.getElementById('inq-modal-alert');
 
-    var STATUS_TEXT  = {0:'待处理', 1:'跟进中', 2:'已成交', 3:'已关闭'};
+    var STATUS_TEXT  = {0:'Pending', 1:'Following Up', 2:'Closed Deal', 3:'Closed'};
     var STATUS_CLASS = {0:'badge-warning', 1:'badge-info', 2:'badge-success', 3:'badge-secondary'};
 
     // ── 通用 POST ─────────────────────────────────────────────────
@@ -248,14 +248,14 @@ $this->registerJs(<<<JS
         fetch(CFG.dataUrl + '?id=' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json(); })
             .then(function (d) { fillModal(d); })
-            .catch(function () { showAlert('加载数据失败', true); });
+            .catch(function () { showAlert('Failed to load data', true); });
     }
 
     function fillModal(d) {
         // 标题 + 状态
-        document.getElementById('inq-modal-title').textContent = '工单详情 #' + d.id;
+        document.getElementById('inq-modal-title').textContent = 'Inquiry #' + d.id;
         var badge = document.getElementById('inq-modal-badge');
-        badge.textContent = STATUS_TEXT[d.status] || '未知';
+        badge.textContent = STATUS_TEXT[d.status] || 'Unknown';
         badge.className   = 'badge ml-2 ' + (STATUS_CLASS[d.status] || 'badge-secondary');
 
         // 基础信息
@@ -281,7 +281,7 @@ $this->registerJs(<<<JS
             var ea = document.createElement('a');
             ea.href = 'mailto:' + d.email;
             ea.className = 'btn btn-outline-secondary btn-sm';
-            ea.innerHTML = '<i class="fas fa-envelope mr-1"></i>发送邮件';
+            ea.innerHTML = '<i class="fas fa-envelope mr-1"></i>Send Email';
             btns.appendChild(ea);
         }
         if (d.wa_link) {
@@ -298,15 +298,15 @@ $this->registerJs(<<<JS
         var section = document.getElementById('inq-status-section');
         section.innerHTML = '';
         if (d.status === 0) {
-            section.appendChild(makeStatusBtn('开始跟进', 1, 'btn-primary'));
+            section.appendChild(makeStatusBtn('Start Follow-up', 1, 'btn-primary'));
         } else if (d.status === 1) {
-            section.appendChild(makeStatusBtn('标记成交', 2, 'btn-success'));
-            section.appendChild(makeStatusBtn('关闭工单', 3, 'btn-secondary'));
+            section.appendChild(makeStatusBtn('Mark as Deal', 2, 'btn-success'));
+            section.appendChild(makeStatusBtn('Close Inquiry', 3, 'btn-secondary'));
         } else {
             var fin = document.createElement('span');
             fin.className = 'text-muted';
             fin.style.fontSize = '.85rem';
-            fin.textContent = d.status === 2 ? '已成交，工单已结束。' : '工单已关闭。';
+            fin.textContent = d.status === 2 ? 'Deal closed.' : 'Inquiry closed.';
             section.appendChild(fin);
         }
 
@@ -318,7 +318,7 @@ $this->registerJs(<<<JS
         notesEl.textContent = d.notes || '';
         if (!d.notes) {
             notesEl.style.color = '#6c757d';
-            notesEl.textContent = '暂无备注。';
+            notesEl.textContent = 'No notes yet.';
         } else {
             notesEl.style.color = '';
             // 滚动到底部
@@ -355,11 +355,11 @@ $this->registerJs(<<<JS
                     loadInquiry(currentId);
                     updateRowBadge(currentId, parseInt(btn.getAttribute('data-status'), 10));
                 } else {
-                    showAlert(d.message || '操作失败', true);
+                    showAlert(d.message || 'Operation failed', true);
                     btn.disabled = false;
                 }
             })
-            .catch(function () { showAlert('网络错误，请重试', true); btn.disabled = false; });
+            .catch(function () { showAlert('Network error, please retry', true); btn.disabled = false; });
     });
 
     // ── 添加备注 ──────────────────────────────────────────────────
@@ -377,10 +377,10 @@ $this->registerJs(<<<JS
                     noteInput.value = '';
                     loadInquiry(currentId);
                 } else {
-                    showAlert(d.message || '保存失败', true);
+                    showAlert(d.message || 'Save failed', true);
                 }
             })
-            .catch(function () { showAlert('请求失败，请重试', true); self.disabled = false; });
+            .catch(function () { showAlert('Request failed, please retry', true); self.disabled = false; });
     });
 
     // ── 删除（列表行按钮） ────────────────────────────────────────
@@ -409,10 +409,10 @@ $this->registerJs(<<<JS
                     var row = document.querySelector('tr[data-id="' + currentId + '"]');
                     if (row) row.remove();
                 } else {
-                    alert(d.message || '删除失败');
+                    alert(d.message || 'Delete failed');
                 }
             })
-            .catch(function () { self.disabled = false; alert('请求失败'); });
+            .catch(function () { self.disabled = false; alert('Request failed'); });
     });
 
     // ── 更新列表行状态 badge ───────────────────────────────────────
@@ -421,7 +421,7 @@ $this->registerJs(<<<JS
         if (!row) return;
         var span = row.querySelector('.badge');
         if (!span) return;
-        span.textContent = STATUS_TEXT[status] || '未知';
+        span.textContent = STATUS_TEXT[status] || 'Unknown';
         span.className   = 'badge ' + (STATUS_CLASS[status] || 'badge-secondary');
     }
 })();

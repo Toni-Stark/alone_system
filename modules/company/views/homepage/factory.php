@@ -9,7 +9,7 @@ use yii\helpers\Url;
 /** @var app\modules\company\models\FactoryImage[] $images */
 /** @var string $uploadUrl */
 
-$this->title = '工厂信息管理';
+$this->title = 'Factory Info';
 
 $infoSaveUrl  = Url::to(['factory-info-save']);
 $imgAddUrl    = Url::to(['factory-image-add']);
@@ -41,9 +41,9 @@ $jsConfig = Json::htmlEncode([
 ]);
 
 $configImgFields = [
-    ['id' => 'fi-intro-image',  'field' => 'intro_image',  'label' => '介绍区配图'],
-    ['id' => 'fi-side-image-1', 'field' => 'side_image_1', 'label' => 'Factory Tour 右上图'],
-    ['id' => 'fi-side-image-2', 'field' => 'side_image_2', 'label' => 'Factory Tour 右下图'],
+    ['id' => 'fi-intro-image',  'field' => 'intro_image',  'label' => 'Intro Section Image'],
+    ['id' => 'fi-side-image-1', 'field' => 'side_image_1', 'label' => 'Factory Tour Top Right'],
+    ['id' => 'fi-side-image-2', 'field' => 'side_image_2', 'label' => 'Factory Tour Bottom Right'],
 ];
 ?>
 <?php if ($success): ?>
@@ -56,9 +56,9 @@ $configImgFields = [
 <!-- 工厂图片 -->
 <div class="card">
     <div class="card-header d-flex align-items-center">
-        <h3 class="card-title mb-0">工厂图片</h3>
+        <h3 class="card-title mb-0">Factory Photos</h3>
         <div class="admin-card-actions">
-            <?= Html::button('<i class="fas fa-plus mr-1"></i>添加图片', [
+            <?= Html::button('<i class="fas fa-plus mr-1"></i>Add Photo', [
                 'class' => 'btn btn-primary btn-sm',
                 'id'    => 'fi-img-add-btn',
                 'type'  => 'button',
@@ -69,7 +69,7 @@ $configImgFields = [
         <div class="text-center text-muted py-4" id="fi-img-empty"
              <?= !empty($rows) ? 'style="display:none;"' : '' ?>>
             <i class="fas fa-images fa-2x mb-2 d-block"></i>
-            暂无图片，点击右上角添加。
+            No photos yet. Click Add Photo to get started.
         </div>
         <div class="row" id="fi-img-grid" <?= empty($rows) ? 'style="display:none;"' : '' ?>>
             <?php foreach ($rows as $image): ?>
@@ -90,15 +90,15 @@ $configImgFields = [
                         <input type="hidden" class="fi-img-url" value="<?= Html::encode($url) ?>">
                         <div class="card-body px-2 py-2">
                             <input type="text" class="form-control form-control-sm fi-img-caption mb-2"
-                                   value="<?= Html::encode($caption) ?>" placeholder="说明（可选）">
+                                   value="<?= Html::encode($caption) ?>" placeholder="Caption (optional)">
                             <div class="d-flex align-items-center" style="gap:.4rem;">
                                 <div class="custom-control custom-switch" style="flex:1 1 auto;">
                                     <input type="checkbox" class="custom-control-input fi-img-gallery"
                                            id="<?= Html::encode($galId) ?>" <?= $isGallery ? 'checked' : '' ?>>
-                                    <label class="custom-control-label" for="<?= Html::encode($galId) ?>">显示隐藏</label>
+                                    <label class="custom-control-label" for="<?= Html::encode($galId) ?>">Show / Hide</label>
                                 </div>
                                 <div class="d-flex align-items-center" style="gap:.25rem;flex-shrink:0;">
-                                    <small class="text-muted">排序</small>
+                                    <small class="text-muted">Sort</small>
                                     <input type="number" class="form-control form-control-sm fi-img-sort"
                                            value="<?= Html::encode((string)$sort) ?>" style="width:58px;" step="1">
                                 </div>
@@ -106,7 +106,7 @@ $configImgFields = [
                         </div>
                         <div class="card-footer bg-white py-2 px-2" style="border-top:1px solid #f0f0f0;">
                             <button type="button" class="btn btn-outline-danger btn-sm btn-block fi-img-delete-btn">
-                                删除
+                                Delete
                             </button>
                         </div>
                     </div>
@@ -117,16 +117,10 @@ $configImgFields = [
         <!-- 页面配图（内联） -->
         <div class="mt-3 pt-3" style="border-top:1px solid #e9ecef;">
             <div class="d-flex align-items-center mb-2">
-                <small class="text-muted font-weight-bold" style="letter-spacing:.03em;text-transform:uppercase;">页面配图</small>
-                <button type="button" class="btn btn-primary btn-sm ml-auto" id="fi-info-save-btn">保存</button>
+                <small class="text-muted font-weight-bold" style="letter-spacing:.03em;text-transform:uppercase;">Page Images</small>
+                <button type="button" class="btn btn-primary btn-sm ml-auto" id="fi-info-save-btn">Save</button>
             </div>
             <div id="fi-config-alert" class="alert" style="display:none"></div>
-            <div class="form-group mb-3">
-                <label class="text-muted mb-1" style="font-size:.8rem;">首页视频链接（YouTube Embed URL）</label>
-                <input type="text" class="form-control form-control-sm" id="fi-video-url"
-                       value="<?= Html::encode((string)($model->video_url ?? '')) ?>"
-                       placeholder="https://www.youtube.com/embed/XXXXXXXXXXX">
-            </div>
             <div class="row">
                 <?php foreach ($configImgFields as $f):
                     $src = (string)($model->{$f['field']} ?? '');
@@ -149,7 +143,7 @@ $configImgFields = [
                         <?php endif; ?>
                         <div style="position:absolute;bottom:0;left:0;right:0;padding:.3rem .4rem;background:rgba(0,0,0,.3);display:flex;justify-content:flex-end;">
                             <button type="button" class="btn btn-sm btn-light fi-info-upload-btn"
-                                    data-target="<?= Html::encode($f['id']) ?>" style="font-size:.75rem;padding:.15rem .5rem;">上传</button>
+                                    data-target="<?= Html::encode($f['id']) ?>" style="font-size:.75rem;padding:.15rem .5rem;">Upload</button>
                         </div>
                     </div>
                     <input type="hidden" id="<?= Html::encode($f['id']) ?>" value="<?= Html::encode($src) ?>">
@@ -165,7 +159,7 @@ $configImgFields = [
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">添加图片</h5>
+                <h5 class="modal-title">Add Photo</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
@@ -178,7 +172,7 @@ $configImgFields = [
                                 position:relative;background:#fafafa;">
                         <div id="fi-add-placeholder">
                             <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2 d-block text-center"></i>
-                            <p class="text-muted mb-0" style="font-size:.85rem;">点击或拖拽上传图片</p>
+                            <p class="text-muted mb-0" style="font-size:.85rem;">Click or drag to upload image</p>
                         </div>
                         <img id="fi-add-preview" src="" alt=""
                              style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
@@ -186,17 +180,17 @@ $configImgFields = [
                     <input type="file" id="fi-add-file-input" accept="image/*" style="display:none">
                 </div>
                 <div class="form-group">
-                    <label>图片 URL <small class="text-muted">（上传后自动填入，也可手动输入）</small></label>
+                    <label>Image URL <small class="text-muted">(auto-filled after upload, or enter manually)</small></label>
                     <input type="text" class="form-control" id="fi-add-url" placeholder="https://...">
                 </div>
                 <div class="form-group mb-0">
-                    <label>说明 <small class="text-muted">（可选）</small></label>
-                    <input type="text" class="form-control" id="fi-add-caption" placeholder="图片说明">
+                    <label>Caption <small class="text-muted">(optional)</small></label>
+                    <input type="text" class="form-control" id="fi-add-caption" placeholder="Image caption">
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="fi-add-save-btn">添加</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="fi-add-save-btn">Add</button>
             </div>
         </div>
     </div>
@@ -207,13 +201,13 @@ $configImgFields = [
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">确认删除</h5>
+                <h5 class="modal-title">Confirm Delete</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
-            <div class="modal-body">确认删除该图片？删除后不可恢复。</div>
+            <div class="modal-body">Delete this photo? This cannot be undone.</div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-danger btn-sm" id="fi-del-confirm-btn">确认删除</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="fi-del-confirm-btn">Delete</button>
             </div>
         </div>
     </div>
@@ -249,8 +243,8 @@ $this->registerJs(<<<JS
         fd.append('type', 'gallery');
         fetch(CFG.uploadUrl, { method: 'POST', body: fd })
             .then(function (r) { return r.json(); })
-            .then(function (d) { if (d.success) onOk(d.url); else onErr(d.message || '上传失败'); })
-            .catch(function () { onErr('上传请求失败'); });
+            .then(function (d) { if (d.success) onOk(d.url); else onErr(d.message || 'Upload failed'); })
+            .catch(function () { onErr('Upload request failed'); });
     }
 
     function showAlert(box, msg, isErr) {
@@ -291,20 +285,20 @@ $this->registerJs(<<<JS
                 '</div>' +
                 '<input type="hidden" class="fi-img-url" value="' + esc(url) + '">' +
                 '<div class="card-body px-2 py-2">' +
-                    '<input type="text" class="form-control form-control-sm fi-img-caption mb-2" value="' + esc(caption || '') + '" placeholder="说明（可选）">' +
+                    '<input type="text" class="form-control form-control-sm fi-img-caption mb-2" value="' + esc(caption || '') + '" placeholder="Caption (optional)">' +
                     '<div class="d-flex align-items-center" style="gap:.4rem;">' +
                         '<div class="custom-control custom-switch" style="flex:1 1 auto;">' +
                             '<input type="checkbox" class="custom-control-input fi-img-gallery" id="' + esc(galId) + '"' + (isGallery ? ' checked' : '') + '>' +
-                            '<label class="custom-control-label" for="' + esc(galId) + '">显示隐藏</label>' +
+                            '<label class="custom-control-label" for="' + esc(galId) + '">Show / Hide</label>' +
                         '</div>' +
                         '<div class="d-flex align-items-center" style="gap:.25rem;flex-shrink:0;">' +
-                            '<small class="text-muted">排序</small>' +
+                            '<small class="text-muted">Sort</small>' +
                             '<input type="number" class="form-control form-control-sm fi-img-sort" value="' + (sort || 0) + '" style="width:58px;" step="1">' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="card-footer bg-white py-2 px-2" style="border-top:1px solid #f0f0f0;">' +
-                    '<button type="button" class="btn btn-outline-danger btn-sm btn-block fi-img-delete-btn">删除</button>' +
+                    '<button type="button" class="btn btn-outline-danger btn-sm btn-block fi-img-delete-btn">Delete</button>' +
                 '</div>' +
             '</div>';
         return col;
@@ -350,17 +344,16 @@ $this->registerJs(<<<JS
         var self = this;
         self.disabled = true;
         postJSON(CFG.infoSaveUrl, {
-            'FactoryInfo[video_url]':    document.getElementById('fi-video-url').value,
             'FactoryInfo[intro_image]':  document.getElementById('fi-intro-image').value,
             'FactoryInfo[side_image_1]': document.getElementById('fi-side-image-1').value,
             'FactoryInfo[side_image_2]': document.getElementById('fi-side-image-2').value,
         })
         .then(function (d) {
             self.disabled = false;
-            if (d.success) { showAlert(configAlert, '保存成功', false); }
-            else { showAlert(configAlert, d.message || '保存失败', true); }
+            if (d.success) { showAlert(configAlert, 'Saved successfully', false); }
+            else { showAlert(configAlert, d.message || 'Save failed', true); }
         })
-        .catch(function () { self.disabled = false; showAlert(configAlert, '请求失败，请重试', true); });
+        .catch(function () { self.disabled = false; showAlert(configAlert, 'Request failed, please retry', true); });
     });
 
     // ── 添加图片弹窗 ─────────────────────────────────────────────
@@ -410,7 +403,7 @@ $this->registerJs(<<<JS
     document.getElementById('fi-add-save-btn').addEventListener('click', function () {
         addAlert.style.display = 'none';
         var url = addUrl.value.trim();
-        if (!url) { showAlert(addAlert, '请上传图片或输入图片地址', true); return; }
+        if (!url) { showAlert(addAlert, 'Please upload an image or enter an image URL', true); return; }
         postJSON(CFG.imgAddUrl, {
             'FactoryImage[url]':        url,
             'FactoryImage[caption]':    addCaption.value,
@@ -418,12 +411,12 @@ $this->registerJs(<<<JS
             'FactoryImage[sort]':       '0',
         })
         .then(function (d) {
-            if (!d.success) { showAlert(addAlert, d.message || '添加失败', true); return; }
+            if (!d.success) { showAlert(addAlert, d.message || 'Add failed', true); return; }
             \$(addModal).modal('hide');
             showGrid();
             grid.appendChild(buildCard(d.id, url, addCaption.value, true, 0));
         })
-        .catch(function () { showAlert(addAlert, '请求失败，请重试', true); });
+        .catch(function () { showAlert(addAlert, 'Request failed, please retry', true); });
     });
 
     // ── 删除确认弹窗 ─────────────────────────────────────────────
@@ -444,10 +437,10 @@ $this->registerJs(<<<JS
             .then(function (d) {
                 \$(delModal).modal('hide');
                 if (d.success) { pendingDeleteCard.remove(); checkEmpty(); }
-                else { alert(d.message || '删除失败'); }
+                else { alert(d.message || 'Delete failed'); }
                 pendingDeleteCard = null;
             })
-            .catch(function () { alert('请求失败'); pendingDeleteCard = null; });
+            .catch(function () { alert('Request failed'); pendingDeleteCard = null; });
     });
 
     // ── 卡片内字段自动保存（blur / change） ──────────────────────

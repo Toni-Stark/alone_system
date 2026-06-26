@@ -8,7 +8,7 @@ use yii\helpers\Url;
 /** @var array $tree */
 /** @var array $categories */
 
-$this->title = '产品分类管理';
+$this->title = 'Product Categories';
 
 $uploadUrl  = Url::to(['/company/upload/image']);
 $createUrl  = Url::to(['create']);
@@ -25,7 +25,7 @@ $value = static function ($node, string $key, $default = null) {
 };
 
 // 构建 parentOptions 供弹窗选择（level 1/2）
-$parentOptions = [0 => '顶级分类（一级）'];
+$parentOptions = [0 => 'Top Level (Level 1)'];
 foreach (($categories ?? []) as $cat) {
     $id    = (int)$value($cat, 'id', 0);
     $level = (int)$value($cat, 'level', 1);
@@ -38,8 +38,8 @@ foreach (($categories ?? []) as $cat) {
 }
 
 $statusLabels = [
-    0 => ['text' => '禁用', 'class' => 'badge-secondary'],
-    1 => ['text' => '启用', 'class' => 'badge-success'],
+    0 => ['text' => 'Disabled', 'class' => 'badge-secondary'],
+    1 => ['text' => 'Enabled',  'class' => 'badge-success'],
 ];
 
 $renderTree = static function (array $nodes, int $depth = 0) use (&$renderTree, $value, $statusLabels): string {
@@ -53,7 +53,7 @@ $renderTree = static function (array $nodes, int $depth = 0) use (&$renderTree, 
         $status   = (int)$value($node, 'status', 0);
         $image    = (string)$value($node, 'image', '');
         $children = (array)$value($node, 'children', []);
-        $badge    = $statusLabels[$status] ?? ['text' => '未知', 'class' => 'badge-secondary'];
+        $badge    = $statusLabels[$status] ?? ['text' => 'Unknown', 'class' => 'badge-secondary'];
         $colId    = 'pct-children-' . $depth . '-' . $index . '-' . $id;
 
         $html .= '<li class="pct-node">';
@@ -79,21 +79,21 @@ $renderTree = static function (array $nodes, int $depth = 0) use (&$renderTree, 
         }
 
         $html .= '<span class="pct-name">' . Html::encode($name) . '</span>';
-        $html .= '<span class="text-muted pct-meta">L' . Html::encode((string)$level) . ' · 排序 ' . Html::encode((string)$sort) . '</span>';
+        $html .= '<span class="text-muted pct-meta">L' . Html::encode((string)$level) . ' · Sort: ' . Html::encode((string)$sort) . '</span>';
         $html .= '<span class="badge ' . Html::encode($badge['class']) . '">' . Html::encode($badge['text']) . '</span>';
 
         $html .= '<span class="pct-actions">';
-        $html .= Html::button('编辑', [
+        $html .= Html::button('Edit', [
             'type'    => 'button',
             'class'   => 'btn btn-outline-secondary btn-sm pct-edit-btn',
             'data-id' => $id,
         ]);
         $html .= Html::beginForm(['delete'], 'post', [
             'class'    => 'd-inline',
-            'onsubmit' => "return confirm('确认删除该分类？');",
+            'onsubmit' => "return confirm('Delete this category? This cannot be undone.');",
         ]);
         $html .= Html::hiddenInput('id', (string)$id);
-        $html .= Html::submitButton('删除', ['class' => 'btn btn-outline-secondary btn-sm']);
+        $html .= Html::submitButton('Delete', ['class' => 'btn btn-outline-secondary btn-sm']);
         $html .= Html::endForm();
         $html .= '</span>';
 
@@ -148,14 +148,14 @@ $error   = Yii::$app->session->getFlash('error');
     <div class="col-lg-12">
         <div class="card">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0">产品分类</h3>
+                <h3 class="card-title mb-0">Product Categories</h3>
                 <div class="admin-card-actions">
-                    <?= Html::button('新增分类', ['class' => 'btn btn-primary btn-sm', 'id' => 'pct-add-btn', 'type' => 'button']) ?>
+                    <?= Html::button('Add Category', ['class' => 'btn btn-primary btn-sm', 'id' => 'pct-add-btn', 'type' => 'button']) ?>
                 </div>
             </div>
             <div class="card-body p-2">
                 <?php if (empty($tree)): ?>
-                    <div class="text-center text-muted py-4">暂无分类，点击右上角新增。</div>
+                    <div class="text-center text-muted py-4">No categories yet. Click Add Category to get started.</div>
                 <?php else: ?>
                     <?= $renderTree($tree) ?>
                 <?php endif; ?>
@@ -169,8 +169,8 @@ $error   = Yii::$app->session->getFlash('error');
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="pct-modal-title">新增分类</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="关闭">
+                <h5 class="modal-title" id="pct-modal-title">Add Category</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -178,7 +178,7 @@ $error   = Yii::$app->session->getFlash('error');
                 <div id="pct-alert" class="alert" style="display:none"></div>
 
                 <div class="form-group">
-                    <label>上级分类</label>
+                    <label>Parent Category</label>
                     <select class="form-control" id="pct-parent-id">
                         <?php foreach ($parentOptions as $optId => $optName): ?>
                             <option value="<?= Html::encode((string)$optId) ?>"><?= Html::encode($optName) ?></option>
@@ -187,16 +187,16 @@ $error   = Yii::$app->session->getFlash('error');
                 </div>
 
                 <div class="form-group">
-                    <label>分类名称 <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="pct-name" maxlength="200" placeholder="请输入分类名称">
+                    <label>Category Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="pct-name" maxlength="200" placeholder="Enter category name">
                 </div>
 
                 <div class="form-group">
-                    <label>分类图片 <small class="text-muted">（二三级分类必填）</small></label>
+                    <label>Category Image <small class="text-muted">(required for sub-categories)</small></label>
                     <div class="input-group">
-                        <input type="text" class="form-control" id="pct-image-display" placeholder="图片地址" readonly>
+                        <input type="text" class="form-control" id="pct-image-display" placeholder="Image URL" readonly>
                         <div class="input-group-append">
-                            <button type="button" class="btn btn-outline-secondary" id="pct-upload-btn">上传</button>
+                            <button type="button" class="btn btn-outline-secondary" id="pct-upload-btn">Upload</button>
                         </div>
                     </div>
                     <input type="hidden" id="pct-image">
@@ -209,21 +209,21 @@ $error   = Yii::$app->session->getFlash('error');
                 <input type="hidden" id="pct-full-width" value="0">
                 <div class="form-row">
                     <div class="form-group col-6">
-                        <label>排序值</label>
+                        <label>Sort Order</label>
                         <input type="number" class="form-control" id="pct-sort" value="0" step="1">
                     </div>
                     <div class="form-group col-6">
-                        <label>状态</label>
+                        <label>Status</label>
                         <select class="form-control" id="pct-status">
-                            <option value="1">启用</option>
-                            <option value="0">禁用</option>
+                            <option value="1">Enabled</option>
+                            <option value="0">Disabled</option>
                         </select>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="pct-save-btn">保存</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="pct-save-btn">Save</button>
             </div>
         </div>
     </div>
@@ -309,7 +309,7 @@ document.querySelectorAll('.pct-toggle').forEach(function (btn) {
     // 新增按钮
     document.getElementById('pct-add-btn').addEventListener('click', function () {
         currentId = 0;
-        modalTitle.textContent = '新增分类';
+        modalTitle.textContent = 'Add Category';
         resetModal();
         \$(modal).modal('show');
     });
@@ -321,13 +321,13 @@ document.querySelectorAll('.pct-toggle').forEach(function (btn) {
         var id = parseInt(btn.getAttribute('data-id'), 10);
         if (!id) { return; }
         currentId = id;
-        modalTitle.textContent = '编辑分类';
+        modalTitle.textContent = 'Edit Category';
         resetModal();
         \$(modal).modal('show');
         fetch(DATA_URL + '?id=' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json(); })
             .then(function (data) { fillModal(data); })
-            .catch(function () { showAlert('加载数据失败', true); });
+            .catch(function () { showAlert('Failed to load data', true); });
     });
 
     // 保存按钮
@@ -357,9 +357,9 @@ document.querySelectorAll('.pct-toggle').forEach(function (btn) {
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data.success) { \$(modal).modal('hide'); window.location.reload(); }
-            else { showAlert(data.message || '保存失败', true); }
+            else { showAlert(data.message || 'Save failed', true); }
         })
-        .catch(function () { showAlert('请求失败，请重试', true); });
+        .catch(function () { showAlert('Request failed, please retry', true); });
     });
 
     // 图片上传
@@ -373,10 +373,10 @@ document.querySelectorAll('.pct-toggle').forEach(function (btn) {
         fetch(UPLOAD_URL, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd })
             .then(function (r) { return r.json(); })
             .then(function (data) {
-                if (!data.success) { showAlert(data.message || '上传失败', true); return; }
+                if (!data.success) { showAlert(data.message || 'Upload failed', true); return; }
                 setImage(data.url);
             })
-            .catch(function () { showAlert('上传请求失败', true); });
+            .catch(function () { showAlert('Upload request failed', true); });
         uploadFile.value = '';
     });
 })();
