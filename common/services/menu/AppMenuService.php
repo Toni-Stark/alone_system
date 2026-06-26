@@ -69,18 +69,18 @@ class AppMenuService
             'modules' => [
                 'company' => [
                     'moduleName' => 'company',
-                    'label' => 'Company',
+                    'label' => 'BaFull',
                     'defaultRoute' => ['/company/inquiry/index'],
                     'layout' => '@app/views/layouts/module-admin',
                     'assetClass' => ModuleAdminAsset::class,
                     'bodyClass' => 'module-admin-company',
-                    'footerText' => 'Company',
+                    'footerText' => 'BaFull',
                     'brand' => [
-                        'label' => 'Company',
-                        'shortLabel' => 'Company',
+                        'label' => 'BaFull',
+                        'shortLabel' => 'BaFull',
                         'url' => ['/company/inquiry/index'],
-                        'footer' => 'Company',
-                        'title' => 'Company',
+                        'footer' => 'BaFull',
+                        'title' => 'BaFull',
                     ],
                     'items' => [
                         [

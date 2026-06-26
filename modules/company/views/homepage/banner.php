@@ -8,7 +8,7 @@ use yii\helpers\Url;
 /** @var app\modules\company\models\HomepageBanner[] $models */
 /** @var string $uploadUrl */
 
-$this->title = '轮播图管理';
+$this->title = 'Banner Management';
 
 $saveUrl   = Url::to(['banner-save']);
 $deleteUrl = Url::to(['banner-delete']);
@@ -17,8 +17,8 @@ $csrfParam = Yii::$app->request->csrfParam;
 $csrfToken = Yii::$app->request->csrfToken;
 
 $statusBadge = [
-    1 => ['text' => '启用', 'class' => 'badge-success'],
-    0 => ['text' => '禁用', 'class' => 'badge-secondary'],
+    1 => ['text' => 'Active',   'class' => 'badge-success'],
+    0 => ['text' => 'Inactive', 'class' => 'badge-secondary'],
 ];
 
 $success = Yii::$app->session->getFlash('success');
@@ -33,40 +33,37 @@ $error   = Yii::$app->session->getFlash('error');
 
 <div class="card">
     <div class="card-header d-flex align-items-center">
-        <h3 class="card-title mb-0">轮播图列表</h3>
+        <h3 class="card-title mb-0">Banner List</h3>
         <div class="admin-card-actions">
-            <?= Html::button('新增轮播图', ['class' => 'btn btn-primary btn-sm', 'id' => 'banner-add-btn', 'type' => 'button']) ?>
+            <?= Html::button('Add Banner', ['class' => 'btn btn-primary btn-sm', 'id' => 'banner-add-btn', 'type' => 'button']) ?>
         </div>
     </div>
     <div class="card-body">
         <?php if (empty($models)): ?>
             <div class="text-center text-muted py-5">
                 <i class="fas fa-images fa-3x mb-3 d-block"></i>
-                暂无轮播图，点击右上角新增。
+                No banners yet. Click Add Banner to get started.
             </div>
         <?php else: ?>
             <div class="row" id="banner-cards">
                 <?php foreach ($models as $model): ?>
                     <?php
                     $status = (int)$model->status;
-                    $badge  = $statusBadge[$status] ?? ['text' => '未知', 'class' => 'badge-secondary'];
+                    $badge  = $statusBadge[$status] ?? ['text' => 'Unknown', 'class' => 'badge-secondary'];
                     $hasTitle    = !empty($model->title);
                     $hasSubtitle = !empty($model->subtitle);
                     ?>
                     <div class="col-sm-6 col-lg-4 col-xl-3 mb-3">
                         <div class="card h-100" style="border-radius:6px;overflow:hidden;">
-                            <!-- 图片区（16:9 固定比例） -->
                             <div style="position:relative;padding-top:56.25%;background:#f0f2f5;overflow:hidden;">
                                 <img src="<?= Html::encode((string)$model->image) ?>"
-                                     alt="轮播图"
+                                     alt="Banner"
                                      style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
-                                <!-- 状态角标 -->
                                 <span class="badge <?= Html::encode($badge['class']) ?>"
                                       style="position:absolute;top:8px;right:8px;font-size:.75rem;">
                                     <?= Html::encode($badge['text']) ?>
                                 </span>
                             </div>
-                            <!-- 信息区 -->
                             <div class="card-body px-3 py-2">
                                 <?php if ($hasTitle): ?>
                                     <div class="text-truncate font-weight-bold" style="font-size:.875rem;line-height:1.4;">
@@ -79,18 +76,17 @@ $error   = Yii::$app->session->getFlash('error');
                                     </div>
                                 <?php endif; ?>
                                 <?php if (!$hasTitle && !$hasSubtitle): ?>
-                                    <div class="text-muted" style="font-size:.8rem;">（无标题）</div>
+                                    <div class="text-muted" style="font-size:.8rem;">(No title)</div>
                                 <?php endif; ?>
-                                <div class="text-muted mt-2" style="font-size:.78rem;">排序 <?= Html::encode((string)$model->sort) ?></div>
+                                <div class="text-muted mt-2" style="font-size:.78rem;">Sort: <?= Html::encode((string)$model->sort) ?></div>
                             </div>
-                            <!-- 操作区 -->
                             <div class="card-footer bg-white py-2 px-3 d-flex" style="gap:6px;border-top:1px solid #f0f0f0;">
-                                <?= Html::button('编辑', [
+                                <?= Html::button('Edit', [
                                     'type'    => 'button',
                                     'class'   => 'btn btn-outline-secondary btn-sm banner-edit-btn',
                                     'data-id' => $model->id,
                                 ]) ?>
-                                <?= Html::button('删除', [
+                                <?= Html::button('Delete', [
                                     'type'    => 'button',
                                     'class'   => 'btn btn-outline-secondary btn-sm banner-delete-btn',
                                     'data-id' => $model->id,
@@ -104,23 +100,22 @@ $error   = Yii::$app->session->getFlash('error');
     </div>
 </div>
 
-<!-- 新增 / 编辑弹窗 -->
+<!-- Add / Edit Modal -->
 <div class="modal fade" id="banner-modal" tabindex="-1" role="dialog" aria-labelledby="banner-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="banner-modal-title">新增轮播图</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="关闭">
+                <h5 class="modal-title" id="banner-modal-title">Add Banner</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
                 <div id="banner-alert" class="alert" style="display:none"></div>
                 <div class="row">
-                    <!-- 左：图片上传 -->
                     <div class="col-md-5">
                         <div class="form-group">
-                            <label>轮播图片 <span class="text-danger">*</span></label>
+                            <label>Image <span class="text-danger">*</span></label>
                             <div id="banner-upload-area"
                                  style="cursor:pointer;border:2px dashed #dee2e6;border-radius:6px;
                                         height:180px;display:flex;flex-direction:column;
@@ -128,40 +123,39 @@ $error   = Yii::$app->session->getFlash('error');
                                         position:relative;background:#fafafa;">
                                 <div id="banner-upload-placeholder">
                                     <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2 d-block text-center"></i>
-                                    <p class="text-muted mb-0" style="font-size:.85rem;">点击选择图片</p>
+                                    <p class="text-muted mb-0" style="font-size:.85rem;">Click to select image</p>
                                 </div>
                                 <img id="banner-preview-img" src="" alt=""
                                      style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
                             </div>
                             <input type="file" id="banner-file-input" accept="image/*" style="display:none">
                             <input type="hidden" id="banner-image-val">
-                            <small class="form-text text-muted mt-1">建议尺寸 1920×800</small>
+                            <small class="form-text text-muted mt-1">Recommended size: 1920×800</small>
                         </div>
                     </div>
-                    <!-- 右：字段 -->
                     <div class="col-md-7">
                         <div class="form-group">
-                            <label>标题</label>
-                            <input type="text" class="form-control" id="banner-title" maxlength="300" placeholder="轮播标题（可选）">
+                            <label>Title</label>
+                            <input type="text" class="form-control" id="banner-title" maxlength="300" placeholder="Banner title (optional)">
                         </div>
                         <div class="form-group">
-                            <label>副标题</label>
-                            <input type="text" class="form-control" id="banner-subtitle" maxlength="500" placeholder="副标题文字（可选）">
+                            <label>Subtitle</label>
+                            <input type="text" class="form-control" id="banner-subtitle" maxlength="500" placeholder="Subtitle text (optional)">
                         </div>
                         <div class="form-group">
-                            <label>跳转链接</label>
-                            <input type="text" class="form-control" id="banner-link" maxlength="500" placeholder="点击跳转 URL（可选）">
+                            <label>Link URL</label>
+                            <input type="text" class="form-control" id="banner-link" maxlength="500" placeholder="Click target URL (optional)">
                         </div>
                         <div class="form-row">
                             <div class="form-group col-6">
-                                <label>排序值</label>
+                                <label>Sort Order</label>
                                 <input type="number" class="form-control" id="banner-sort" value="0" step="1">
                             </div>
                             <div class="form-group col-6">
-                                <label>状态</label>
+                                <label>Status</label>
                                 <select class="form-control" id="banner-status">
-                                    <option value="1">启用</option>
-                                    <option value="0">禁用</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
                                 </select>
                             </div>
                         </div>
@@ -169,25 +163,25 @@ $error   = Yii::$app->session->getFlash('error');
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="banner-save-btn">保存</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="banner-save-btn">Save</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- 删除确认弹窗 -->
+<!-- Delete Confirm Modal -->
 <div class="modal fade" id="banner-confirm-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">确认删除</h5>
+                <h5 class="modal-title">Confirm Delete</h5>
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
-            <div class="modal-body">确认删除该轮播图？删除后不可恢复。</div>
+            <div class="modal-body">Delete this banner? This action cannot be undone.</div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-danger btn-sm" id="banner-confirm-delete-btn">确认删除</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="banner-confirm-delete-btn">Delete</button>
             </div>
         </div>
     </div>
@@ -266,7 +260,6 @@ $this->registerJs(<<<JS
         setImage(data.image || '');
     }
 
-    // 上传图片
     function uploadFile(file) {
         var fd = new FormData();
         fd.append('file', file);
@@ -274,10 +267,10 @@ $this->registerJs(<<<JS
         fetch(CFG.uploadUrl, { method: 'POST', body: fd })
             .then(function (r) { return r.json(); })
             .then(function (data) {
-                if (!data.success) { showAlert(data.message || '上传失败', true); return; }
+                if (!data.success) { showAlert(data.message || 'Upload failed', true); return; }
                 setImage(data.url);
             })
-            .catch(function () { showAlert('上传请求失败', true); });
+            .catch(function () { showAlert('Upload request failed', true); });
     }
 
     uploadArea.addEventListener('click', function () { fileInput.click(); });
@@ -288,7 +281,6 @@ $this->registerJs(<<<JS
         fileInput.value = '';
     });
 
-    // 拖拽上传
     uploadArea.addEventListener('dragover', function (e) {
         e.preventDefault();
         uploadArea.style.borderColor = '#6c757d';
@@ -303,31 +295,28 @@ $this->registerJs(<<<JS
         if (file && file.type.startsWith('image/')) { uploadFile(file); }
     });
 
-    // 新增按钮
     document.getElementById('banner-add-btn').addEventListener('click', function () {
         currentId = 0;
-        modalTitle.textContent = '新增轮播图';
+        modalTitle.textContent = 'Add Banner';
         resetModal();
         \$(modal).modal('show');
     });
 
-    // 编辑按钮（事件委托）
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('.banner-edit-btn');
         if (!btn) { return; }
         var id = parseInt(btn.getAttribute('data-id'), 10);
         if (!id) { return; }
         currentId = id;
-        modalTitle.textContent = '编辑轮播图';
+        modalTitle.textContent = 'Edit Banner';
         resetModal();
         \$(modal).modal('show');
         fetch(CFG.dataUrl + '?id=' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json(); })
             .then(function (data) { fillModal(data); })
-            .catch(function () { showAlert('加载数据失败', true); });
+            .catch(function () { showAlert('Failed to load data', true); });
     });
 
-    // 删除按钮（事件委托）
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('.banner-delete-btn');
         if (!btn) { return; }
@@ -335,7 +324,6 @@ $this->registerJs(<<<JS
         \$(confirmModal).modal('show');
     });
 
-    // 确认删除
     confirmDelBtn.addEventListener('click', function () {
         if (!pendingDelId) { return; }
         var body = new URLSearchParams();
@@ -354,12 +342,11 @@ $this->registerJs(<<<JS
         .then(function (data) {
             \$(confirmModal).modal('hide');
             if (data.success) { window.location.reload(); }
-            else { alert(data.message || '删除失败'); }
+            else { alert(data.message || 'Delete failed'); }
         })
-        .catch(function () { alert('请求失败'); });
+        .catch(function () { alert('Request failed'); });
     });
 
-    // 保存
     saveBtn.addEventListener('click', function () {
         alertBox.style.display = 'none';
         var body = new URLSearchParams();
@@ -384,9 +371,9 @@ $this->registerJs(<<<JS
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data.success) { \$(modal).modal('hide'); window.location.reload(); }
-            else { showAlert(data.message || '保存失败', true); }
+            else { showAlert(data.message || 'Save failed', true); }
         })
-        .catch(function () { showAlert('请求失败，请重试', true); });
+        .catch(function () { showAlert('Request failed, please retry', true); });
     });
 })();
 JS);

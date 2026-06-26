@@ -171,20 +171,20 @@ $staffName = $staffName ?: '员工';
             </a>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="moduleAdminUserDropdown">
                 <a class="dropdown-item" href="<?= Html::encode(Url::to($profileUrl)) ?>">
-                    <i class="fas fa-id-card mr-2"></i>个人资料
+                    <i class="fas fa-id-card mr-2"></i>Profile
                 </a>
-                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="暂不可用">
-                    <i class="fas fa-cog mr-2"></i>账号设置
+                <a class="dropdown-item disabled" href="<?= Html::encode(Url::to($settingsUrl)) ?>" aria-disabled="true" title="Unavailable">
+                    <i class="fas fa-cog mr-2"></i>Account Settings
                 </a>
                 <?php if ($showApplicationSwitch): ?>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Html::encode(Url::to($applicationSwitchUrl)) ?>">
-                        <i class="fas fa-exchange-alt mr-2"></i>切换应用
+                        <i class="fas fa-exchange-alt mr-2"></i>Switch App
                     </a>
                 <?php endif; ?>
                 <div class="dropdown-divider"></div>
                 <a class="dropdown-item" href="<?= Html::encode(Url::to($logoutUrl)) ?>">
-                    <i class="fas fa-sign-out-alt mr-2"></i>退出
+                    <i class="fas fa-sign-out-alt mr-2"></i>Sign Out
                 </a>
             </div>
         </li>
