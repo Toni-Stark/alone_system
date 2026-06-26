@@ -22,11 +22,13 @@ class StaffController extends BaseController
     protected function verbs(): array
     {
         return array_merge(parent::verbs(), [
-            'index' => ['GET'],
-            'create' => ['GET', 'POST'],
-            'update' => ['GET', 'POST'],
-            'status' => ['POST'],
+            'index'          => ['GET'],
+            'create'         => ['GET', 'POST'],
+            'update'         => ['GET', 'POST'],
+            'status'         => ['POST'],
             'reset-password' => ['POST'],
+            'data'           => ['GET'],
+            'save'           => ['POST'],
         ]);
     }
 
@@ -133,6 +135,107 @@ class StaffController extends BaseController
         }
 
         return $this->redirectToRbac('index');
+    }
+
+    public function actionData(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id = (int)Yii::$app->request->get('id', 0);
+
+        if ($id > 0) {
+            $model   = $this->findModel($id);
+            $roleIds = (new RbacService())->getRoleIdsByStaffId($id);
+        } else {
+            $model = new Staff([
+                'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+                'type'        => Staff::TYPE_NORMAL,
+                'status'      => RbacDefaults::STATUS_ACTIVE,
+            ]);
+            $model->setAuthorizedAppIds($this->defaultAuthorizedAppIds());
+            $roleIds = [];
+        }
+
+        $deptOpts = [];
+        foreach ($this->departmentOptions(false) as $v => $l) {
+            $deptOpts[] = ['value' => (string)$v, 'label' => (string)$l];
+        }
+        $superiorOpts = [];
+        foreach ($this->superiorOptions($model) as $v => $l) {
+            $superiorOpts[] = ['value' => (int)$v, 'label' => (string)$l];
+        }
+        $appOpts = [];
+        foreach ($this->applicationOptions() as $v => $l) {
+            $appOpts[] = ['value' => (int)$v, 'label' => (string)$l];
+        }
+
+        return [
+            'success' => true,
+            'options' => [
+                'departments' => $deptOpts,
+                'superiors'   => $superiorOpts,
+                'applications'=> $appOpts,
+                'roles'       => array_values($this->roleOptions()),
+            ],
+            'staff' => [
+                'uid'         => $id > 0 ? (int)$model->uid : 0,
+                'nickname'    => (string)($model->nickname ?? ''),
+                'mobile'      => (string)($model->mobile ?? ''),
+                'login_name'  => (string)($model->login_name ?? ''),
+                'email'       => (string)($model->email ?? ''),
+                'sex'         => (int)($model->sex ?? Staff::SEX_UNKNOWN),
+                'dept_id'     => (int)($model->dept_id ?? 0),
+                'superior_id' => (int)($model->superior_id ?? 0),
+                'status'      => (int)($model->status ?? RbacDefaults::STATUS_ACTIVE),
+                'app_ids'     => array_map('intval', $model->getAuthorizedAppIds()),
+                'role_ids'    => array_map('intval', $roleIds),
+            ],
+        ];
+    }
+
+    public function actionSave(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id = (int)Yii::$app->request->post('id', 0);
+
+        if ($id > 0) {
+            $model = $this->findModel($id);
+        } else {
+            $model = new Staff([
+                'merchant_id' => RbacDefaults::DEFAULT_MERCHANT_ID,
+                'type'        => Staff::TYPE_NORMAL,
+                'status'      => RbacDefaults::STATUS_ACTIVE,
+            ]);
+            $model->setAuthorizedAppIds($this->defaultAuthorizedAppIds());
+        }
+
+        $model->nickname   = trim((string)Yii::$app->request->post('nickname', ''));
+        $model->mobile     = trim((string)Yii::$app->request->post('mobile', ''));
+        $model->login_name = trim((string)Yii::$app->request->post('login_name', ''));
+        $model->email      = trim((string)Yii::$app->request->post('email', ''));
+        $model->sex        = (int)Yii::$app->request->post('sex', Staff::SEX_UNKNOWN);
+        $model->dept_id    = (int)Yii::$app->request->post('dept_id', 0);
+        $model->superior_id = (int)Yii::$app->request->post('superior_id', 0);
+
+        $password = (string)Yii::$app->request->post('password', '');
+        if ($password !== '') {
+            $model->password = $password;
+        }
+
+        $appIds = $this->normalizeAuthorizedAppIds((array)Yii::$app->request->post('app_ids', []));
+        $model->setAuthorizedAppIds($appIds);
+        $roleIds = $this->normalizeIds((array)Yii::$app->request->post('role_ids', []));
+
+        if (!$this->saveStaff($model, $roleIds)) {
+            $errors = [];
+            foreach ($model->getErrors() as $msgs) {
+                foreach ((array)$msgs as $msg) {
+                    $errors[] = $msg;
+                }
+            }
+            return $this->jsonFailure(implode('；', $errors) ?: '保存失败');
+        }
+
+        return $this->jsonSuccess($id > 0 ? '员工已更新。' : '员工已新增。');
     }
 
     public function actionResetPassword($id)

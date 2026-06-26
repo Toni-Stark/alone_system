@@ -15,20 +15,46 @@ class ProductCategoryController extends StaffBaseController
         $flat = ProductCategory::find()->orderBy(['sort' => SORT_ASC, 'id' => SORT_ASC])->all();
         $tree = ProductCategory::buildTree($flat);
 
-        return $this->render('index', ['tree' => $tree]);
+        return $this->render('index', [
+            'tree'       => $tree,
+            'categories' => $this->parentableCategories(),
+        ]);
+    }
+
+    public function actionData(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $id    = (int)Yii::$app->request->get('id', 0);
+        $model = $this->findModel($id);
+        return [
+            'id'            => $model->id,
+            'parent_id'     => (int)$model->parent_id,
+            'name'          => (string)$model->name,
+            'image'         => (string)$model->image,
+            'panel_columns' => (int)$model->panel_columns,
+            'sort'          => (int)$model->sort,
+            'status'        => (int)$model->status,
+            'full_width'    => (int)$model->full_width,
+        ];
     }
 
     public function actionCreate()
     {
+        $isAjax = Yii::$app->request->isAjax;
+
         $model = new ProductCategory();
-        $model->parent_id    = 0;
-        $model->level        = 1;
+        $model->parent_id     = 0;
+        $model->level         = 1;
         $model->panel_columns = 4;
-        $model->full_width   = 0;
-        $model->sort         = 0;
-        $model->status       = 1;
+        $model->full_width    = 0;
+        $model->sort          = 0;
+        $model->status        = 1;
 
         if (Yii::$app->request->isPost) {
+            if ($isAjax) {
+                Yii::$app->response->format = Response::FORMAT_JSON;
+            }
+
             $post = (array)Yii::$app->request->post('ProductCategory', []);
             $model->load(Yii::$app->request->post());
 
@@ -40,40 +66,50 @@ class ProductCategoryController extends StaffBaseController
             } else {
                 $parent = ProductCategory::findOne($parentId);
                 if ($parent && (int)$parent->level >= 3) {
+                    if ($isAjax) {
+                        return ['success' => false, 'message' => '最多支持三级分类，三级分类不能再创建子分类'];
+                    }
                     Yii::$app->session->setFlash('error', '最多支持三级分类，三级分类不能再创建子分类');
-                    return $this->render('create', [
-                        'model'      => $model,
-                        'categories' => $this->parentableCategories(),
-                    ]);
+                    return $this->render('create', ['model' => $model, 'categories' => $this->parentableCategories()]);
                 }
                 $model->level = $parent ? ((int)$parent->level + 1) : 2;
             }
 
             if ($model->level >= 2 && ($model->image === null || trim((string)$model->image) === '')) {
+                if ($isAjax) {
+                    return ['success' => false, 'message' => '二三级分类必须上传图片'];
+                }
                 Yii::$app->session->setFlash('error', '二三级分类必须上传图片');
-                return $this->render('create', [
-                    'model'      => $model,
-                    'categories' => $this->parentableCategories(),
-                ]);
+                return $this->render('create', ['model' => $model, 'categories' => $this->parentableCategories()]);
             }
 
             if ($model->save()) {
+                if ($isAjax) {
+                    return ['success' => true, 'message' => '分类创建成功'];
+                }
                 Yii::$app->session->setFlash('success', '分类创建成功');
                 return $this->redirect(['index']);
             }
+
+            if ($isAjax) {
+                $errors = $model->getFirstErrors();
+                return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+            }
         }
 
-        return $this->render('create', [
-            'model'      => $model,
-            'categories' => $this->parentableCategories(),
-        ]);
+        return $this->render('create', ['model' => $model, 'categories' => $this->parentableCategories()]);
     }
 
     public function actionUpdate(int $id)
     {
-        $model = $this->findModel($id);
+        $isAjax = Yii::$app->request->isAjax;
+        $model  = $this->findModel($id);
 
         if (Yii::$app->request->isPost) {
+            if ($isAjax) {
+                Yii::$app->response->format = Response::FORMAT_JSON;
+            }
+
             $post = (array)Yii::$app->request->post('ProductCategory', []);
             $model->load(Yii::$app->request->post());
 
@@ -85,33 +121,38 @@ class ProductCategoryController extends StaffBaseController
             } else {
                 $parent = ProductCategory::findOne($parentId);
                 if ($parent && (int)$parent->level >= 3) {
+                    if ($isAjax) {
+                        return ['success' => false, 'message' => '最多支持三级分类，三级分类不能再创建子分类'];
+                    }
                     Yii::$app->session->setFlash('error', '最多支持三级分类，三级分类不能再创建子分类');
-                    return $this->render('update', [
-                        'model'      => $model,
-                        'categories' => $this->parentableCategories(),
-                    ]);
+                    return $this->render('update', ['model' => $model, 'categories' => $this->parentableCategories()]);
                 }
                 $model->level = $parent ? ((int)$parent->level + 1) : 2;
             }
 
             if ($model->level >= 2 && ($model->image === null || trim((string)$model->image) === '')) {
+                if ($isAjax) {
+                    return ['success' => false, 'message' => '二三级分类必须上传图片'];
+                }
                 Yii::$app->session->setFlash('error', '二三级分类必须上传图片');
-                return $this->render('update', [
-                    'model'      => $model,
-                    'categories' => $this->parentableCategories(),
-                ]);
+                return $this->render('update', ['model' => $model, 'categories' => $this->parentableCategories()]);
             }
 
             if ($model->save()) {
+                if ($isAjax) {
+                    return ['success' => true, 'message' => '分类更新成功'];
+                }
                 Yii::$app->session->setFlash('success', '分类更新成功');
                 return $this->redirect(['index']);
             }
+
+            if ($isAjax) {
+                $errors = $model->getFirstErrors();
+                return ['success' => false, 'message' => implode('；', array_values($errors)) ?: '保存失败'];
+            }
         }
 
-        return $this->render('update', [
-            'model'      => $model,
-            'categories' => $this->parentableCategories(),
-        ]);
+        return $this->render('update', ['model' => $model, 'categories' => $this->parentableCategories()]);
     }
 
     public function actionDelete(): Response

@@ -145,16 +145,10 @@ class AppMenuService
                             'activeRoutes' => ['company/settings/*'],
                             'items' => [
                                 [
-                                    'label' => '联系方式',
+                                    'label' => '联系 & 页脚',
                                     'icon' => 'far fa-circle',
-                                    'route' => ['/company/settings/contact'],
-                                    'activeRoutes' => ['company/settings/contact'],
-                                ],
-                                [
-                                    'label' => '页脚配置',
-                                    'icon' => 'far fa-circle',
-                                    'route' => ['/company/settings/footer'],
-                                    'activeRoutes' => ['company/settings/footer'],
+                                    'route' => ['/company/settings/contact-footer'],
+                                    'activeRoutes' => ['company/settings/contact-footer'],
                                 ],
                             ],
                         ],

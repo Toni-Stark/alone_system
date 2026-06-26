@@ -92,28 +92,6 @@ if (count($path) === 3) { $selectedL1 = $path[0]['id']; $selectedL2 = $path[1]['
         </div>
     </div>
 
-    <div class="form-group">
-        <label for="product-layout-flag">布局类型</label>
-        <?= Html::activeDropDownList($model, 'layout_flag', $layoutOptions, [
-            'class' => 'form-control',
-            'id'    => 'product-layout-flag',
-        ]) ?>
-    </div>
-
-    <div class="form-group">
-        <div class="form-check">
-            <?= Html::activeCheckbox($model, 'is_top', [
-                'class'   => 'form-check-input',
-                'id'      => 'product-is-top',
-                'label'   => false,
-                'uncheck' => 0,
-                'value'   => 1,
-                'checked' => (int)($model->is_top ?? 0) === 1,
-            ]) ?>
-            <label class="form-check-label" for="product-is-top">置顶显示</label>
-        </div>
-    </div>
-
     <div class="form-group mb-0">
         <?= Html::submitButton('保存', ['class' => 'btn btn-primary']) ?>
         <?= Html::a('返回', ['index'], ['class' => 'btn btn-link']) ?>
